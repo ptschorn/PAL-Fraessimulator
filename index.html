@@ -26,7 +26,7 @@
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
 @supports (height: 100dvh) { body { height: 100dvh; } }   /* iPad/iPhone: Höhe ohne Safari-Leisten */
-body { background: var(--bg); color: var(--ink); font: 15px/1.45 var(--f-ui); display: grid; grid-template-rows: auto 1fr auto; overflow: hidden; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.45 var(--f-ui); display: grid; grid-template-rows: 1fr auto; overflow: hidden; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
@@ -45,7 +45,9 @@ button { cursor: pointer; }
 .mode { font: 700 13.5px var(--f-ui); letter-spacing: .06em; padding: 5px 11px; border-radius: 4px; background: #4d5a68; white-space: nowrap; }
 .mode[data-m="auto"] { background: var(--ok); }
 .mode[data-m="single"], .mode[data-m="edit"] { background: var(--accent); }
-.pname { font: 500 15px var(--f-mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 34vw; }
+.ptitle { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.ptitle #pname { text-transform: none; letter-spacing: 0; }
+.softkeys .infobtn { width: 40px; height: 40px; margin-left: 4px; grid-column: -2; grid-row: 1; }
 .state { display: inline-flex; align-items: center; gap: 8px; font-size: 14.5px; color: #c7ced6; white-space: nowrap; }
 .state i { width: 10px; height: 10px; border-radius: 50%; background: #8a939d; flex: none; }
 .state[data-c="run"] { color: #8fe09b; } .state[data-c="run"] i { background: #4cc35d; }
@@ -91,7 +93,7 @@ main { min-height: 0; position: relative; }
 .sk[aria-current="page"] { background: linear-gradient(#f07a35, #d9530b); border-color: #a63f08; }
 .sk.go { background: linear-gradient(#3d8a49, #2f6e3a); border-color: #23552c; }
 .sk.dirty::after { content: " ●"; color: #ffd08a; }
-.softkeys { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)) minmax(0, .4fr) repeat(2, minmax(0, 1fr)); gap: 7px; padding: 10px 14px 12px; background: var(--soft); }
+.softkeys { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)) minmax(0, .4fr) repeat(2, minmax(0, 1fr)) auto; align-items: center; gap: 7px; padding: 10px 14px 12px; background: var(--soft); }
 
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; font: 600 14px var(--f-ui); padding: 8px 13px; border-radius: 6px; border: 1px solid var(--line-2); border-bottom-width: 2px; background: linear-gradient(#ffffff, #eceff2); color: var(--ink); white-space: nowrap; }
 .btn:hover { border-color: var(--faint); }
@@ -368,6 +370,8 @@ table.grid { width: 100%; border-collapse: collapse; }
   body { display: block; overflow: visible; height: auto !important; }
   .top { position: sticky; top: 0; z-index: 10; }
   .softkeys { position: sticky; bottom: 0; z-index: 10; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .softkeys .infobtn { grid-row: 2; grid-column: 4; justify-self: end; }
+  .softkeys .sk.off { display: none; }
   .softkeys .gap { display: none; }
   main { min-height: 0; }
   .screen { position: relative; inset: auto; }
@@ -387,14 +391,9 @@ table.grid { width: 100%; border-collapse: collapse; }
 </style>
 </head>
 <body>
-<header class="top">
+<header class="top" hidden>
   <span class="mode" id="mode" data-m="edit">BEARBEITEN</span>
-  <span class="pname" id="pname">%100</span>
   <span class="state" id="state"><i></i><span id="stateTxt">Bereit</span></span>
-  <span class="grow"></span>
-  <button class="infobtn" id="btnInfo" type="button" aria-label="Über den PAL-Frässimulator" aria-haspopup="dialog">
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.5h.01"/></svg>
-  </button>
 </header>
 
 <main>
@@ -402,7 +401,7 @@ table.grid { width: 100%; border-collapse: collapse; }
   <section class="screen" id="scr-prog" aria-label="Programm bearbeiten">
     <div class="cols">
       <div class="win progwin">
-        <div class="wh"><span class="grow">Programm</span>
+        <div class="wh"><span class="grow ptitle">Programm: <span id="pname"></span></span>
           <button class="whbtn" id="btnKeysTog" type="button" aria-pressed="true">Tastenfeld</button>
           <span class="info" id="progPos"></span></div>
         <div class="editor" id="editor">
@@ -806,6 +805,9 @@ table.grid { width: 100%; border-collapse: collapse; }
   <span class="gap" aria-hidden="true"></span>
   <button class="sk go" type="button" id="skApply" style="visibility:hidden">Übernehmen</button>
   <button class="sk" type="button" id="skCancel" style="visibility:hidden">Abbrechen</button>
+  <button class="infobtn" id="btnInfo" type="button" aria-label="Über den PAL-Frässimulator" aria-haspopup="dialog">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.5h.01"/></svg>
+  </button>
 </nav>
 
 <div class="dlg-back" id="infoBack" hidden>
@@ -3575,6 +3577,7 @@ const CMDHELP = (() => {
     if (name === 'sim') $('slotSim').appendChild(vp);
     const setup = name === 'tools' || name === 'stock';
     $('skApply').style.visibility = $('skCancel').style.visibility = setup ? 'visible' : 'hidden';
+    $('skApply').classList.toggle('off', !setup); $('skCancel').classList.toggle('off', !setup);
     if (name === 'prog') { renderEditor(); updateHelp(); }
     if (name === 'sim') { renderPlist(); GFX.dirty = true; }
     if (name === 'tools') TOOLED.enter();
