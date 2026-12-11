@@ -1,0 +1,88 @@
+/* ===== Startseite =====
+   Ruhige, dunkle Fläche wie das Bedienfeld einer Steuerung; Grün (#058b8c) als Akzent.
+   Links Titel und Einstieg, rechts eine technische Zeichnung des Werkstücks, darunter die vier Bereiche. */
+#scr-start { padding: 0; overflow: auto; color: #e9ecef;
+  background:
+    radial-gradient(1200px 600px at 78% 18%, rgba(5, 139, 140, .14), transparent 60%),
+    #171b20; }
+.st { width: min(1240px, 100%); margin: 0 auto; padding: clamp(16px, 3vh, 40px) clamp(18px, 3vw, 40px) clamp(44px, 7vh, 80px); display: flex; flex-direction: column; gap: clamp(16px, 3vh, 34px); min-height: 100%; justify-content: center; }
+.st-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 32px; align-items: center; }
+.st-copy h1 { margin: 0; font: 600 clamp(36px, 4.4vw, 60px)/1.04 var(--f-ui); letter-spacing: -.02em; color: #fff; text-wrap: balance; }
+.st-lead { margin: 18px 0 0; font-size: clamp(16px, 1.35vw, 19px); line-height: 1.55; color: #aeb6bf; max-width: 34em; }
+.st-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
+.st-cta, .st-sec { height: 50px; padding: 0 22px; border-radius: 10px; font: 600 16px var(--f-ui); cursor: pointer; transition: background .15s, border-color .15s, transform .15s; }
+.st-cta { border: 0; background: var(--accent); color: #fff; box-shadow: 0 8px 24px rgba(5, 139, 140, .3); }
+.st-cta:hover { background: #0a9a9b; transform: translateY(-1px); }
+.st-sec { border: 1px solid rgba(255, 255, 255, .18); background: transparent; color: #e9ecef; }
+.st-sec:hover { border-color: rgba(255, 255, 255, .4); background: rgba(255, 255, 255, .04); }
+.st-meta { margin: 14px 0 0; font: 500 13px var(--f-mono); color: #8a939d; min-height: 1em; }
+.st-art { display: flex; justify-content: center; }
+.hero-art { width: 100%; max-width: 600px; height: auto; display: block; }
+.hero-art .ax { font: 600 12px var(--f-ui); fill: #c7ced6; }
+.hero-art .dim { font: 500 11px var(--f-mono); fill: #7d8792; }
+
+.st-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.st-card { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; text-align: left; padding: 20px 20px 18px; 
+  border-radius: 14px; border: 1px solid rgba(255, 255, 255, .08); background: rgba(255, 255, 255, .035); color: inherit; cursor: pointer;
+  transition: border-color .18s, background .18s, transform .18s; }
+.st-card:hover, .st-card:focus-visible { border-color: rgba(5, 139, 140, .6); background: rgba(255, 255, 255, .06); transform: translateY(-2px); outline: none; }
+.st-pic { display: block; width: calc(100% + 40px); height: auto; aspect-ratio: 1.48 / 1; margin: -20px -20px 10px; border-radius: 13px 13px 0 0; background: #1d2228; border-bottom: 1px solid rgba(255, 255, 255, .06); }
+.st-pic .pl { font: 600 10px var(--f-ui); fill: #8a939d; }
+.st-pic .pn { font: 700 12px var(--f-ui); fill: #fff; }
+.st-pic .pc { font: 600 12px var(--f-mono); fill: #e9ecef; }
+.st-pic .g { fill: #6fb1ff; } .st-pic .a { fill: #3cc0bf; }
+.st-pic .pm { font: 500 9.5px var(--f-mono); fill: #8a939d; }
+.st-pic .pa { font: 700 11px var(--f-mono); fill: #3cc0bf; }
+.st-pic .pk { font: 700 10px var(--f-ui); fill: #fff; }
+.st-t { font: 600 19px var(--f-ui); color: #fff; }
+.st-d { font-size: 14.5px; line-height: 1.5; color: #a3acb6; }
+.st-s { margin-top: auto; padding-top: 8px; font: 500 12.5px var(--f-mono); color: #8a939d; }
+.st-go { position: absolute; right: 18px; bottom: 16px; font-size: 20px; color: #3cc0bf; opacity: 0; transform: translateX(-4px); transition: opacity .18s, transform .18s; }
+.st-card:hover .st-go, .st-card:focus-visible .st-go { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .st-card, .st-cta, .st-go { transition: none; } .st-card:hover, .st-cta:hover { transform: none; } }
+
+/* Softkeys je Bereich: außerhalb von „Freies Fräsen“ nur Start und Zurück */
+body:not([data-area="fraesen"]) .softkeys .sk[data-go]:not([data-go="start"]) { visibility: hidden; }
+body:not([data-area="fraesen"]) .softkeys #skApply, body:not([data-area="fraesen"]) .softkeys #skCancel { display: none; }
+.softkeys .gap { display: flex; }
+.softkeys #skBack { width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.softkeys { grid-template-columns: repeat(6, minmax(0, 1fr)) minmax(0, 1.3fr) repeat(2, minmax(0, 1fr)) auto !important; }
+
+@media (max-width: 1180px) { .st-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } .st-card { min-height: 0; } }
+@media (max-width: 900px) {
+  .st-hero { grid-template-columns: minmax(0, 1fr); }
+  .st-art { order: -1; } .hero-art { max-width: 440px; }
+}
+@media (orientation: landscape) and (max-width: 1150px), (max-width: 699px), (orientation: portrait) and (max-height: 859px) {
+  .softkeys { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+  .softkeys .gap { display: none; }
+  .softkeys .gap:has(#skBack:not([hidden])) { display: flex; grid-column: 1 / -1; }
+  body:not([data-area="fraesen"]) .softkeys .sk[data-go]:not([data-go="start"]) { display: none; }
+}
+@media (max-width: 560px) { .st-cards { grid-template-columns: minmax(0, 1fr); } .st-actions > * { flex: 1; } }
+body[data-area="start"] { background: #171b20; }
+/* niedrige Bildschirme: alles kompakter, damit über der unteren Leiste Luft bleibt */
+@media (min-width: 901px) and (max-height: 1000px) {
+  .hero-art { max-height: 30vh; width: auto; }
+  .st-copy h1 { font-size: clamp(34px, 5.4vh, 52px); }
+  .st-lead { margin-top: 12px; font-size: 16.5px; }
+  .st-actions { margin-top: 20px; }
+}
+@media (min-width: 901px) and (max-height: 860px) {
+  .st-pic { aspect-ratio: 1.85 / 1; }
+  .st-card { padding: 16px 18px 14px; }
+  .st-card .st-pic { width: calc(100% + 36px); margin: -16px -18px 8px; }
+  .st-d { font-size: 14px; }
+}
+
+/* bereichseigene Softkeys (z. B. Tutorial) */
+.softkeys .sk.ak { display: none; }
+body[data-area="tutorial"] .softkeys .sk[data-go]:not([data-go="start"]) { display: none; }
+body[data-area="tutorial"] .softkeys .sk.ak-tutorial { display: block; }
+.softkeys .sk:disabled { opacity: .4; cursor: default; }
+.softkeys .sk.sk-warn { background: linear-gradient(#7a3b3b, #5e2a2a); border-color: #8f4646; }
+/* Logo links neben dem Namen */
+.st-copy h1 { display: flex; align-items: center; gap: .32em; }
+.st-logo { flex: none; width: 1.05em; height: 1.05em; }
+@media (max-width: 520px) { .st-copy h1 { font-size: 30px; } }
+.st-lead2 { margin-top: 10px; }
