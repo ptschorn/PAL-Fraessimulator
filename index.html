@@ -220,7 +220,6 @@
     <div class="cols">
       <div class="win progwin">
         <div class="wh"><span class="grow ptitle">Programm: <span id="pname"></span></span>
-          <button class="whbtn" id="btnKeysTog" type="button" aria-pressed="true">Tastenfeld</button>
           <span class="info" id="progPos"></span></div>
         <div class="editor" id="editor">
           <div class="edrow">
@@ -271,26 +270,44 @@
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
                 <span>Ansicht</span><span aria-hidden="true">▾</span></button>
               <div class="vmenu" id="vmenu" hidden role="group" aria-label="Ansicht">
-                <span class="lbl">Blickrichtung</span>
-                <div class="vgrid">
-                  <button class="vb" type="button" data-view="iso">Iso</button>
-                  <button class="vb" type="button" data-view="top">Oben</button>
-                  <button class="vb" type="button" data-view="front">Vorne</button>
-                  <button class="vb" type="button" data-view="right">Rechts</button>
+                <div class="vsec">
+                  <span class="lbl">Blickrichtung</span>
+                  <div class="vgrid v4">
+                    <button class="vb" type="button" data-view="iso" title="Schräg von vorn oben">Iso</button>
+                    <button class="vb" type="button" data-view="top" title="Draufsicht">Oben</button>
+                    <button class="vb" type="button" data-view="front" title="Ansicht von vorn">Vorne</button>
+                    <button class="vb" type="button" data-view="right" title="Ansicht von rechts">Rechts</button>
+                  </div>
+                  <div class="vgrid">
+                    <button class="vb" type="button" id="btnFit" data-close title="Ansicht so einpassen, dass alles zu sehen ist">⤢ Einpassen</button>
+                    <button class="vb" type="button" id="btnOrtho" aria-pressed="false" title="Parallelprojektion ohne Perspektive – gut zum Ablesen von Maßen">Parallel</button>
+                  </div>
                 </div>
-                <span class="lbl">Anzeigen</span>
-                <div class="vgrid">
-                  <button class="vb" type="button" id="btnPath" aria-pressed="false">Bahn</button>
-                  <button class="vb" type="button" id="btnSides" aria-pressed="false" hidden title="Ansicht von vorn und von rechts zusätzlich zur Draufsicht">Seitenansichten</button>
-                  <button class="vb" type="button" id="btnContour" aria-pressed="true" title="Programmierte Kontur bei Fräserradiuskorrektur G41/G42">Kontur</button>
-                  <button class="vb" type="button" id="btnMachine" aria-pressed="true" hidden>Maschine</button>
-                  <button class="vb" type="button" id="btnTable" aria-pressed="true" hidden>Tisch</button>
-                  <button class="vb" type="button" id="btnWks" aria-pressed="true" hidden title="Maschinennullpunkt M und Werkstücknullpunkt W mit Achsen">Koordinatensysteme</button>
-                  <button class="vb" type="button" id="btnCols" aria-pressed="true" hidden>Werkzeugfarben</button>
-                  <button class="vb" type="button" id="btnChips" aria-pressed="true" hidden>Späne</button>
-                  <button class="vb" type="button" id="btnCool" aria-pressed="true" hidden>Kühlmittel</button>
-                  <button class="vb" type="button" id="btnSound" aria-pressed="false">Ton</button>
-                  <button class="vb" type="button" id="btnOrtho" aria-pressed="false">Parallel</button>
+                <div class="vsec">
+                  <span class="lbl">Werkstück und Bahn</span>
+                  <div class="vgrid">
+                    <button class="vb" type="button" id="btnCols" aria-pressed="true" hidden title="Bearbeitete Flächen in der Farbe des Werkzeugs einfärben">Werkzeugfarben</button>
+                    <button class="vb" type="button" id="btnPath" aria-pressed="false" title="Werkzeugbahn: G0 gestrichelt, G1/G2/G3 farbig">Bahn</button>
+                    <button class="vb" type="button" id="btnContour" aria-pressed="true" title="Programmierte Kontur bei Fräserradiuskorrektur G41/G42">Kontur</button>
+                    <button class="vb" type="button" id="btnSides" aria-pressed="false" hidden title="Ansicht von vorn und von rechts zusätzlich zur Draufsicht">Seitenansichten</button>
+                  </div>
+                </div>
+                <div class="vsec">
+                  <span class="lbl">Umgebung</span>
+                  <div class="vgrid">
+                    <button class="vb" type="button" id="btnMachine" aria-pressed="true" hidden>Maschine</button>
+                    <button class="vb" type="button" id="btnTable" aria-pressed="true" hidden title="Maschinentisch und Spannmittel">Tisch</button>
+                    <button class="vb" type="button" id="btnCabin" aria-pressed="true" hidden title="Verkleidung des Arbeitsraums: durchsichtig, geschlossen (mit Fenstern) oder aus">Kabine: durchsichtig</button>
+                    <button class="vb" type="button" id="btnWks" aria-pressed="true" hidden title="Maschinennullpunkt M und Werkstücknullpunkt W mit Achsen">Nullpunkte</button>
+                  </div>
+                </div>
+                <div class="vsec">
+                  <span class="lbl">Effekte</span>
+                  <div class="vgrid">
+                    <button class="vb" type="button" id="btnChips" aria-pressed="true" hidden>Späne</button>
+                    <button class="vb" type="button" id="btnCool" aria-pressed="true" hidden>Kühlmittel</button>
+                    <button class="vb" type="button" id="btnSound" aria-pressed="false" title="Spindel- und Schnittgeräusche">Ton</button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -306,6 +323,12 @@
             <span class="vlbl axl" id="lblWX" hidden style="color:#d63a3a">X+</span>
             <span class="vlbl axl" id="lblWY" hidden style="color:#2f8a3e">Y+</span>
             <span class="vlbl axl" id="lblWZ" hidden style="color:#2f6fd6">Z+</span>
+            <div class="overlay partbar" id="partBar" hidden role="group" aria-label="Fertigteil">
+              <button class="pcalc" type="button" id="btnPartCalc" title="Das fertige Bauteil wird aus allen Werkzeugbewegungen exakt berechnet und ohne Maschine angezeigt: runde Bohrungen, scharfe Kanten. Dauert einige Sekunden.">Bauteil herausnehmen</button>
+              <span class="pinfo" id="partInfo" hidden>Fertiges Bauteil</span>
+              <button type="button" id="btnPartStl" hidden title="Fertigteil als STL-Datei speichern (Millimeter, Ursprung: Rohteilecke links vorn unten)">STL speichern</button>
+              <button type="button" id="btnPartBack" hidden>Zurück in die Maschine</button>
+            </div>
             <div class="overlay nogl" id="noGL" hidden role="status">
               <div><b>3D-Ansicht nicht verfügbar – 2D-Draufsicht aktiv.</b> <span id="noGLWhy"></span>
               Abhilfe: In Chrome/Edge unter Einstellungen → System „Grafikbeschleunigung verwenden“ einschalten und den Browser neu starten; in Firefox unter Einstellungen → Allgemein → Leistung die Hardwarebeschleunigung erlauben.</div>
@@ -313,9 +336,37 @@
             </div>
           </div>
         </div>
+        <div class="transport" role="toolbar" aria-label="Programmablauf">
+          <div class="seg" role="group" aria-label="Betriebsart">
+            <button type="button" id="mAuto" aria-pressed="true" title="Automatik: alle Sätze laufen nacheinander durch" aria-label="Automatik">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 3.5h7M1.5 8h7M1.5 12.5h7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M12.5 2.5v10M10 10.2l2.5 2.6 2.5-2.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <button type="button" id="mSingle" aria-pressed="false" title="Einzelsatz: jeder Zyklus-Start führt genau einen Satz aus" aria-label="Einzelsatz">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5h8.5M6 12.5h8.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" opacity=".45"/><path d="M6 8h8.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M1.2 5.2L4 8l-2.8 2.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          </div>
+          <button class="btn ib" id="btnReset" type="button" title="Reset: Rohteil zurücksetzen, Programm an den Anfang" aria-label="Reset">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.5-3.6M3 2v3h3" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+          <button class="btn go ib" id="btnPlay" type="button" title="Zyklus-Start">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg>
+            <span class="sr" id="btnPlayTxt">Zyklus-Start</span></button>
+          <button class="btn ib" id="btnEnd" type="button" title="Bis Ende: sofort bis zum Programmende rechnen" aria-label="Bis Ende">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2.5v11l6-5.5zM8 2.5v11l6-5.5z" fill="currentColor"/></svg></button>
+          <label class="speed" for="speedSel" title="Tempo der Simulation">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 11.5a5.5 5.5 0 1 1 11 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M8 11.5l3-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            <span class="sr">Tempo</span>
+            <select id="speedSel">
+              <option value="1">1×</option><option value="2">2×</option><option value="5">5×</option>
+              <option value="10" selected>10×</option><option value="25">25×</option><option value="50">50×</option>
+              <option value="100">100×</option><option value="300">300×</option>
+            </select></label>
+          <div class="tl-wrap">
+            <input type="range" id="timeline" min="0" max="1000" value="0" aria-label="Zeitleiste">
+            <span id="timeTxt">0:00 / 0:00</span>
+          </div>
+          <span id="vol" hidden></span>
+        </div>
       </div>
       <div class="rcol" style="width: clamp(300px, 26vw, 460px)">
-        <div class="win">
+        <div class="win dtwin">
           <div class="wh"><span class="grow">Position</span><span class="info" id="droZp">Werkstück G54</span></div>
           <div class="dro" aria-label="Positionsanzeige">
             <span></span><span class="lbl" style="text-align:right">Ist</span><span class="lbl" style="text-align:right">Restweg</span>
@@ -324,10 +375,8 @@
             <span class="ax">Z</span><span class="v" id="droZ">0,000</span><span class="rw" id="rwZ">0,000</span>
             <span class="mks"><span>Maschine</span><span id="droM"></span></span>
           </div>
-        </div>
-        <div class="win">
-          <div class="wh">Technologie</div>
           <div class="techw">
+            <div class="tsec" aria-hidden="true"><span>Technologie</span></div>
             <div class="trow"><span class="lbl">T</span><span class="grow" id="techT" style="font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span></div>
             <div class="trow"><span class="lbl">S</span><span class="val" id="techS"></span><span class="bar"><i id="barS"></i></span><span class="side" id="techSd"></span></div>
             <div class="trow"><span class="lbl">F</span><span class="val" id="techF"></span><span class="bar"><i id="barF"></i></span><span class="side" id="techFd"></span></div>
@@ -342,30 +391,6 @@
         </div>
       </div>
     </div>
-    <div class="transport">
-      <div class="seg" role="group" aria-label="Betriebsart">
-        <button type="button" id="mAuto" aria-pressed="true">Automatik</button>
-        <button type="button" id="mSingle" aria-pressed="false">Einzelsatz</button>
-      </div>
-      <button class="btn" id="btnReset" type="button" title="Rohteil zurücksetzen, Programm an den Anfang">
-        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.5-3.6M3 2v3h3" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Reset</button>
-      <button class="btn go" id="btnPlay" type="button">
-        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg>
-        <span id="btnPlayTxt">Zyklus-Start</span></button>
-      <button class="btn" id="btnEnd" type="button" title="Sofort bis Programmende rechnen">
-        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2.5v11l6-5.5zM8 2.5v11l6-5.5z" fill="currentColor"/></svg>Bis Ende</button>
-      <label class="speed" for="speedSel">Tempo
-        <select id="speedSel">
-          <option value="1">1×</option><option value="2">2×</option><option value="5">5×</option>
-          <option value="10" selected>10×</option><option value="25">25×</option><option value="50">50×</option>
-          <option value="100">100×</option><option value="300">300×</option>
-        </select></label>
-      <div class="tl-wrap">
-        <input type="range" id="timeline" min="0" max="1000" value="0" aria-label="Zeitleiste">
-        <span id="timeTxt">0:00 / 0:00</span>
-      </div>
-      <span id="vol"></span>
-    </div>
   </section>
 
   <!-- ========== WERKZEUGE ========== -->
@@ -375,7 +400,7 @@
         <div class="wh"><span class="grow">Werkzeuge</span><span class="info" id="toolCount"></span></div>
         <div class="scroll">
           <table class="grid" id="toolTable">
-            <thead><tr><th class="l">T</th><th class="l">Bezeichnung</th><th>Ø D</th><th>r / ∠</th><th>Schneid.</th><th>Ausk.</th><th>z</th></tr></thead>
+            <thead><tr><th class="l">Art</th><th class="l">T</th><th class="l">Name</th><th>Ø D</th><th>r / ∠</th><th>Schneid.</th><th>Ausk.</th><th>z</th></tr></thead>
             <tbody></tbody>
           </table>
         </div>
@@ -397,13 +422,12 @@
                 <div id="tdColor"></div>
               </div>
               <div style="flex:1; display:flex; flex-direction:column; gap:8px; min-width:0">
-                <span class="lbl">Typ</span>
-                <div class="typs" id="tdTypes"></div>
+                <label class="fld"><span class="lbl">Art</span><span id="tdTypes"></span></label>
                 <div class="fgrid" id="tdFields" style="margin-top:4px"></div>
               </div>
             </div>
-            <div class="hintbox tdhint" id="tdHint"></div>
           </div>
+          <div class="hintbox tdhint" id="tdHint"></div>
         </div>
         <div class="kp" id="kpTools"></div>
       </div>
@@ -469,11 +493,6 @@
           <tbody></tbody>
         </table>
         <div class="pad">
-          <span class="lbl">Weitere Bezugspunkte</span>
-          <div class="pills" id="extraPills">
-            <button class="pill" type="button" data-pt="ctop">Mitte oben</button>
-            <button class="pill" type="button" data-pt="cbot">Mitte unten</button>
-          </div>
           <p class="note" id="zpNote"></p>
         </div>
       </div>
@@ -547,6 +566,7 @@
   <button class="sk go" type="button" id="skApply" style="visibility:hidden">Übernehmen</button>
   <button class="sk" type="button" id="skCancel" style="visibility:hidden">Abbrechen</button>
   <span class="rbtns">
+  <button class="infobtn kbtog" id="btnKeysTog" type="button" aria-pressed="true" aria-label="Tastenfeld" title="Tastenfeld ein- oder ausblenden" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M9.5 10h.01M13 10h.01M16.5 10h.01M6 13.5h.01M18 13.5h.01M8.5 14.5h7"/></svg></button>
   <button class="infobtn" id="btnFull" type="button" aria-label="Vollbild" aria-pressed="false" title="Vollbild" hidden>
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="fs-on"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></g><g class="fs-off" style="display:none"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></g></svg>
   </button>
@@ -592,7 +612,7 @@
     <tr><td>Eingabezeile</td><td>zeigt den Satz unter dem Cursor; Änderungen wirken sofort im Programm</td></tr>
     <tr><td>Satz übernehmen</td><td>bzw. Enter: legt den nächsten Satz mit fortlaufender Satznummer an</td></tr>
     <tr><td>Papierkorb (rot)</td><td>löscht den aktuellen Satz (die Zeile unter dem Cursor)</td></tr>
-    <tr><td>Tastenfeld</td><td>Tasten kurz tippen fügt ein, lange drücken zeigt die Hilfe zu Befehl oder Adresse; ▶ blättert weiter. Ein- und ausblenden mit „Tastenfeld“ im Fensterkopf</td></tr>
+    <tr><td>Tastenfeld</td><td>Tasten kurz tippen fügt ein, lange drücken zeigt die Hilfe zu Befehl oder Adresse; ▶ blättert weiter. Ein- und ausblenden mit dem Tastatur-Symbol unten neben dem Vollbild-Symbol (auch bei den Werkzeugen)</td></tr>
     <tr><td>Befehlshilfe</td><td>rechts oben: Skizze und Adressen zum Befehl im aktuellen Satz, Pflichtangaben sind umrahmt</td></tr>
     <tr><td>Meldungen</td><td>Fehler und Warnungen werden beim Tippen geprüft; Klick auf eine Meldung springt zum Satz</td></tr>
   </table>
@@ -675,7 +695,7 @@
 </div></section>
 
 <section class="hsec"><h3>Grenzen der Simulation</h3><div class="hbody">
-  <p>Nicht enthalten sind Schwenken G15/G16 (die Simulation bricht mit einer Meldung ab), Konturtaschen G34–G39, Außengewindefräsen G89, trochoidale Schruppbahnen und die Werkzeuglängenkorrektur TL. Der Simulator ist ein Lehr- und Übungswerkzeug und ersetzt keine Prüfung an der echten Maschine.</p>
+  <p>Nicht enthalten sind das Außengewindefräsen G89 und trochoidale Schruppbahnen. Schwenken mit G15/G16 wird simuliert. Der Simulator ist ein Lehr- und Übungswerkzeug und ersetzt keine Prüfung an der echten Maschine.</p>
 </div></section>
     </div></div>
   </div>
@@ -686,14 +706,68 @@
   <div class="win setdlg" role="dialog" aria-modal="true" aria-labelledby="setT">
     <div class="wh"><span class="grow" id="setT">Einstellungen</span><button class="icon-btn" id="setClose" type="button" aria-label="Schließen">✕</button></div>
     <div class="setbody">
+      <h3 class="setgrp">Anzeige</h3>
       <div class="setrow">
         <div class="settxt"><b>Darstellung</b><span>Dunkle oder helle Oberfläche</span></div>
         <div class="seg" id="setTheme" role="group" aria-label="Darstellung"><button type="button" data-th="dark" aria-pressed="true">Dunkel</button><button type="button" data-th="light" aria-pressed="false">Hell</button></div>
       </div>
       <div class="setrow">
+        <div class="settxt"><b>Schriftgröße im Editor</b><span>Größer für Beamer und Tablet</span></div>
+        <select id="setFont" aria-label="Schriftgröße im Editor"><option value="14">klein</option><option value="16">normal</option><option value="19">groß</option><option value="22">sehr groß</option></select>
+      </div>
+      <div class="setrow">
+        <div class="settxt"><b>Dezimaltrenner</b><span>In Anzeigen und Meldungen, z. B. 12,5 oder 12.5. Im Programm gilt immer der Punkt.</span></div>
+        <div class="seg" id="setDec" role="group" aria-label="Dezimaltrenner"><button type="button" data-dec="," aria-pressed="true">Komma</button><button type="button" data-dec="." aria-pressed="false">Punkt</button></div>
+      </div>
+
+      <h3 class="setgrp">Programmeingabe</h3>
+      <div class="setrow">
+        <div class="settxt"><b>Satznummern</b><span>Nach „Satz übernehmen“ die nächste Satznummer vorschlagen</span></div>
+        <select id="setNStep" aria-label="Satznummern"><option value="0">aus</option><option value="1">N1, N2, N3 …</option><option value="5">N5, N10, N15 …</option><option value="10">N10, N20, N30 …</option></select>
+      </div>
+      <div class="setrow">
+        <div class="settxt"><b>Tastenfeld beim Start</b><span>Bei Programm und Werkzeugen</span></div>
+        <select id="setKeys" aria-label="Tastenfeld beim Start"><option value="last">wie zuletzt</option><option value="on">eingeblendet</option><option value="off">ausgeblendet</option></select>
+      </div>
+
+      <h3 class="setgrp">Simulation</h3>
+      <div class="setrow">
+        <div class="settxt"><b>Geschwindigkeit beim Start</b><span>Voreinstellung der Abspielgeschwindigkeit</span></div>
+        <select id="setSpeed" aria-label="Geschwindigkeit beim Start"><option value="1">1×</option><option value="2">2×</option><option value="5">5×</option><option value="10">10×</option><option value="25">25×</option><option value="50">50×</option><option value="100">100×</option><option value="300">300×</option></select>
+      </div>
+      <div class="setrow">
+        <div class="settxt"><b>Bei Warnungen anhalten</b><span>Kollision, Eilgang im Material oder Schnitt bei stehender Spindel hält die Simulation an</span></div>
+        <div class="seg" id="setStopWarn" role="group" aria-label="Bei Warnungen anhalten"><button type="button" data-v="1" aria-pressed="false">Ja</button><button type="button" data-v="0" aria-pressed="true">Nein</button></div>
+      </div>
+      <div class="setrow">
+        <div class="settxt"><b>Kabine beim Start</b><span>Verkleidung des Arbeitsraums in der 3D-Ansicht</span></div>
+        <select id="setCabin" aria-label="Kabine beim Start"><option value="last">wie zuletzt</option><option value="glas">durchsichtig</option><option value="zu">geschlossen</option><option value="aus">aus</option></select>
+      </div>
+      <div class="setrow">
         <div class="settxt"><b>Auflösung Werkstück</b><span>Feiner zeigt Konturen genauer, rechnet aber langsamer.</span></div>
         <select id="setRes" aria-label="Auflösung Werkstück"><option value="200">grob (schnell)</option><option value="360">mittel</option><option value="560">fein</option><option value="800">sehr fein (langsamer)</option></select>
       </div>
+
+      <h3 class="setgrp">Ton</h3>
+      <div class="setrow">
+        <div class="settxt"><b>Lautstärke</b><span>Ein- und ausschalten mit dem Lautsprecher in der Simulation</span></div>
+        <input id="setVol" type="range" min="0" max="100" step="5" aria-label="Lautstärke">
+      </div>
+      <div class="setrow">
+        <div class="settxt"><b>Geräusche</b><span>Einzeln ein- und ausschalten</span></div>
+        <div class="seg seg-multi" id="setSnd" role="group" aria-label="Geräusche"><button type="button" data-s="spin">Spindel</button><button type="button" data-s="cut">Zerspanung</button><button type="button" data-s="rap">Eilgang</button><button type="button" data-s="cool">Kühlmittel</button></div>
+      </div>
+
+      <h3 class="setgrp">Daten</h3>
+      <div class="setrow">
+        <div class="settxt"><b>Sicherung</b><span>Programme, Projekte, Werkzeuge, Einstellungen und Lernfortschritt als Datei sichern oder wiederherstellen</span></div>
+        <div class="setbtns"><button class="btn" id="setExport" type="button">Exportieren</button><button class="btn" id="setImport" type="button">Importieren</button><input id="setImportFile" type="file" accept=".json,application/json" hidden></div>
+      </div>
+      <div class="setrow">
+        <div class="settxt"><b>Alles zurücksetzen</b><span>Löscht alle gespeicherten Daten in diesem Browser. Vorher am besten eine Sicherung exportieren.</span></div>
+        <button class="btn btn-warn" id="setReset" type="button">Zurücksetzen</button>
+      </div>
+      <p class="setmsg" id="setMsg" role="status" aria-live="polite"></p>
     </div>
   </div>
 </div>
@@ -721,7 +795,7 @@
       Alle Daten bleiben in diesem Browser bzw. in den gespeicherten Projektdateien.
     </div>
     <dl class="about-meta">
-      <dt>Version</dt><dd>0.2.36</dd>
+      <dt>Version</dt><dd>0.2.74</dd>
       <dt>Entwicklung</dt><dd>Patrick Tschorn</dd>
       <dt>Hinweis</dt><dd>Lehr- und Übungswerkzeug – ersetzt keine Prüfung an der echten Maschine.</dd>
     </dl>
@@ -741,6 +815,7 @@
 <script src="js/pal-kern.js"></script>
 <script src="js/beispiele.js"></script>
 <script src="js/befehlshilfe.js"></script>
+<script src="js/fertigteil.js"></script>
 <script src="js/oberflaeche.js"></script>
 <script src="js/lernen/lektionen.js"></script>
 <script src="js/lernen/pruefung.js"></script>
