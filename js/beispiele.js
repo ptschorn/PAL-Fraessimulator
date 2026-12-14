@@ -19,7 +19,10 @@ const DEFAULTS = {
     { nr: 7, name: 'NC-Anbohrer', type: 'center', D: 10, rc: 0, angle: 90, tipD: 0, lc: 6, L: 50, z: 2 },
     { nr: 8, name: 'Gewindebohrer M8', type: 'tap', D: 8, rc: 0, angle: 118, tipD: 0, lc: 22, L: 70, z: 3 },
     { nr: 9, name: 'Spiralbohrer Ø6,8', type: 'drill', D: 6.8, rc: 0, angle: 118, tipD: 0, lc: 40, L: 75, z: 2 },
-    { nr: 10, name: 'Gewindefräser P1,5', type: 'thread', D: 12, rc: 0, angle: 118, tipD: 0, lc: 11, L: 60, z: 3 }
+    { nr: 10, name: 'Gewindefräser P1,5', type: 'thread', D: 12, rc: 0, angle: 118, tipD: 0, lc: 11, L: 60, z: 3, P: 1.5 },
+    { nr: 11, name: 'T-Nutenfräser 20×6', type: 'tslot', D: 20, rc: 0, angle: 118, tipD: 0, lc: 6, L: 60, z: 6, dn: 8, ln: 12 },
+    { nr: 12, name: 'Schwalbenschwanzfräser 60°', type: 'dovetail', D: 20, rc: 0, angle: 60, tipD: 0, lc: 6, L: 60, z: 6, dn: 8, ln: 8 },
+    { nr: 13, name: 'Reibahle Ø8 H7', type: 'reamer', D: 8, rc: 0, angle: 118, tipD: 0, lc: 20, L: 70, z: 6 }
   ]
 };
 
@@ -32,7 +35,10 @@ const TOOL_TYPES = {
   center:  { label: 'NC-Anbohrer',       fields: ['D', 'angle', 'lc', 'L', 'z'] },
   chamfer: { label: 'Fasenfräser',       fields: ['D', 'tipD', 'angle', 'lc', 'L', 'z'] },
   tap:     { label: 'Gewindebohrer',     fields: ['D', 'lc', 'L', 'z'] },
-  thread:  { label: 'Gewindefräser',     fields: ['D', 'lc', 'L', 'z'] }
+  thread:  { label: 'Gewindefräser',     fields: ['D', 'P', 'lc', 'L', 'z'] },
+  reamer:  { label: 'Reibahle',          fields: ['D', 'lc', 'L', 'z'] },
+  tslot:   { label: 'T-Nutenfräser',     fields: ['D', 'lc', 'dn', 'ln', 'L', 'z'] },
+  dovetail: { label: 'Schwalbenschwanzfräser', fields: ['D', 'angle', 'lc', 'dn', 'ln', 'L', 'z'] }
 };
 
 const EXAMPLES = [

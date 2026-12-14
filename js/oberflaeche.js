@@ -2,7 +2,7 @@
 (() => {
   const $ = id => document.getElementById(id);
   const $$ = sel => [...document.querySelectorAll(sel)];
-  const fmt = (v, d = 3) => (Number.isFinite(v) ? v.toFixed(d).replace('.', ',') : '–');
+  const fmt = (v, d = 3) => (Number.isFinite(v) ? v.toFixed(d).replace('.', globalThis.PAL_DEC || ',') : '–');
   const clone = o => JSON.parse(JSON.stringify(o));
   const PAL_COLORS = ['#e8a33d', '#3d8fe8', '#36b37e', '#d65db1', '#e8603d', '#8a6be8', '#2fb8c9', '#b5a92f'];
   const hex = h => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
@@ -10,7 +10,7 @@
   const toolColor = t => (t && typeof t === 'object' ? (/^#[0-9a-f]{6}$/i.test(t.color || '') ? t.color : autoColor(t.nr)) : autoColor(t));
   const SWATCHES = ['#e8a33d', '#3d8fe8', '#36b37e', '#d65db1', '#e8603d', '#8a6be8', '#2fb8c9', '#b5a92f', '#d64545', '#5c6bc0', '#7cb342', '#8d6e63'];
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-  const LH = 26;
+  let LH = 26;
   /* Maschinennullpunkt M links vorne auf der Tischoberfläche. Intern rechnet die Simulation mit der Rohteilunterseite
      auf Z 0; MO ist die Lage von M in diesem internen System. Angezeigt und eingegeben wird immer echtes MKS. */
   const MO = { x: -110, y: -45, z: -12 };            // Rohteilunterseite liegt 12 mm über dem Tisch (Parallelunterlagen), mit Schraubstock 52 mm
@@ -18,20 +18,70 @@
   const setMO = () => { MO.z = -(12 + (S && S.machine && S.machine.vise ? VISE_H : 0)); };
   const MO_V3 = { x: 450, y: 260, z: 400 };            // v3: M am Ende der Verfahrwege
   const toInt = p => ({ x: p.x + MO.x, y: p.y + MO.y, z: p.z + MO.z });
+  // Kühlmitteldüsen am Spindelflansch (Winkel um die Spindelachse); COOL_TIP: Düsenspitze relativ zur Spindelnase
+  const COOL_NOZ = [Math.PI / 4, 3 * Math.PI / 4, -3 * Math.PI / 4, -Math.PI / 4];
+  const COOL_TIP = ang => { const a = [50 * Math.cos(ang), 50 * Math.sin(ang), 27], t = [0, 0, -60], f = 24 / Math.hypot(t[0] - a[0], t[1] - a[1], t[2] - a[2]); return [a[0] + (t[0] - a[0]) * f, a[1] + (t[1] - a[1]) * f, a[2] + (t[2] - a[2]) * f]; };
+  /* Schwenken (G15/G16) an der Maschine: Schwenktisch A (um X) + Rundtisch C (um Z), Schwenkkopf B (um Y).
+     Lage R = Rz(c)·Rx(a)·Ry(b): Tisch dreht um −a und −c, Kopf um b. */
+  function swivelPivot() {
+    const s = ST(), ty0 = MO.y, ty1 = Math.max(MO.y + 230, s.y0 + s.B + 35);
+    return { zA: MO.z - 22, yA: (ty0 + ty1) / 2, xc: s.x0 + s.L / 2, yc: s.y0 + s.B / 2 };
+  }
+  const swivelAng = R9 => {
+    if (!R9) return [0, 0, 0];
+    const ax = Math.asin(Math.max(-1, Math.min(1, R9[7])));
+    return [ax, Math.atan2(-R9[6], R9[8]), Math.abs(Math.cos(ax)) > 1e-6 ? Math.atan2(-R9[1], R9[4]) : 0];
+  };
+  // Winkel zum Zeitpunkt SIM.T; nach einem Ebenenwechsel schwenken Tisch und Kopf während der folgenden Eilgangbewegung
+  function swivelAngles(cs) {
+    const Rf = cs.m && cs.m.frame && cs.m.frame.R ? cs.m.frame.R : null;
+    let [a, b, c] = swivelAng(Rf);
+    const mi = cs.m ? moveAt(SIM.T) : -1, mv = SIM.res && SIM.res.moves;
+    if (mi > 0 && mv[mi] === cs.m && (cs.m.kind === 'G0' || cs.m.kind === 'WZW') && cs.m.dur > 0) {
+      const q = swivelAng(mv[mi - 1].frame && mv[mi - 1].frame.R ? mv[mi - 1].frame.R : null);
+      if (Math.abs(q[0] - a) + Math.abs(q[1] - b) + Math.abs(q[2] - c) > 1e-6) {
+        let f = Math.max(0, Math.min(1, (SIM.T - cs.m.t0) / cs.m.dur)); f = f * f * (3 - 2 * f);
+        a = q[0] + (a - q[0]) * f; b = q[1] + (b - q[1]) * f; c = q[2] + (c - q[2]) * f;
+      }
+    }
+    return [a, b, c];
+  }
+  // Werkzeugspitze im Maschinenkoordinatensystem (Tisch geschwenkt) – das fahren die Linearachsen X, Y, Z
+  function swivelTip(p, ang) {
+    if (!ang[0] && !ang[2]) return p;
+    const P = swivelPivot();
+    let x = p.x, y = p.y, z = p.z;
+    const c = Math.cos(-ang[2]), s = Math.sin(-ang[2]); let dx = x - P.xc, dy = y - P.yc;
+    x = P.xc + c * dx - s * dy; y = P.yc + s * dx + c * dy;
+    const ca = Math.cos(-ang[0]), sa = Math.sin(-ang[0]); dy = y - P.yA; const dz = z - P.zA;
+    y = P.yA + ca * dy - sa * dz; z = P.zA + sa * dy + ca * dz;
+    return { x, y, z };
+  }
   const ST = () => ({ ...S.stock, x0: S.stock.x0 + MO.x, y0: S.stock.y0 + MO.y });
-  const num = v => (Math.round(v * 1000) / 1000).toString().replace('.', ',');
+  const num = v => (Math.round(v * 1000) / 1000).toString().replace('.', globalThis.PAL_DEC || ',');
   const MATS = { alu: ['Aluminium', '#b8c0c9'], steel: ['Stahl', '#8f98a3'], pom: ['Kunststoff', '#e4dfd2'] };
 
   /* ---------------- Zustand ---------------- */
   const STORE_KEY = 'pal-fraessim-v1';
   let LESSON = null;   // Programm aus Befehlsübersicht/Tutorial: { back, snap } – eigenes Projekt wird danach wiederhergestellt
   let S = loadState();
+  // Starteinstellungen: Dezimaltrenner, Tastenfeld
+  globalThis.PAL_DEC = S.ui.dec === '.' ? '.' : ',';
+  if (S.ui.keysStart === 'on') S.ui.keys = S.ui.keysTools = true;
+  else if (S.ui.keysStart === 'off') S.ui.keys = S.ui.keysTools = false;
+  function applyFont() {
+    const fs = [14, 16, 19, 22].includes(+S.ui.font) ? +S.ui.font : 16;
+    LH = Math.round(fs * 1.625);
+    document.documentElement.style.setProperty('--ed-fs', fs + 'px');
+    document.documentElement.style.setProperty('--lh', LH + 'px');
+  }
+  applyFont();
   function loadState() {
     let s = null;
     try { s = JSON.parse(localStorage.getItem(STORE_KEY)); } catch (e) { s = null; }
     const d = clone(DEFAULTS);
     // erster Start: kein Projekt geladen – leeres Programm mit Standard-Werkzeugtabelle
-    if (!s || !s.tools) return { ...d, ...clone(EXAMPLES.find(x => x.id === 'vorlage').setup), code: '', cur: { id: null, name: '' }, v: 7, ui: { help: true, keys: true } };
+    if (!s || !s.tools) return { ...d, ...clone(EXAMPLES.find(x => x.id === 'vorlage').setup), code: '', cur: { id: null, name: '' }, v: 7, ui: { help: true, keys: true, keysTools: true, font: 16, dec: ',', nStep: 10, keysStart: 'last', speed0: 10, stopWarn: false, cabinStart: 'last' }, snd: { vol: 60, spin: true, cut: true, rap: true, cool: true } };
     if (!(s.v >= 2)) { for (const t of d.tools) if (!s.tools.some(x => x.nr === t.nr)) s.tools.push(t); s.v = 2; }
     const v0 = s.v || 0;
     if (!(v0 >= 4)) migrateMks(s); else if (v0 === 6) unshiftVise(s);
@@ -41,7 +91,7 @@
       stock: { ...d.stock, ...s.stock }, zero: { ...d.zero, ...s.zero },
       machine: { ...d.machine, ...s.machine, tcp: { ...d.machine.tcp, ...(s.machine || {}).tcp } },
       tools: s.tools, code: typeof s.code === 'string' ? s.code : EXAMPLES[0].code, cur: s.cur || { id: null, name: '' },
-      showMachine: s.showMachine, showTable: s.showTable, showWks: s.showWks, showChips: s.showChips, showCoolant: s.showCoolant, showColors: s.showColors, showPath: s.showPath, showContour: s.showContour, sound: s.sound, ui: { help: true, keys: true, ...(s.ui || {}) }
+      showMachine: s.showMachine, showTable: s.showTable, showWks: s.showWks, showChips: s.showChips, showCoolant: s.showCoolant, showColors: s.showColors, showPath: s.showPath, showContour: s.showContour, sound: s.sound, ui: { help: true, keys: true, keysTools: true, font: 16, dec: ',', nStep: 10, keysStart: 'last', speed0: 10, stopWarn: false, cabinStart: 'last', ...(s.ui || {}) }, snd: { vol: 60, spin: true, cut: true, rap: true, cool: true, ...(s.snd || {}) }
     };
   }
   function migrateMks(s) {
@@ -69,7 +119,7 @@
   function saveState() {
     if (LESSON) return;   // Lektionsprogramme nicht dauerhaft speichern
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => { try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch (e) { /* ohne Speicher */ } }, 400);
+    saveTimer = setTimeout(() => { if (window.__palNoSave) return; try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch (e) { /* ohne Speicher */ } }, 400);
   }
 
   const SIM = { res: null, T: 0, playing: false, stopAt: null, speed: 10, single: false, cur: { mi: 0, u: 0 }, dyn: [], dynKeys: new Set(), profs: [], status: 'Bereit', flash: 0 };
@@ -200,8 +250,9 @@
     if (m) {
       const n = +m[1];
       const after = L.slice(curLine + 1).map(s => /^\s*N(\d+)/i.exec(s)).find(Boolean);
-      let nn = n + 10;
-      if (after && +after[1] <= nn) nn = +after[1] - n > 1 ? n + Math.floor((+after[1] - n) / 2) : null;
+      const stp = +S.ui.nStep || 0;
+      let nn = stp ? n + stp : null;
+      if (nn && after && +after[1] <= nn) nn = +after[1] - n > 1 ? n + Math.floor((+after[1] - n) / 2) : null;
       next = nn ? `N${nn} ` : '';
     }
     L.splice(curLine + 1, 0, next);
@@ -353,12 +404,19 @@
   });
   function applyUiToggles() {
     $('keys').hidden = !S.ui.keys;
-    $('btnKeysTog').setAttribute('aria-pressed', String(!!S.ui.keys));
+    $('kpTools').hidden = S.ui.keysTools === false;
+    const onT = typeof screen !== 'undefined' && screen === 'tools', kb = $('btnKeysTog');
+    kb.hidden = !(typeof screen !== 'undefined' && (screen === 'prog' || screen === 'tools'));
+    kb.setAttribute('aria-pressed', String(onT ? S.ui.keysTools !== false : !!S.ui.keys));
+    for (const i of $$('#tdFields input[type="number"]')) i.inputMode = S.ui.keysTools === false ? 'decimal' : 'none';
     // Tablet: Bei eingeblendetem Tastenfeld keine Bildschirmtastatur ausfahren (Cursor bleibt sichtbar)
     inp.inputMode = ta.inputMode = S.ui.keys ? 'none' : 'text';
     updateHelp();
   }
-  $('btnKeysTog').addEventListener('click', () => { S.ui.keys = !S.ui.keys; saveState(); applyUiToggles(); });
+  $('btnKeysTog').addEventListener('click', () => {
+    if (screen === 'tools') S.ui.keysTools = S.ui.keysTools === false; else S.ui.keys = !S.ui.keys;
+    saveState(); applyUiToggles();
+  });
 
   /* ---------------- Befehlshilfe ---------------- */
   const ICON_WARN = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#046b6c" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 3l9.5 17h-19z"/><path d="M12 10v4.5M12 17.5h.01"/></svg>';
@@ -518,7 +576,8 @@
       if (Math.hypot(a1.x - a0.x, a1.y - a0.y) > 1e-6 || a1.z >= a0.z) continue;
       SIM.taps.push({ x: a0.x, y: a0.y, r: t.D / 2, p: (m.feedMode === 95 && m.F > 0 ? m.F : 1.25) * (m.spindle === 'M4' ? -1 : 1), za: a0.z, zb: a1.z, t0: m.t0, t1: m.t1 });
     }
-    for (const th of SIM.res.threads || []) SIM.taps.push({ ...th });
+    // Gewindefräser (Kamm) schneidet die Gänge im 3D-Modell selbst – angedeutete Gänge nur für andere Werkzeuge
+    for (const th of SIM.res.threads || []) if (th.ttype !== 'thread') SIM.taps.push({ ...th });
     resetSim();
     GFX.buildPath();
     syncPath();
@@ -585,6 +644,7 @@
     SIM.dynKeys.add(key);
     SIM.dyn.push({ lvl: 'crash', line, text });
     SIM.flash = 1; msgDirty = true;
+    if (S.ui.stopWarn && SIM.playing) { SIM.playing = false; SIM.stopAt = null; SIM.warnHalt = true; }
   }
   function moveAt(T) {
     const mv = SIM.res.moves;
@@ -688,9 +748,9 @@
   function play() {
     if (!SIM.res.moves.length) return;
     if (SIM.T >= SIM.res.total - 1e-9) { seek(0); }
-    SIM.stopAt = null; SIM.playing = true; setStatus('Läuft');
+    SIM.stopAt = null; SIM.playing = true; setStatus('Läuft'); GFX.dirty = true;
   }
-  function pause() { SIM.playing = false; SIM.stopAt = null; setStatus('Pause'); }
+  function pause() { SIM.playing = false; SIM.stopAt = null; setStatus('Pause'); GFX.dirty = true; }   // dirty: Knopf sofort auf ▶ umstellen
   function stepBlock() {
     const mv = SIM.res.moves; if (!mv.length) return;
     if (SIM.T >= SIM.res.total - 1e-9) seek(0);
@@ -706,7 +766,7 @@
   }
   function cycleStart() { SND.start(); if (SIM.playing) pause(); else if (SIM.single) stepBlock(); else play(); }
   function setMode(single) {
-    SIM.single = single;
+    SIM.single = single; GFX.dirty = true;
     $('mAuto').setAttribute('aria-pressed', String(!single)); $('mSingle').setAttribute('aria-pressed', String(single));
     updateMode();
   }
@@ -716,6 +776,7 @@
   $('btnEnd').addEventListener('click', toEnd);
   $('btnReset').addEventListener('click', () => { SIM.playing = false; resetSim(); setStatus('Bereit'); renderMessages(); renderEditor(); renderPlist(); });
   $('speedSel').addEventListener('change', e => { SIM.speed = +e.target.value; });
+  $('speedSel').value = String(S.ui.speed0 || 10); if (!$('speedSel').value) $('speedSel').value = '10';
   SIM.speed = +$('speedSel').value;
   const tl = $('timeline');
   tl.addEventListener('input', () => { SIM.playing = false; seek(+tl.value / 1000 * SIM.res.total); setStatus('Pause'); });
@@ -766,7 +827,7 @@
     if (name === 'befehle' && typeof BEF !== 'undefined') BEF.enter();
     if (name === 'uebungen' && typeof UEB !== 'undefined') UEB.enter();
     if (name === 'tutorial' && typeof TUT !== 'undefined') TUT.enter();
-    updateMode(); updateSetupKeys();
+    updateMode(); updateSetupKeys(); applyUiToggles();
     GFX.dirty = true;
     if (after) requestAnimationFrame(after);
   }
@@ -803,29 +864,94 @@
       sync();
     }
   }
-  /* Einstellungen: Darstellung (hell/dunkel) und Auflösung des Werkstücks */
+  /* Einstellungen: Anzeige, Programmeingabe, Simulation, Ton, Maschine, Daten */
   {
     const back = $('setBack');
+    const press = (sel, attr, val) => { for (const b of $$(sel + ' [' + attr + ']')) b.setAttribute('aria-pressed', String(b.getAttribute(attr) === val)); };
     const syncSet = () => {
       const light = document.documentElement.dataset.theme === 'light';
       for (const b of $$('#setTheme [data-th]')) b.setAttribute('aria-pressed', String((b.dataset.th === 'light') === light));
       $('setRes').value = String(S.machine.res);
+      $('setFont').value = String(S.ui.font || 16);
+      press('#setDec', 'data-dec', S.ui.dec === '.' ? '.' : ',');
+      $('setNStep').value = String(S.ui.nStep ?? 10);
+      $('setKeys').value = S.ui.keysStart || 'last';
+      $('setSpeed').value = String(S.ui.speed0 || 10);
+      press('#setStopWarn', 'data-v', S.ui.stopWarn ? '1' : '0');
+      $('setCabin').value = S.ui.cabinStart || 'last';
+      $('setVol').value = String(S.snd.vol ?? 60);
+      for (const b of $$('#setSnd [data-s]')) b.setAttribute('aria-pressed', String(S.snd[b.dataset.s] !== false));
+      $('setMsg').textContent = '';
     };
     const open = v => { back.hidden = !v; if (v) { syncSet(); $('setClose').focus(); } else $('btnSet').focus(); };
     $('btnSet').addEventListener('click', () => open(true));
     $('setClose').addEventListener('click', () => open(false));
     back.addEventListener('click', e => { if (e.target === back) open(false); });
     back.addEventListener('keydown', e => { if (e.key === 'Escape') open(false); });
+    // Anzeige
     $('setTheme').addEventListener('click', e => {
       const b = e.target.closest('[data-th]'); if (!b) return;
       if (b.dataset.th === 'light') document.documentElement.dataset.theme = 'light'; else delete document.documentElement.dataset.theme;
       try { localStorage.setItem('pal-theme', b.dataset.th); } catch (er) { /* ohne Speicher */ }
       syncSet(); GFX.dirty = true;
     });
+    $('setFont').addEventListener('change', e => { S.ui.font = +e.target.value; saveState(); applyFont(); renderEditor(); });
+    $('setDec').addEventListener('click', e => {
+      const b = e.target.closest('[data-dec]'); if (!b) return;
+      S.ui.dec = b.dataset.dec; globalThis.PAL_DEC = S.ui.dec; saveState(); syncSet(); interpret(); GFX.dirty = true;
+    });
+    // Programmeingabe
+    $('setNStep').addEventListener('change', e => { S.ui.nStep = +e.target.value; saveState(); });
+    $('setKeys').addEventListener('change', e => { S.ui.keysStart = e.target.value; saveState(); });
+    // Simulation
+    $('setSpeed').addEventListener('change', e => { S.ui.speed0 = +e.target.value; saveState(); $('speedSel').value = e.target.value; SIM.speed = +e.target.value; });
+    $('setStopWarn').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; S.ui.stopWarn = b.dataset.v === '1'; saveState(); syncSet(); });
+    $('setCabin').addEventListener('change', e => { S.ui.cabinStart = e.target.value; saveState(); });
     $('setRes').addEventListener('change', e => {
       const v = +e.target.value;
       S.machine.res = v; if (STOCKED.D && STOCKED.D.machine) STOCKED.D.machine.res = v;
       saveState(); interpret(true); GFX.dirty = true;
+    });
+    // Ton
+    $('setVol').addEventListener('input', e => { S.snd.vol = +e.target.value; saveState(); SND.setVol(); });
+    $('setSnd').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b) return; S.snd[b.dataset.s] = S.snd[b.dataset.s] === false; saveState(); syncSet(); });
+    // Daten: Sicherung und Zurücksetzen (alle Schlüssel dieser Anwendung im Browserspeicher)
+    const ownKeys = () => { const k = []; try { for (let i = 0; i < localStorage.length; i++) { const n = localStorage.key(i); if (/^pal-/.test(n)) k.push(n); } } catch (e) { /* ohne Speicher */ } return k; };
+    const msg = t => { $('setMsg').textContent = t; };
+    $('setExport').addEventListener('click', () => {
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch (e) { /* ohne Speicher */ }
+      const data = {}; for (const k of ownKeys()) data[k] = localStorage.getItem(k);
+      const ver = (document.querySelector('.about dd') || {}).textContent || '';
+      const blob = new Blob([JSON.stringify({ app: 'PAL-Frässimulator', version: ver, date: new Date().toISOString(), data }, null, 1)], { type: 'application/json' });
+      const d = new Date(), p2 = x => String(x).padStart(2, '0');
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+      a.download = `PAL-Fraessimulator-Sicherung-${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}.json`;
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      msg('Sicherung wurde heruntergeladen.');
+    });
+    let pendingImp = null;
+    const resetImp = () => { pendingImp = null; $('setImport').textContent = 'Importieren'; $('setImport').classList.remove('btn-warn'); };
+    $('setImport').addEventListener('click', () => {
+      if (!pendingImp) { $('setImportFile').value = ''; $('setImportFile').click(); return; }
+      try {
+        for (const k of ownKeys()) localStorage.removeItem(k);
+        for (const [k, v] of Object.entries(pendingImp.data)) if (/^pal-/.test(k) && typeof v === 'string') localStorage.setItem(k, v);
+      } catch (er) { msg('Die Sicherung konnte nicht gespeichert werden (Speicher voll?).'); resetImp(); return; }
+      clearTimeout(saveTimer); window.__palNoSave = true; location.reload();
+    });
+    $('setImportFile').addEventListener('change', async e => {
+      const f = e.target.files && e.target.files[0]; if (!f) return;
+      let j; try { j = JSON.parse(await f.text()); } catch (er) { msg('Die Datei ist keine gültige Sicherung.'); return; }
+      if (!j || j.app !== 'PAL-Frässimulator' || !j.data || typeof j.data !== 'object') { msg('Die Datei ist keine Sicherung des PAL-Frässimulators.'); return; }
+      pendingImp = j; $('setImport').textContent = 'Laden bestätigen'; $('setImport').classList.add('btn-warn');
+      msg(`Sicherung vom ${j.date ? new Date(j.date).toLocaleString('de-DE') : '?'}${j.version ? ' (Version ' + j.version + ')' : ''}: Die aktuellen Daten werden ersetzt. Zum Laden „Laden bestätigen“ antippen.`);
+      setTimeout(resetImp, 15000);
+    });
+    $('setReset').addEventListener('click', e => {
+      const b = e.currentTarget;
+      if (b.dataset.arm !== '1') { b.dataset.arm = '1'; b.textContent = 'Wirklich alles löschen?'; msg('Noch einmal antippen löscht Programme, Projekte, Werkzeuge, Einstellungen und Lernfortschritt.'); setTimeout(() => { b.dataset.arm = ''; b.textContent = 'Zurücksetzen'; }, 5000); return; }
+      try { for (const k of ownKeys()) localStorage.removeItem(k); } catch (er) { /* ohne Speicher */ }
+      clearTimeout(saveTimer); window.__palNoSave = true; location.reload();
     });
   }
   function closeDlg() { $('dlgBack').hidden = true; }
@@ -856,8 +982,10 @@
   /* ---------------- Werkzeugtabelle ---------------- */
   const FIELD = {
     D: ['Ø D', 'mm'], rc: ['Eckenradius r', 'mm'], angle: ['Spitzenwinkel', '°'], tipD: ['Spitzen-Ø', 'mm'],
-    lc: ['Schneidenlänge', 'mm'], L: ['Auskraglänge', 'mm'], z: ['Schneiden z', '']
+    lc: ['Schneidenlänge', 'mm'], L: ['Auskraglänge', 'mm'], z: ['Schneiden z', ''],
+    P: ['Steigung P', 'mm'], dn: ['Hals-Ø', 'mm'], ln: ['Halslänge', 'mm']
   };
+  const fieldLbl = (t, f) => t.type === 'dovetail' && f === 'angle' ? ['Flankenwinkel', '°'] : (t.type === 'tslot' || t.type === 'dovetail') && f === 'lc' ? ['Schneidenbreite', 'mm'] : FIELD[f];
   const TYPE_ICON = {
     flat: '<rect x="8" y="2" width="10" height="26" fill="currentColor"/>',
     face: '<rect x="3" y="14" width="20" height="8" fill="currentColor"/><rect x="9" y="2" width="8" height="12" fill="currentColor"/>',
@@ -867,13 +995,17 @@
     center: '<path d="M7 2h12v14l-6 11-6-11z" fill="currentColor"/>',
     chamfer: '<path d="M10 2h6v13h5l-6 10h-4L5 15h5z" fill="currentColor"/>',
     tap: '<path d="M9 2h8v24H9z" fill="currentColor"/><path d="M8 10h10M8 14h10M8 18h10M8 22h10" stroke="#fff" stroke-width="1.2"/>',
-    thread: '<path d="M10 2h6v14h-6z" fill="currentColor"/><path d="M6 16h14v10H6z" fill="currentColor"/><path d="M5 19h16M5 23h16" stroke="#fff" stroke-width="1.3"/>'
+    thread: '<path d="M10 2h6v12h-6z" fill="currentColor"/><path d="M7 14h12l2 2-2 2 2 2-2 2 2 2-2 2H7l-2-2 2-2-2-2 2-2-2-2z" fill="currentColor"/>',
+    reamer: '<path d="M9 2h8v23l-1 2h-6l-1-2z" fill="currentColor"/><path d="M11 9v16M15 9v16" stroke="#fff" stroke-width="1"/>',
+    tslot: '<path d="M10 2h6v16h-6z" fill="currentColor"/><path d="M11 18h4v3h-4z" fill="currentColor"/><path d="M3 21h20v6H3z" fill="currentColor"/>',
+    dovetail: '<path d="M10 2h6v16h-6z" fill="currentColor"/><path d="M11 18h4v3h-4z" fill="currentColor"/><path d="M8 21h10l5 6H3z" fill="currentColor"/>'
   };
-  const TYPE_SHORT = { flat: 'Schaft', face: 'Plan', ball: 'Radius', torus: 'Torus', drill: 'Bohrer', center: 'Anbohrer', chamfer: 'Fase', tap: 'Gewinde', thread: 'Gew.-Fräs.' };
+  const TYPE_SHORT = { flat: 'Schaft', face: 'Plan', ball: 'Radius', torus: 'Torus', drill: 'Bohrer', center: 'Anbohrer', chamfer: 'Fase', tap: 'Gewinde', thread: 'Gew.-Fräs.', reamer: 'Reibahle', tslot: 'T-Nut', dovetail: 'Schwalbe' };
   function rAngle(t) {
     if (t.type === 'ball') return 'R' + fmt(t.D / 2, 1).replace(',0', '');
     if (t.type === 'torus') return 'r' + fmt(t.rc, 1).replace(',0', '');
-    if (t.type === 'drill' || t.type === 'center' || t.type === 'chamfer') return fmt(t.angle, 0) + '°';
+    if (t.type === 'drill' || t.type === 'center' || t.type === 'chamfer' || t.type === 'dovetail') return fmt(t.angle, 0) + '°';
+    if (t.type === 'thread') return 'P' + fmt(PAL.threadPitch(t), 2).replace(/,?0+$/, '');
     return '–';
   }
   function toolSketch(t) {
@@ -895,6 +1027,8 @@
     let ang = '';
     if (t.type === 'drill' || t.type === 'center' || t.type === 'chamfer') ang = lab(X(-rD) - 6, Y(0) - 2, fmt(t.angle, 0) + '°', '#1d4f86', 'end');
     if (t.type === 'torus') ang = lab(X(-rD) - 6, Y(0) - 2, 'r' + fmt(t.rc, 1), '#1d4f86', 'end');
+    if (t.type === 'dovetail') ang = lab(X(-rD) - 6, Y(0) - 2, fmt(t.angle, 0) + '°', '#1d4f86', 'end');
+    if (t.type === 'thread') ang = lab(X(-rD) - 6, Y(t.lc / 2), 'P' + fmt(PAL.threadPitch(t), 2).replace(/,?0+$/, ''), '#1d4f86', 'end');
     return `<svg role="img" aria-label="Skizze ${esc(t.name)}: Durchmesser ${fmt(t.D, 1)} mm, Schneidenlänge ${fmt(t.lc, 1)} mm, Auskraglänge ${fmt(t.L, 1)} mm" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
       <defs><clipPath id="tsClip"><rect x="0" y="${Y(zc)}" width="${W}" height="${H}"/></clipPath><clipPath id="tsHold"><rect x="0" y="0" width="${W}" height="${Y(zH)}"/></clipPath></defs>
       <path d="${d}Z" fill="#c7ccd3" stroke="#6f7a86"/>
@@ -917,9 +1051,10 @@
     table() {
       const tb = $('toolTable').tBodies[0];
       tb.innerHTML = this.D.map((t, i) => `<tr class="${i === this.sel ? 'sel' : ''}" data-i="${i}" tabindex="0" aria-selected="${i === this.sel}">
+        <td class="l tart"><svg width="16" height="19" viewBox="0 0 26 30" aria-hidden="true" style="color:${toolColor(t)}">${TYPE_ICON[t.type] || ''}</svg>${esc((TOOL_TYPES[t.type] || {}).label || t.type).replace(' (Kugel)', '')}</td>
         <td class="l tn"><span class="tsw" style="background:${toolColor(t)}"></span>T${t.nr}</td><td class="l ui">${esc(t.name)}</td>
         <td>${fmt(t.D, 1)}</td><td>${rAngle(t)}</td><td>${fmt(t.lc, 0)}</td><td>${fmt(t.L, 0)}</td><td>${fmt(t.z, 0)}</td></tr>`).join('') ||
-        '<tr><td colspan="7" class="l ui" style="color:var(--muted)">Keine Werkzeuge – mit „Neues Werkzeug“ anlegen.</td></tr>';
+        '<tr><td colspan="8" class="l ui" style="color:var(--muted)">Keine Werkzeuge – mit „Neues Werkzeug“ anlegen.</td></tr>';
       $('toolCount').textContent = `${this.D.length} Werkzeug${this.D.length === 1 ? '' : 'e'}`;
     },
     detail() {
@@ -928,10 +1063,10 @@
       $('tdTitle').textContent = `T${t.nr} · ${t.name}`;
       $('tdState').textContent = this.dirty ? 'geändert – noch nicht übernommen' : 'wird bearbeitet';
       $('tdSketch').innerHTML = toolSketch(t);
-      $('tdTypes').innerHTML = Object.keys(TOOL_TYPES).map(k => `<button class="typ" type="button" data-type="${k}" aria-pressed="${k === t.type}" title="${TOOL_TYPES[k].label}"><svg width="26" height="30" viewBox="0 0 26 30" aria-hidden="true" style="color:${k === t.type ? toolColor(t) : '#8f99a4'}">${TYPE_ICON[k]}</svg>${TYPE_SHORT[k]}</button>`).join('');
-      const fld = (k, lbl, unit, val, type = 'number', extra = '') => `<label class="fld"${extra}><span class="lbl">${lbl}</span><span class="field"><input data-k="${k}" type="${type}" ${type === 'number' ? 'step="any" min="0" inputmode="none"' : ''} value="${esc(val)}">${unit ? `<em>${unit}</em>` : ''}</span></label>`;
-      $('tdFields').innerHTML = fld('nr', 'T-Nummer', '', t.nr) + fld('name', 'Bezeichnung', '', t.name, 'text') +
-        TOOL_TYPES[t.type].fields.map(f => fld(f, FIELD[f][0], FIELD[f][1], t[f])).join('');
+      $('tdTypes').innerHTML = `<select id="tdTypeSel" aria-label="Werkzeugart">` + Object.keys(TOOL_TYPES).map(k => `<option value="${k}"${k === t.type ? ' selected' : ''}>${esc(TOOL_TYPES[k].label)}</option>`).join('') + `</select>`;
+      const fld = (k, lbl, unit, val, type = 'number', extra = '') => `<label class="fld"${extra}><span class="lbl">${lbl}</span><span class="field"><input data-k="${k}" type="${type}" ${type === 'number' ? `step="any" min="0" inputmode="${S.ui.keysTools === false ? 'decimal' : 'none'}"` : ''} value="${esc(val)}">${unit ? `<em>${unit}</em>` : ''}</span></label>`;
+      $('tdFields').innerHTML = fld('nr', 'T-Nummer', '', t.nr) + fld('name', 'Name', '', t.name, 'text') +
+        TOOL_TYPES[t.type].fields.map(f => fld(f, fieldLbl(t, f)[0], fieldLbl(t, f)[1], t[f] ?? '')).join('');
       $('tdColor').innerHTML = `<div class="fld"><span class="lbl">Farbe in der Simulation</span><div class="colrow">` +
         SWATCHES.map(c => `<button type="button" class="csw" data-col="${c}" style="background:${c}" aria-label="Farbe ${c}" aria-pressed="${toolColor(t).toLowerCase() === c}"></button>`).join('') +
         `</div></div>`;
@@ -952,7 +1087,10 @@
       else if (t.type === 'drill') txt = 'Spitzenwinkel meist 118°. Die Bohrtiefe im Zyklus bezieht sich auf die Bohrerspitze.';
       else if (t.type === 'center') txt = 'NC-Anbohrer mit 90° Spitzenwinkel zentriert und fast zugleich an (Bohrungsdurchmesser + Fase).';
       else if (t.type === 'tap') txt = 'Gewindebohren mit G84; F ist dort die Steigung in mm/U (M8: F1.25). Vorher mit Ø6,8 vorbohren.';
-      else if (t.type === 'thread') txt = 'Gewindefräsen mit G88: Steigung D und Anzahl der Gewinderillen Q stehen im Zyklus. Ø D muss kleiner als das Kernloch sein.';
+      else if (t.type === 'thread') txt = `Gewindefräsen mit G88: Die Steigung D im Zyklus muss zur Steigung P des Fräsers (${fmt(PAL.threadPitch(t), 2)} mm) passen. Ø D des Fräsers muss kleiner als das Kernloch sein.`;
+      else if (t.type === 'reamer') txt = 'Reiben mit G81 nach dem Vorbohren (z. B. Ø7,8 für H7 Ø8). Geringe Drehzahl, großer Vorschub, Aufmaß etwa 0,2 mm.';
+      else if (t.type === 'tslot') { txt = `T-Nutenfräser: erst die Nut mit dem Schaftfräser (Breite ≥ Hals-Ø ${fmt(t.dn || 0, 1)}), dann seitlich in Nuttiefe einfahren – nicht senkrecht eintauchen.`; warn = !(t.dn < t.D); }
+      else if (t.type === 'dovetail') { txt = 'Schwalbenschwanzfräser: Nut vorher mit dem Schaftfräser vorarbeiten, dann in Tiefe seitlich einfahren. Der Flankenwinkel ist meist 45° oder 60°.'; warn = !(t.dn < t.D); }
       else txt = 'Die Schneidenlänge begrenzt die Zustelltiefe. Taucht der Schaft ins Material, meldet die Simulation eine Kollision.';
       const h = $('tdHint');
       h.className = 'hintbox' + (warn ? ' warn' : '');
@@ -984,9 +1122,10 @@
       TOOLED.table(); TOOLED.detail(); $('toolTable').querySelector(`tr[data-i="${TOOLED.sel}"]`).focus();
     }
   });
-  $('tdTypes').addEventListener('click', e => {
-    const b = e.target.closest('[data-type]'); if (!b) return;
-    const t = TOOLED.D[TOOLED.sel], old = t.type; t.type = b.dataset.type;
+  $('tdTypes').addEventListener('change', e => {
+    if (e.target.id !== 'tdTypeSel') return;
+    const t = TOOLED.D[TOOLED.sel]; if (!t) return;
+    const old = t.type; t.type = e.target.value;
     if (t.name === TOOL_TYPES[old].label || t.name.startsWith(TOOL_TYPES[old].label.split(' ')[0])) t.name = TOOL_TYPES[t.type].label.replace(' (Kugel)', '');
     if (t.type === 'chamfer' && !(t.angle > 0 && t.angle < 180)) t.angle = 90;
     if (t.type === 'center') t.angle = 90;
@@ -995,6 +1134,12 @@
     if (t.type === 'chamfer' && t.lc < (t.D / 2 - t.tipD / 2)) t.lc = Math.ceil(t.D / 2);
     if (t.type === 'ball') t.rc = t.D / 2;
     if (t.type === 'torus' && !(t.rc > 0 && t.rc < t.D / 2)) t.rc = Math.min(2, t.D / 4);
+    if (t.type === 'thread' && !(t.P > 0)) t.P = PAL.threadPitch(t);
+    if ((t.type === 'tslot' || t.type === 'dovetail') && !(t.dn > 0 && t.dn < t.D)) t.dn = Math.round(t.D * 0.4 * 10) / 10;
+    if ((t.type === 'tslot' || t.type === 'dovetail') && !(t.ln > 0)) t.ln = t.type === 'tslot' ? 12 : 8;
+    if (t.type === 'dovetail' && old !== 'dovetail') t.angle = 60;
+    if ((t.type === 'tslot' || t.type === 'dovetail') && old !== t.type) t.lc = Math.min(t.lc, Math.max(4, Math.round(t.D * 0.3)));
+    if (t.type === 'reamer' && old !== 'reamer') t.z = 6;
     TOOLED.change(); TOOLED.table(); TOOLED.detail();
   });
   $('tdFields').addEventListener('focusin', e => { if (e.target.dataset.k) TOOLED.lastField = e.target; });
@@ -1162,7 +1307,6 @@
       svgEl.setAttribute('viewBox', `0 0 ${VW} ${VH}`);
       svgEl.innerHTML = g;
       $('selBadge').innerHTML = sel ? `<b>${PTS[sel].name}</b><span style="color:var(--muted)">→ ist ${this.target}</span>` : `<b>${this.target}</b><span style="color:var(--muted)">frei eingegeben – keine Ecke des Rohteils</span>`;
-      for (const b of $$('#extraPills [data-pt]')) b.setAttribute('aria-pressed', String(b.dataset.pt === sel));
     },
     pick(k) { this.D.zero[this.target] = this.ptCoords(k); this.change(); this.table(); this.svg(); },
     change() { this.dirty = true; updateSetupKeys(); },
@@ -1205,7 +1349,6 @@
     const tr = e.target.closest('tr[data-g]'); if (!tr || tr.dataset.g === STOCKED.target) return;
     STOCKED.target = tr.dataset.g; STOCKED.table(); STOCKED.svg();
   });
-  $('extraPills').addEventListener('click', e => { const b = e.target.closest('[data-pt]'); if (b) STOCKED.pick(b.dataset.pt); });
   $('cornerSvg').addEventListener('click', e => { const g = e.target.closest('[data-pt]'); if (g) STOCKED.pick(g.dataset.pt); });
   $('cornerSvg').addEventListener('keydown', e => { const g = e.target.closest('[data-pt]'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); STOCKED.pick(g.dataset.pt); } });
   $('clampPills').addEventListener('click', e => {
@@ -1384,7 +1527,9 @@
     let rw = { x: 0, y: 0, z: 0 };
     if (m && SIM.T < m.t1 - 1e-9 && (SIM.T > 0 || SIM.playing)) { const e = PAL.toWks(m.frame, m.pts[m.pts.length - 1]); rw = { x: e.x - w.x, y: e.y - w.y, z: e.z - w.z }; }
     $('rwX').textContent = fmt(rw.x); $('rwY').textContent = fmt(rw.y); $('rwZ').textContent = fmt(rw.z);
-    $('droM').textContent = `X ${fmt(p.x - MO.x)}  Y ${fmt(p.y - MO.y)}  Z ${fmt(p.z - MO.z)}`;
+    const ang = m ? swivelAngles(cs) : [0, 0, 0], pm = swivelTip(p, ang), dg = v => fmt(v * 180 / Math.PI, 1).replace(/,0$/, '') + '°';
+    const angTxt = [['A', ang[0]], ['B', ang[1]], ['C', ang[2]]].filter(q => Math.abs(q[1]) > 1e-6).map(q => `  ${q[0]} ${dg(q[1])}`).join('');
+    $('droM').textContent = `X ${fmt(pm.x - MO.x)}  Y ${fmt(pm.y - MO.y)}  Z ${fmt(pm.z - MO.z)}${angTxt}`;
     const zpTxt = m ? (m.zp === 'G53' ? 'Maschine G53' : 'Werkstück ' + m.zp) + (m.frame && m.frame.moved ? ' + G59' + (m.frame.phi ? ` ∠${fmt(m.frame.phi, 1)}°` : '') : '') + (m.frame && (m.frame.mx < 0 || m.frame.my < 0) ? ' · G66' : '') : 'Maschine G53';
     $('droZp').textContent = zpTxt;
     const tool = cs.tool >= 0 ? S.tools[cs.tool] : null;
@@ -1431,6 +1576,7 @@
     pb.classList.toggle('go', !SIM.playing); pb.classList.toggle('stop', SIM.playing);
     pb.querySelector('svg').innerHTML = SIM.playing ? '<path d="M4 2.5h3v11H4zM9 2.5h3v11H9z" fill="currentColor"/>' : '<path d="M4 2.5v11l9-5.5z" fill="currentColor"/>';
     $('btnPlayTxt').textContent = SIM.playing ? 'Halt' : SIM.single ? 'Zyklus-Start (1 Satz)' : 'Zyklus-Start';
+    if (pb.title !== $('btnPlayTxt').textContent) pb.title = $('btnPlayTxt').textContent;
     return cs;
   }
 
@@ -1438,11 +1584,16 @@
   /* ---------------- Ansichtsmenü ---------------- */
   {
     const btn = $('btnView'), menu = $('vmenu');
-    const set = open => { menu.hidden = !open; btn.setAttribute('aria-expanded', String(open)); };
+    const set = open => {
+      // Abschnitte ohne sichtbare Schalter (z. B. in 2D) ausblenden
+      if (open) for (const sec of menu.querySelectorAll('.vsec')) sec.hidden = ![...sec.querySelectorAll('button')].some(b => !b.hidden);
+      menu.hidden = !open; btn.setAttribute('aria-expanded', String(open));
+    };
     btn.addEventListener('click', () => set(menu.hidden));
     document.addEventListener('pointerdown', e => { if (!menu.hidden && !e.target.closest('#viewMenu')) set(false); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { set(false); btn.focus(); } });
-    menu.addEventListener('click', e => { if (e.target.closest('[data-view]')) set(false); });
+    menu.addEventListener('click', e => { if (e.target.closest('[data-view],[data-close]')) set(false); });
+    $('btnFit').addEventListener('click', () => { if (VIEW2D) (GFX.fit2D || GFX.fit)(); else GFX.fit(true); });
   }
   /* ================= 3D-Darstellung mit WebGPU ================= */
   let canvas = $('gl');
@@ -1450,6 +1601,7 @@
   function syncPath() { $('btnPath').setAttribute('aria-pressed', String(GFX.showPath)); $('pathLegend').hidden = !(GFX.showPath || (GFX.showContour && SIM.res && SIM.res.contours && SIM.res.contours.length)); }
   const GFX = { dirty: true, toolMeshes: {}, showPath: S.showPath === true, showContour: S.showContour !== false, buildStock() {}, buildFixture() {}, buildPath() {}, fit() {} };
   /* Programmierte Kontur bei G41/G42: zeigt, dass der Fräser daneben fährt */
+  $('btnPath').addEventListener('click', () => { GFX.showPath = !GFX.showPath; S.showPath = GFX.showPath; saveState(); syncPath(); GFX.dirty = true; });
   $('btnContour').setAttribute('aria-pressed', String(GFX.showContour));
   $('btnContour').addEventListener('click', e => { GFX.showContour = !GFX.showContour; S.showContour = GFX.showContour; saveState(); e.currentTarget.setAttribute('aria-pressed', String(GFX.showContour)); syncPath(); GFX.dirty = true; });
   GFX.sideViews = S.sideViews === true;
@@ -1785,7 +1937,6 @@
     GFX.buildStock = R.buildStock; GFX.fit = R.fit; GFX.draw = R.draw; GFX.readTheme = R.readCols;
     if (stock) R.buildStock();
     document.querySelectorAll('[data-view="top"]').forEach(b => b.addEventListener('click', () => GFX.fit()));
-    if (!init2D.done) { init2D.done = true; $('btnPath').addEventListener('click', () => { GFX.showPath = !GFX.showPath; S.showPath = GFX.showPath; saveState(); syncPath(); GFX.dirty = true; }); }
   }
 
   /* ---------- Umschalten 3D / 2D ---------- */
@@ -1822,7 +1973,7 @@
       } catch (e) { console.error(e); fallback2D('3D konnte nicht gestartet werden (' + String(e.message || e).slice(0, 120) + ')'); }
     })();
   }
-  const ONLY3D = '[data-view="iso"],[data-view="front"],[data-view="right"],#btnOrtho,#btnMachine,#btnTable,#btnChips,#btnCool';
+  const ONLY3D = '#partBar,#btnCabin,[data-view="iso"],[data-view="front"],[data-view="right"],#btnOrtho,#btnMachine,#btnTable,#btnChips,#btnCool';
   const hid3 = new Map();
   function setDim(d) {
     if (!R2) return;
@@ -1894,11 +2045,13 @@
 
     /* --- Netze (Maschine, Werkzeug, Achsenpfeile) --- */
     const MESH = `
-      struct U { vp: mat4x4f, eye: vec4f, off: vec4f, p0: vec4f };
+      struct U { vp: mat4x4f, eye: vec4f, off: vec4f, p0: vec4f, m0: vec4f, m1: vec4f, m2: vec4f };
       @group(0) @binding(0) var<uniform> u: U;
+      fn mp(p: vec3f) -> vec3f { return vec3f(dot(u.m0.xyz, p) + u.m0.w, dot(u.m1.xyz, p) + u.m1.w, dot(u.m2.xyz, p) + u.m2.w); }
+      fn mn(n: vec3f) -> vec3f { return vec3f(dot(u.m0.xyz, n), dot(u.m1.xyz, n), dot(u.m2.xyz, n)); }
       struct VO { @builtin(position) pos: vec4f, @location(0) n: vec3f, @location(1) c: vec3f, @location(2) w: vec3f };
       @vertex fn vs(@location(0) p: vec3f, @location(1) n: vec3f, @location(2) c: vec3f) -> VO {
-        var o: VO; o.w = p + u.off.xyz; o.pos = u.vp * vec4f(o.w, 1.0); o.n = n; o.c = c; return o;
+        var o: VO; o.w = mp(p) + u.off.xyz; o.pos = u.vp * vec4f(o.w, 1.0); o.n = mn(n); o.c = c; return o;
       }
       ${LIGHT}
       @fragment fn fs(i: VO) -> @location(0) vec4f {
@@ -1908,6 +2061,7 @@
     const meshBufs = [V3(0), V3(1), V3(2)];
     const meshPipe = mkPipe(plS, MESH, meshBufs);
     const meshPipeT = mkPipe(plS, MESH, meshBufs, { blend: true, depthWrite: false, depthCompare: 'always' });
+    const meshPipeG = mkPipe(plS, MESH, meshBufs, { blend: true, depthWrite: false, depthCompare: 'less' });   // Glas, durchsichtige Kabine
     const gbuf = (arr, usage = BU.VERTEX) => {
       const size = Math.ceil(arr.byteLength / 4) * 4;
       const b = device.createBuffer({ size: Math.max(16, size), usage: usage | BU.COPY_DST });
@@ -1925,16 +2079,18 @@
 
     /* --- 3D-Materialmodell: Oberfläche aus dem Volumenmodell, mit Gewindegängen --- */
     const VOX = `
-      struct U { vp: mat4x4f, eye: vec4f, off: vec4f, p0: vec4f, hole: array<vec4f, 24>, hz: array<vec4f, 24> };
+      struct U { vp: mat4x4f, eye: vec4f, off: vec4f, p0: vec4f, m0: vec4f, m1: vec4f, m2: vec4f, hole: array<vec4f, 24>, hz: array<vec4f, 24> };
       @group(0) @binding(0) var<uniform> u: U;
-      struct VO { @builtin(position) pos: vec4f, @location(0) n: vec3f, @location(1) c: vec3f, @location(2) w: vec3f };
+      fn mp(p: vec3f) -> vec3f { return vec3f(dot(u.m0.xyz, p) + u.m0.w, dot(u.m1.xyz, p) + u.m1.w, dot(u.m2.xyz, p) + u.m2.w); }
+      fn mn(n: vec3f) -> vec3f { return vec3f(dot(u.m0.xyz, n), dot(u.m1.xyz, n), dot(u.m2.xyz, n)); }
+      struct VO { @builtin(position) pos: vec4f, @location(0) n: vec3f, @location(1) c: vec3f, @location(2) w: vec3f, @location(3) l: vec3f };
       @vertex fn vs(@location(0) p: vec3f, @location(1) n: vec3f, @location(2) c: vec4f) -> VO {
-        var o: VO; o.w = p + u.off.xyz; o.pos = u.vp * vec4f(o.w, 1.0); o.n = n; o.c = c.rgb; return o;
+        var o: VO; o.w = mp(p) + u.off.xyz; o.pos = u.vp * vec4f(o.w, 1.0); o.n = mn(n); o.c = c.rgb; o.l = p; return o;
       }
       ${LIGHT}
       @fragment fn fs(i: VO) -> @location(0) vec4f {
         var base = i.c; var spk = 1.0;
-        let q = i.w - u.off.xyz;
+        let q = i.l;
         let hn = i32(u.p0.x);
         for (var k = 0; k < 24; k++) {
           if (k >= hn) { break; }
@@ -1957,11 +2113,13 @@
 
     /* --- Linien (Werkzeugbahn, Kontur, Maschinenachsen) --- */
     const LINE = `
-      struct U { vp: mat4x4f, eye: vec4f, off: vec4f, p0: vec4f };
+      struct U { vp: mat4x4f, eye: vec4f, off: vec4f, p0: vec4f, m0: vec4f, m1: vec4f, m2: vec4f };
       @group(0) @binding(0) var<uniform> u: U;
+      fn mp(p: vec3f) -> vec3f { return vec3f(dot(u.m0.xyz, p) + u.m0.w, dot(u.m1.xyz, p) + u.m1.w, dot(u.m2.xyz, p) + u.m2.w); }
+      fn mn(n: vec3f) -> vec3f { return vec3f(dot(u.m0.xyz, n), dot(u.m1.xyz, n), dot(u.m2.xyz, n)); }
       struct VO { @builtin(position) pos: vec4f, @location(0) c: vec4f };
       @vertex fn vs(@location(0) p: vec3f, @location(1) c: vec4f, @location(2) t: f32) -> VO {
-        var o: VO; o.pos = u.vp * vec4f(p + u.off.xyz, 1.0);
+        var o: VO; o.pos = u.vp * vec4f(mp(p) + u.off.xyz, 1.0);
         o.pos.z = o.pos.z - 0.0004 * o.pos.w;
         let done = t <= u.p0.x + 1e-4;
         let a = select(select(0.45, 1.0, done), 0.16, u.p0.y > 0.5);
@@ -1975,13 +2133,15 @@
 
     /* --- Punkte (Späne, Kühlmittel) als kleine Scheiben --- */
     const PTS = `
-      struct U { vp: mat4x4f, eye: vec4f, off: vec4f, p0: vec4f };
+      struct U { vp: mat4x4f, eye: vec4f, off: vec4f, p0: vec4f, m0: vec4f, m1: vec4f, m2: vec4f };
       @group(0) @binding(0) var<uniform> u: U;
+      fn mp(p: vec3f) -> vec3f { return vec3f(dot(u.m0.xyz, p) + u.m0.w, dot(u.m1.xyz, p) + u.m1.w, dot(u.m2.xyz, p) + u.m2.w); }
+      fn mn(n: vec3f) -> vec3f { return vec3f(dot(u.m0.xyz, n), dot(u.m1.xyz, n), dot(u.m2.xyz, n)); }
       struct VO { @builtin(position) pos: vec4f, @location(0) c: vec4f, @location(1) q: vec2f };
       @vertex fn vs(@builtin(vertex_index) vi: u32, @location(0) p: vec3f, @location(1) c: vec4f, @location(2) s: f32) -> VO {
         var o: VO;
         let corner = vec2f(select(-1.0, 1.0, (vi & 1u) == 1u), select(-1.0, 1.0, (vi & 2u) == 2u));
-        var cp = u.vp * vec4f(p + u.off.xyz, 1.0);
+        var cp = u.vp * vec4f(mp(p) + u.off.xyz, 1.0);
         let px = clamp(s * u.p0.x / cp.w, 1.5, 16.0);
         cp = vec4f(cp.xy + corner * px / vec2f(u.p0.y, u.p0.z) * cp.w, cp.z, cp.w);
         o.pos = cp; o.c = c; o.q = corner; return o;
@@ -1998,12 +2158,31 @@
     let VP = null, VPg = null;
     const ZFIX = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0.5, 0, 0, 0, 0.5, 1]);
     // Uniform-Block für einen Zeichenaufruf: vp, eye, off(xyz, w), p0
+    // Lage eines Bauteils (3×4: Drehung + Verschiebung), z. B. Schwenktisch oder Schwenkkopf
+    const M_ID = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]);
+    let MODEL = M_ID;
     const ublock = (off, w = 1, p0 = [0, 0, 0, 0], extra = null, size = SLOT) => {
       const a = new Float32Array(size / 4);
-      a.set(VPg, 0); a.set(eyeV, 16); a[20] = off[0]; a[21] = off[1]; a[22] = off[2]; a[23] = w; a.set(p0, 24);
-      if (extra) a.set(extra, 28);
+      a.set(VPg, 0); a.set(eyeV, 16); a[20] = off[0]; a[21] = off[1]; a[22] = off[2]; a[23] = w; a.set(p0, 24); a.set(MODEL, 28);
+      if (extra) a.set(extra, 40);
       return uput(a, size);
     };
+    // Hilfen für 3×4-Lagen: Drehung um eine Achse durch einen Punkt, Verkettung, Punkt abbilden
+    const rotM = (axis, ang, piv) => {
+      const c = Math.cos(ang), s = Math.sin(ang);
+      const r = axis === 'x' ? [1, 0, 0, 0, c, -s, 0, s, c] : axis === 'y' ? [c, 0, s, 0, 1, 0, -s, 0, c] : [c, -s, 0, s, c, 0, 0, 0, 1];
+      const t = [0, 1, 2].map(i => piv[i] - (r[i * 3] * piv[0] + r[i * 3 + 1] * piv[1] + r[i * 3 + 2] * piv[2]));
+      return new Float32Array([r[0], r[1], r[2], t[0], r[3], r[4], r[5], t[1], r[6], r[7], r[8], t[2]]);
+    };
+    const mulM = (A, B) => {   // A ∘ B
+      const o = new Float32Array(12);
+      for (let i = 0; i < 3; i++) {
+        for (let j = 0; j < 3; j++) o[i * 4 + j] = A[i * 4] * B[j] + A[i * 4 + 1] * B[4 + j] + A[i * 4 + 2] * B[8 + j];
+        o[i * 4 + 3] = A[i * 4] * B[3] + A[i * 4 + 1] * B[7] + A[i * 4 + 2] * B[11] + A[i * 4 + 3];
+      }
+      return o;
+    };
+    const apM = (A, p) => [A[0] * p[0] + A[1] * p[1] + A[2] * p[2] + A[3], A[4] * p[0] + A[5] * p[1] + A[6] * p[2] + A[7], A[8] * p[0] + A[9] * p[1] + A[10] * p[2] + A[11]];
     let eyeV = [0, 0, 0, 0];
 
     /* --- Rohteil --- */
@@ -2011,6 +2190,80 @@
     const voxMeshes = new Map(); let voxColKey = '', voxVer = -1;
     const voxFree = m => { for (const b of m.bufs) b.destroy(); };
     GFX.voxReset = () => { for (const m of voxMeshes.values()) voxFree(m); voxMeshes.clear(); voxColKey = ''; };
+
+    /* --- Berechnetes Fertigteil (exakt mit Manifold, nach Programmende auf Knopfdruck) --- */
+    let partGpu = null, partColKey = '', partBusy = false;
+    const PART = { mesh: null, shaded: null, res: null, T: 0 };
+    const pb = $('partBar'), bCalc = $('btnPartCalc'), bStl = $('btnPartStl'), bBack = $('btnPartBack'), pInfo = $('partInfo');
+    function partExit() {
+      if (PART.cam) { Object.assign(cam, PART.cam); PART.cam = null; }
+      PART.mesh = PART.shaded = PART.res = null;
+      if (partGpu) { voxFree(partGpu); partGpu = null; }
+      GFX.dirty = true;
+    }
+    function partUI() {
+      if (!pb) return;
+      const r = SIM.res;
+      if (PART.shaded && (PART.res !== r || Math.abs(SIM.T - PART.T) > 1e-9)) partExit();
+      const atEnd = !!(r && r.total > 0 && SIM.T >= r.total - 1e-9 && !SIM.playing && r.moves.some(m => m.tool >= 0));
+      const on = !!PART.shaded, show = (atEnd || on || partBusy) && !VIEW2D;
+      const lg = $('pathLegend'); if (lg && lg.style.visibility !== (on ? 'hidden' : '')) lg.style.visibility = on ? 'hidden' : '';
+      if (pb.hidden === show) pb.hidden = !show;
+      if (bCalc.hidden !== on) bCalc.hidden = on;
+      for (const el of [pInfo, bStl, bBack]) if (el.hidden === on) el.hidden = !on;
+    }
+    function loadManifold() {
+      if (!loadManifold.p) {
+        loadManifold.p = new Promise((res, rej) => {
+          if (self.ManifoldModule) return res();
+          const sc = document.createElement('script');
+          sc.src = 'js/lib/manifold.js'; sc.onload = () => res(); sc.onerror = () => rej(new Error('Die Datei js/lib/manifold.js wurde nicht gefunden.'));
+          document.head.appendChild(sc);
+        }).then(async () => {
+          const b = atob(self.MANIFOLD_WASM_B64), u = new Uint8Array(b.length);
+          for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
+          const w = await self.ManifoldModule({ wasmBinary: u });
+          w.setup();
+          return w;
+        });
+        loadManifold.p.catch(() => { loadManifold.p = null; });
+      }
+      return loadManifold.p;
+    }
+    if (bCalc) bCalc.addEventListener('click', async () => {
+      if (partBusy) return;
+      partBusy = true; bCalc.disabled = true; const lbl = bCalc.textContent; bCalc.textContent = 'Wird berechnet …';
+      try {
+        // noch nicht am Programmende: erst bis zum Ende rechnen
+        const r = SIM.res, T = SIM.T;
+        const wasm = await loadManifold();
+        await new Promise(res => requestAnimationFrame(() => setTimeout(res, 20)));   // Hinweis zuerst anzeigen
+        const st = ST();
+        const mesh = PAL_FT.build(wasm, { moves: r.moves.filter(m => m.t0 < T + 1e-9), tools: S.tools, stock: st, outline: PAL.toolOutline });
+        if (SIM.res !== r) return;
+        PART.mesh = mesh; PART.shaded = PAL_FT.shade(mesh); PART.res = r; PART.T = SIM.T; partColKey = '';
+        // Kamera auf das Bauteil (alte Einstellung merken)
+        PART.cam = { target: cam.target.slice(), dist: cam.dist, yaw: cam.yaw, pitch: cam.pitch };
+        const st2 = ST(); cam.target = [st2.x0 + st2.L / 2, st2.y0 + st2.B / 2, st2.H * 0.5]; cam.dist = Math.max(st2.L, st2.B, st2.H * 3) * 1.9;
+        GFX.dirty = true;
+      } catch (e) {
+        console.error(e);
+        alert('Das Fertigteil konnte nicht berechnet werden: ' + (e && e.message ? e.message : e));
+      } finally {
+        partBusy = false; bCalc.disabled = false; bCalc.textContent = lbl; partUI();
+      }
+    });
+    if (bBack) bBack.addEventListener('click', partExit);
+    setInterval(partUI, 400);   // Knopf auch ohne neues Bild aktuell halten
+    if (bStl) bStl.addEventListener('click', () => {
+      if (!PART.mesh) return;
+      const st = ST(), m = PART.mesh, pos = new Float32Array(m.pos);
+      for (let i = 0; i < pos.length; i += 3) { pos[i] -= st.x0; pos[i + 1] -= st.y0; }   // Rohteilecke links vorn unten = Ursprung
+      const name = ((ta.value.match(/^\s*%\s*(\S+)/m) || [])[1] || 'Fertigteil').replace(/[^\w\-]+/g, '_');
+      const blob = new Blob([PAL_FT.stl({ pos, tri: m.tri }, name)], { type: 'model/stl' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'Fertigteil_' + name + '.stl';
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    });
     function voxUpload(mm) {
       const nV = mm.pos.length / 3, Cc = new Uint8Array(nV * 4), cache = new Map();
       const colOf = t => {
@@ -2062,17 +2315,89 @@
       ];
       for (const [a, b, cc, d, n] of F) for (const v of [a, b, cc, a, cc, d]) { g.p.push(...v); g.n.push(...n); g.c.push(...c); }
     }
-    let fixture = null;
+    // Quader mit gerundeten Kanten parallel zur Achse axis ('z': senkrechte Kanten rund)
+    function rboxGeo(g, x0, y0, z0, x1, y1, z1, r, c, axis = 'z', seg = 8) {
+      // Querschnitt (u, v), Länge w
+      const map = axis === 'z' ? (u, v, w) => [u, v, w] : axis === 'x' ? (u, v, w) => [w, u, v] : (u, v, w) => [u, w, v];
+      const [u0, u1, v0, v1, w0, w1] = axis === 'z' ? [x0, x1, y0, y1, z0, z1] : axis === 'x' ? [y0, y1, z0, z1, x0, x1] : [x0, x1, z0, z1, y0, y1];
+      r = Math.max(0, Math.min(r, (u1 - u0) / 2 - 0.01, (v1 - v0) / 2 - 0.01));
+      const ring = [];
+      for (const [cu, cv, a0] of [[u1 - r, v0 + r, -90], [u1 - r, v1 - r, 0], [u0 + r, v1 - r, 90], [u0 + r, v0 + r, 180]]) {
+        for (let k = 0; k <= seg; k++) { const a = (a0 + 90 * k / seg) * Math.PI / 180; ring.push([cu + r * Math.cos(a), cv + r * Math.sin(a), Math.cos(a), Math.sin(a)]); }
+      }
+      const put = (v, n) => { g.p.push(...v); g.n.push(...n); g.c.push(...c); };
+      const nA = map(0, 0, -1), nB = map(0, 0, 1), cu = (u0 + u1) / 2, cv = (v0 + v1) / 2;
+      for (let i = 0; i < ring.length; i++) {
+        const a = ring[i], b = ring[(i + 1) % ring.length];
+        const A0 = map(a[0], a[1], w0), A1 = map(a[0], a[1], w1), B0 = map(b[0], b[1], w0), B1 = map(b[0], b[1], w1);
+        const na = map(a[2], a[3], 0), nb = map(b[2], b[3], 0);
+        put(A0, na); put(B0, nb); put(B1, nb); put(A0, na); put(B1, nb); put(A1, na);
+        put(map(cu, cv, w0), nA); put(B0, nA); put(A0, nA);
+        put(map(cu, cv, w1), nB); put(A1, nB); put(B1, nB);
+      }
+    }
+    // Prisma entlang x mit konvexem Querschnitt [[y,z],...] gegen den Uhrzeigersinn (von +x gesehen)
+    function prismX(g, x0, x1, poly, c) {
+      const put = (v, n) => { g.p.push(...v); g.n.push(...n); g.c.push(...c); };
+      const n = poly.length;
+      for (let i = 1; i < n - 1; i++) {
+        const a = poly[0], b = poly[i], d = poly[i + 1];
+        put([x1, a[0], a[1]], [1, 0, 0]); put([x1, b[0], b[1]], [1, 0, 0]); put([x1, d[0], d[1]], [1, 0, 0]);
+        put([x0, a[0], a[1]], [-1, 0, 0]); put([x0, d[0], d[1]], [-1, 0, 0]); put([x0, b[0], b[1]], [-1, 0, 0]);
+      }
+      for (let i = 0; i < n; i++) {
+        const a = poly[i], b = poly[(i + 1) % n], dy = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dy, dz), nn = [0, dz / l, -dy / l];
+        put([x0, a[0], a[1]], nn); put([x0, b[0], b[1]], nn); put([x1, b[0], b[1]], nn);
+        put([x0, a[0], a[1]], nn); put([x1, b[0], b[1]], nn); put([x1, a[0], a[1]], nn);
+      }
+    }
+    // Prisma entlang y, Querschnitt [[x,z],...] gegen den Uhrzeigersinn (von +y gesehen)
+    function prismY(g, y0, y1, poly, c) {
+      const put = (v, n) => { g.p.push(...v); g.n.push(...n); g.c.push(...c); };
+      const n = poly.length;
+      for (let i = 1; i < n - 1; i++) {
+        const a = poly[0], b = poly[i], d = poly[i + 1];
+        put([a[0], y0, a[1]], [0, -1, 0]); put([b[0], y0, b[1]], [0, -1, 0]); put([d[0], y0, d[1]], [0, -1, 0]);
+        put([a[0], y1, a[1]], [0, 1, 0]); put([d[0], y1, d[1]], [0, 1, 0]); put([b[0], y1, b[1]], [0, 1, 0]);
+      }
+      for (let i = 0; i < n; i++) {
+        const a = poly[i], b = poly[(i + 1) % n], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz), nn = [dz / l, 0, -dx / l];
+        put([a[0], y0, a[1]], nn); put([b[0], y1, b[1]], nn); put([b[0], y0, b[1]], nn);
+        put([a[0], y0, a[1]], nn); put([a[0], y1, a[1]], nn); put([b[0], y1, b[1]], nn);
+      }
+    }
+    // Querschnitt Kopf: Rechteck mit abgeschrägten oberen Kanten
+    const headSec = (cx, cz, w, h, ch) => [[cx - w, cz - h], [cx + w, cz - h], [cx + w, cz + h - ch], [cx + w - ch, cz + h], [cx - w + ch, cz + h], [cx - w, cz + h - ch]];
+    // Wellschlauch entlang einer kubischen Bézierkurve
+    function hoseGeo(g, P, r, c, n = 40, seg = 14) {
+      const B = t => { const u = 1 - t; return [0, 1, 2].map(i => u * u * u * P[0][i] + 3 * u * u * t * P[1][i] + 3 * u * t * t * P[2][i] + t * t * t * P[3][i]); };
+      const pts = []; for (let i = 0; i <= n; i++) pts.push(B(i / n));
+      for (let i = 0; i < n; i++) {
+        const a = pts[i], b = pts[i + 1];
+        let T = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]; const L = Math.hypot(...T); T = T.map(v => v / L);
+        const U = Math.abs(T[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0];
+        let X = [T[1] * U[2] - T[2] * U[1], T[2] * U[0] - T[0] * U[2], T[0] * U[1] - T[1] * U[0]]; const xl = Math.hypot(...X); X = X.map(v => v / xl);
+        const Y = [T[1] * X[2] - T[2] * X[1], T[2] * X[0] - T[0] * X[2], T[0] * X[1] - T[1] * X[0]];
+        const rr = i % 2 ? r : r * 1.1, col = i % 2 ? c : c.map(v => v * 0.85);
+        for (let j = 0; j < seg; j++) {
+          const w0 = j / seg * 2 * Math.PI, w1 = (j + 1) / seg * 2 * Math.PI;
+          const nv = w => [X[0] * Math.cos(w) + Y[0] * Math.sin(w), X[1] * Math.cos(w) + Y[1] * Math.sin(w), X[2] * Math.cos(w) + Y[2] * Math.sin(w)];
+          const n0 = nv(w0), n1 = nv(w1), q = (p, nn) => [p[0] + nn[0] * rr, p[1] + nn[1] * rr, p[2] + nn[2] * rr];
+          for (const [v, nn] of [[q(a, n0), n0], [q(b, n0), n0], [q(b, n1), n1], [q(a, n0), n0], [q(b, n1), n1], [q(a, n1), n1]]) { g.p.push(...v); g.n.push(...nn); g.c.push(...col); }
+        }
+      }
+    }
+    let fixture = null, clamps = null;   // fixture: Tischplatte (schwenkt um A), clamps: Rundtisch, Schraubstock, Unterlagen (A und C)
     function cylGeo(g, cx, cy, z0, z1, r, c, seg = 36, axis = 'z') {
       for (let k = 0; k < seg; k++) {
         const t0 = k / seg * 2 * Math.PI, t1 = (k + 1) / seg * 2 * Math.PI;
         const c0 = Math.cos(t0), s0 = Math.sin(t0), c1 = Math.cos(t1), s1 = Math.sin(t1);
-        const P = (cc, ss, z) => axis === 'z' ? [cx + r * cc, cy + r * ss, z] : [cx + r * cc, z, cy + r * ss];
-        const N = (cc, ss, nz) => axis === 'z' ? [cc, ss, nz] : [cc, nz, ss];
+        const P = (cc, ss, z) => axis === 'z' ? [cx + r * cc, cy + r * ss, z] : axis === 'x' ? [z, cx + r * cc, cy + r * ss] : [cx + r * cc, z, cy + r * ss];
+        const N = (cc, ss, nz) => axis === 'z' ? [cc, ss, nz] : axis === 'x' ? [nz, cc, ss] : [cc, nz, ss];
         const A0 = P(c0, s0, z0), A1 = P(c1, s1, z0), B0 = P(c0, s0, z1), B1 = P(c1, s1, z1);
         for (const [v, n] of [[A0, N(c0, s0, 0)], [B0, N(c0, s0, 0)], [B1, N(c1, s1, 0)], [A0, N(c0, s0, 0)], [B1, N(c1, s1, 0)], [A1, N(c1, s1, 0)]]) { g.p.push(...v); g.n.push(...n); g.c.push(...c); }
-        const C0 = axis === 'z' ? [cx, cy, z0] : [cx, z0, cy], C1 = axis === 'z' ? [cx, cy, z1] : [cx, z1, cy];
-        const d = axis === 'z' ? [0, 0, -1] : [0, -1, 0], u = axis === 'z' ? [0, 0, 1] : [0, 1, 0];
+        const C0 = axis === 'z' ? [cx, cy, z0] : axis === 'x' ? [z0, cx, cy] : [cx, z0, cy], C1 = axis === 'z' ? [cx, cy, z1] : axis === 'x' ? [z1, cx, cy] : [cx, z1, cy];
+        const d = axis === 'z' ? [0, 0, -1] : axis === 'x' ? [-1, 0, 0] : [0, -1, 0], u = axis === 'z' ? [0, 0, 1] : axis === 'x' ? [1, 0, 0] : [0, 1, 0];
         for (const v of [C0, A1, A0]) { g.p.push(...v); g.n.push(...d); g.c.push(...c); }
         for (const v of [C1, B0, B1]) { g.p.push(...v); g.n.push(...u); g.c.push(...c); }
       }
@@ -2085,8 +2410,24 @@
       GFX.tableRect = { x0: tx0, y0: ty0, x1: tx1, y1: ty1, z: MO.z };
       const tW = tx1 - tx0, tD = ty1 - ty0, sx = (tx0 + tx1) / 2, sy = (ty0 + ty1) / 2;
       const tz = MO.z, TABLE = [0.36, 0.39, 0.43], SLOT_ = [0.2, 0.22, 0.25], PAR = [0.55, 0.58, 0.62];
-      boxGeo(g, tx0, ty0, tz - 22, tx1, ty1, tz, TABLE);
+      boxGeo(g, tx0, ty0, tz - 44, tx1, ty1, tz, TABLE);
       for (let k = 1; k <= 4; k++) { const y = ty0 + tD * k / 5; boxGeo(g, tx0, y - 4, tz - 0.4, tx1, y + 4, tz + 0.02, SLOT_); }
+      // Schwenkachse A (parallel zu X) mit Zapfen an beiden Tischenden
+      const zA = tz - 22, yA = sy;
+      // Wiege: runde Flansche an beiden Tischenden, Wellen in die Bettwände
+      for (const [a0, a1, sg] of [[tx0 - 26, tx0, -1], [tx1, tx1 + 26, 1]]) {
+        cylGeo(g, yA, zA, a0, a1, Math.min(92, tD * 0.42), [0.8, 0.81, 0.83], 56, 'x');
+        cylGeo(g, yA, zA, sg < 0 ? a0 - 2 : a1, sg < 0 ? a0 : a1 + 2, Math.min(70, tD * 0.32), [0.62, 0.64, 0.67], 48, 'x');
+        cylGeo(g, yA, zA, sg < 0 ? a0 - 75 : a1, sg < 0 ? a0 : a1 + 75, 34, [0.7, 0.73, 0.77], 32, 'x');   // Welle bis in die Bettwand
+      }
+      const gT = g; const gC = { p: [], n: [], c: [] };
+      // Rundtisch (Achse C) unter der Spannung: Drehpunkt Mitte Rohteil
+      const xc = s.x0 + s.L / 2, yc = s.y0 + s.B / 2, rC = Math.min(Math.max(s.L, s.B) / 2 + 48, Math.min(tW, tD) / 2 - 4);
+      cylGeo(gC, xc, yc, tz + 0.03, tz + 0.6, rC, [0.27, 0.29, 0.33], 72);
+      cylGeo(gC, xc, yc, tz + 0.6, tz + 0.8, rC - 5, [0.36, 0.39, 0.43], 72);
+      boxGeo(gC, xc - 2.5, yc - rC + 1, tz + 0.6, xc + 2.5, yc - rC + 14, tz + 1.1, [0.86, 0.42, 0.16]);
+      GFX.swivel = swivelPivot();
+      { const g = gC;
       const vise = !!S.machine.vise;
       const VZ = vise ? tz + VISE_H : tz, VC = [0.24, 0.37, 0.52], STEEL = [0.68, 0.71, 0.75], BLK = [0.16, 0.17, 0.19];
       if (vise) {
@@ -2112,98 +2453,210 @@
       boxGeo(g, s.x0 + 2, s.y0 + 1, VZ, s.x0 + s.L - 2, s.y0 + 1 + pw, -0.02, PAR);
       boxGeo(g, s.x0 + 2, s.y0 + s.B - 1 - pw, VZ, s.x0 + s.L - 2, s.y0 + s.B - 1, -0.02, PAR);
       GFX.viseTops = vise ? GFX.viseTops : [];
-      freeMesh(fixture); fixture = makeMesh(g.p, g.n, g.c);
+      }
+      freeMesh(fixture); fixture = makeMesh(gT.p, gT.n, gT.c);
+      freeMesh(clamps); clamps = makeMesh(gC.p, gC.n, gC.c);
 
-      // ---- offene Kreuztisch-Fräsmaschine ----
-      const PAINT = [0.86, 0.87, 0.88], DARK = [0.24, 0.26, 0.29], CAST = [0.42, 0.45, 0.49], ACC = [0.86, 0.42, 0.16], RAIL = [0.7, 0.73, 0.77];
-      const zT = tz - 22;
-      const colFront = sy + tD / 2 + Math.max(150, s.B + 70);
-      const colW = Math.max(240, tW * 0.55), colD = Math.max(260, tD * 1.1);
-      const colTop = Math.max(640, S.machine.tcp.z + MO.z + 520);
-      const zFoot = Math.min(zT - 46 - 110 - 60, -(colTop + 70) * 0.82);
-      const gs = { p: [], n: [], c: [] };
-      const sw = tW * 0.3;
-      boxGeo(gs, sx - sw, ty0 + 14, zT - 46, sx + sw, ty1 - 14, zT - 8, CAST);
-      boxGeo(gs, sx - sw + 6, ty0 + 10, zT - 40, sx + sw - 6, ty1 - 10, zT - 14, CAST);
-      boxGeo(gs, sx - sw - 1, ty0 + 30, zT - 8, sx + sw + 1, ty0 + 52, zT, RAIL);
-      boxGeo(gs, sx - sw - 1, ty1 - 52, zT - 8, sx + sw + 1, ty1 - 30, zT, RAIL);
-      boxGeo(gs, sx - sw + 20, ty0 + 9, zT - 34, sx + sw - 20, ty0 + 11, zT - 20, ACC);
+      // ---- moderne 5-Achs-Maschine: Monoblock-Bett mit eingebauter Schwenkwiege, Werkzeug fährt X, Y, Z ----
+      const PAINT = [0.9, 0.91, 0.92], DARK = [0.2, 0.22, 0.25], CAST = [0.55, 0.58, 0.62], ACC = [0.86, 0.42, 0.16], RAIL = [0.72, 0.75, 0.79];
+      const GREY = [0.36, 0.39, 0.43], STEEL = [0.66, 0.69, 0.73];
+      const BEDC = [0.42, 0.44, 0.47], MOVC = [0.52, 0.54, 0.57], GRN = [0.18, 0.72, 0.5];
+      const WT = 90, gap = 50;                                   // Wandstärke, Luft zwischen Wiege und Wand
+      const wx0 = tx0 - gap - 26 - WT, wx1 = tx1 + gap + 26 + WT;   // Bett außen in X
+      // Kopf-Kinematik: Ständer hinten fährt X, Z-Schlitten fährt am Ständer hoch/runter, Y-Pinole fährt waagerecht rein/raus
+      const Ytr = tD / 2 + 70, PV0 = 230, HR = 95;                          // PV0: B-Achse = Achse der Y-Pinole über der Spindelnase
+      const rz0 = PV0 - HR, rz1 = PV0 + HR;                                 // Kopf/Y-Pinole: Höhenband relativ zur Spindelnase
+      const Lr = 2 * Ytr + 60;                                              // Länge der Y-Pinole hinter dem Kopf
+      const yC0 = sy + 110 + Ytr, yC1 = Math.max(yC0 + 260, sy + 100 + Lr + Ytr + 10);   // Ständer vorn/hinten
+      const yb0 = ty0 - 70, yb1 = yC1 + 20;                                 // Bett vorn / hinten
+      const zBT = tz + 150, zB0 = tz - 400, zFloor = tz - 250;     // Oberkante Bett (Y-Führungen), Unterkante, Wannenboden
+      const ib0 = tx0 - gap - 26, ib1 = tx1 + gap + 26;            // Wanne innen
       const gb = { p: [], n: [], c: [] };
-      const bed0 = sy - tD * 0.95, bedX = Math.max(tW * 0.42, colW / 2 + 20);
-      boxGeo(gb, sx - bedX, bed0, zT - 46 - 130, sx + bedX, colFront + 4, zT - 46 - 10, DARK);
-      boxGeo(gb, sx - bedX + 10, bed0 + 10, zFoot + 60, sx + bedX - 10, colFront + 4, zT - 46 - 130, PAINT);
-      boxGeo(gb, sx - bedX + 9, bed0 + 9, zT - 46 - 175, sx + bedX - 9, bed0 + 14, zT - 46 - 160, ACC);
-      boxGeo(gb, sx - bedX - 30, bed0 - 30, zFoot, sx + bedX + 30, colFront + colD + 30, zFoot + 60, [0.18, 0.19, 0.21]);
-      boxGeo(gb, sx - bedX - 30, bed0 - 30, zFoot + 60, sx + bedX + 30, bed0 - 22, zFoot + 90, [0.18, 0.19, 0.21]);
-      boxGeo(gb, sx - colW / 2, colFront, zFoot + 60, sx + colW / 2, colFront + colD, colTop, PAINT);
-      boxGeo(gb, sx - colW / 2 - 1, colFront + colD * 0.45, colTop - 70, sx + colW / 2 + 1, colFront + colD * 0.55, colTop - 40, ACC);
-      for (const rx of [-1, 1]) boxGeo(gb, sx + rx * colW * 0.3 - 16, colFront - 10, zT, sx + rx * colW * 0.3 + 16, colFront, colTop - 30, RAIL);
-      for (let z = zT; z < colTop - 40; z += 16) {
-        boxGeo(gb, sx - colW * 0.3 + 18, colFront - 8, z, sx + colW * 0.3 - 18, colFront - 1, z + 8, [0.2, 0.21, 0.23]);
-        boxGeo(gb, sx - colW * 0.3 + 18, colFront - 4, z + 8, sx + colW * 0.3 - 18, colFront - 1, z + 16, [0.28, 0.3, 0.33]);
+      rboxGeo(gb, wx0, yb0, zB0, wx1, yb1, zFloor, 30, GREY);                       // Bettfuß
+      // Seitenwände durchgehend niedrig, nur der hintere Block trägt den Ständer
+      const zLow = zA + 105;
+      for (const [x0, x1] of [[wx0, ib0], [ib1, wx1]]) {
+        const C = 110;
+        prismX(gb, x0, x1, [[yb0, zFloor], [yC0 - 10, zFloor], [yC0 - 10, zLow], [yb0 + C, zLow], [yb0, zLow - C]], BEDC);   // endet im hinteren Block
       }
-      for (const rx of [-1, 1]) for (let y = bed0 + 10; y < colFront - 6; y += 14) {
-        const x0 = sx + rx * tW * 0.22 - 24, x1 = sx + rx * tW * 0.22 + 24;
-        boxGeo(gb, x0, y, zT - 56, x1, Math.min(y + 7, colFront - 4), zT - 47, [0.22, 0.23, 0.25]);
+            rboxGeo(gb, ib0 - 2, yb0, zFloor, ib1 + 2, yb0 + 40, tz - 175, 10, BEDC);  // niedrige Vorderwand
+      boxGeo(gb, ib0, yb0 + 40, zFloor, ib1, ty1 + 60, zFloor + 4, [0.3, 0.32, 0.35]); // Wannenboden
+      // Lagergehäuse der A-Achse außen an den Wänden, Motor links
+      for (const [x, sg] of [[wx0, -1], [wx1, 1]]) {
+        cylGeo(gb, sy, zA, sg < 0 ? x - 26 : x, sg < 0 ? x : x + 26, 86, STEEL, 56, 'x');
+        cylGeo(gb, sy, zA, sg < 0 ? x - 34 : x + 26, sg < 0 ? x - 26 : x + 34, 60, CAST, 48, 'x');
+        cylGeo(gb, sy, zA, sg < 0 ? x - 36 : x + 34, sg < 0 ? x - 34 : x + 36, 20, DARK, 24, 'x');
       }
-      boxGeo(gb, sx - colW / 2 + 12, colFront + 12, colTop, sx + colW / 2 - 12, colFront + colD - 12, colTop + 18, CAST);
-      cylGeo(gb, sx, colFront + colD / 2, colTop + 18, colTop + 80, Math.min(66, colW * 0.26), DARK);
-      cylGeo(gb, sx, colFront + colD / 2, colTop + 80, colTop + 92, Math.min(46, colW * 0.18), CAST);
-      const lx = sx + colW / 2 - 34, ly = colFront + 34;
-      cylGeo(gb, lx, ly, colTop, colTop + 60, 5, RAIL);
-      [[0.15, 0.7, 0.3], [0.95, 0.75, 0.15], [0.85, 0.15, 0.15]].forEach((c, k) => cylGeo(gb, lx, ly, colTop + 60 + k * 22, colTop + 80 + k * 22, 15, c));
-      cylGeo(gb, lx, ly, colTop + 126, colTop + 132, 15, DARK);
-      for (const rx of [-1, 1]) boxGeo(gb, sx + rx * (bedX + 26) - 4, bed0 - 30, zFoot + 60, sx + rx * (bedX + 26) + 4, colFront, zFoot + 140, [0.18, 0.19, 0.21]);
-      const px = sx + bedX + 160, py = sy - tD * 0.55, pz = 260;
-      boxGeo(gb, sx + colW / 2, colFront + 40, pz + 330, px + 20, colFront + 80, pz + 360, CAST);
-      boxGeo(gb, px - 20, py + 40, pz + 330, px + 20, colFront + 80, pz + 360, CAST);
-      boxGeo(gb, px - 15, py + 20, pz + 260, px + 15, py + 50, pz + 345, CAST);
-      boxGeo(gb, px - 150, py - 30, pz - 40, px + 150, py + 40, pz + 270, DARK);
-      boxGeo(gb, px - 135, py - 32, pz + 80, px + 135, py - 28, pz + 255, [0.05, 0.09, 0.14]);
-      boxGeo(gb, px - 135, py - 32, pz - 25, px + 60, py - 28, pz + 65, [0.55, 0.58, 0.62]);
-      boxGeo(gb, px + 75, py - 32, pz - 25, px + 135, py - 28, pz + 65, [0.85, 0.75, 0.15]);
-      cylGeo(gb, px + 105, pz + 20, py - 52, py - 32, 22, [0.85, 0.1, 0.12], 28, 'y');
-      const gh = { p: [], n: [], c: [] };
-      cylGeo(gh, sx, sy, 0, 38, 32, RAIL, 48);
-      cylGeo(gh, sx, sy, 38, 56, 46, DARK, 48);
-      boxGeo(gh, sx - 95, sy - 95, 56, sx + 95, colFront - 10, 300, PAINT);
-      boxGeo(gh, sx - 96, sy - 96, 150, sx + 96, sy - 90, 168, ACC);
-      boxGeo(gh, sx - 70, sy - 97, 190, sx + 70, sy - 95, 270, [0.78, 0.8, 0.82]);
-      boxGeo(gh, sx - 97, sy - 70, 70, sx - 95, colFront - 30, 130, [0.78, 0.8, 0.82]);
-      boxGeo(gh, sx + 95, sy - 70, 70, sx + 97, colFront - 30, 130, [0.78, 0.8, 0.82]);
-      boxGeo(gh, sx - 80, sy - 80, 300, sx + 80, colFront - 10, 318, CAST);
-      cylGeo(gh, sx, sy + 20, 318, 440, 58, DARK, 48);
-      cylGeo(gh, sx, sy + 20, 440, 452, 40, CAST, 48);
-      for (let k = 0; k <= 14; k++) {
-        const u = k / 14, bx = 62 - 34 * u * u, by = -64 + 36 * u * u, bz = 56 - 86 * u + 10 * u * u;
-        cylGeo(gh, sx + bx, sy + by, bz - 3, bz + 3, k === 14 ? 4 : 6.5, k % 2 ? [0.16, 0.42, 0.8] : [0.22, 0.5, 0.88], 14);
+      cylGeo(gb, sy, zA - 150, wx0 - 130, wx0 - 2, 46, DARK, 40, 'x');
+      rboxGeo(gb, wx0 - 40, sy - 40, zA - 170, wx0 - 2, sy + 40, zA - 60, 8, DARK);
+      // hinterer Bettblock, trägt den feststehenden Ständer
+      const yk0 = yC0 - 40;
+      rboxGeo(gb, wx0, yk0, zFloor, wx1, yb1, zBT, 24, BEDC);
+      // Ständer steht fest; die Y-Pinole fährt in X und Z hinter der Lamellenabdeckung
+      const hzMin = tz - 40, hzMax = tz + Math.max(S.machine.tcp.z, 100) + 120;   // Lagen der Spindelnase
+      const colTop = hzMax + rz1 + 120;
+      const bri = { p: [], n: [], c: [] }, car = { p: [], n: [], c: [] }, WHITE0 = [0.94, 0.95, 0.96];
+      // feststehender Ständer über die ganze Maschinenbreite, vorn eingelassene Lamellenabdeckung
+      const fw = 60, lz0 = zBT + 70, lz1 = colTop - 60, COLC = [0.84, 0.85, 0.86];
+      const cx0 = wx0 + 3, cx1 = wx1 - 3;                                                          // nicht bündig mit dem Bett (kein Flimmern)
+      rboxGeo(bri, cx0, yC0 + 18, zBT + 1, cx1, yC1 - 3, colTop, 24, COLC, 'z');                   // Ständerkörper
+      rboxGeo(bri, cx0, yC0, zBT + 1, cx0 + fw, yC0 + 40, colTop, 12, COLC, 'z');                  // Pfosten links
+      rboxGeo(bri, cx1 - fw, yC0, zBT + 1, cx1, yC0 + 40, colTop, 12, COLC, 'z');                  // Pfosten rechts
+      boxGeo(bri, cx0 + fw - 2, yC0, lz1, cx1 - fw + 2, yC0 + 20, colTop, COLC);                   // Sturz
+      boxGeo(bri, cx0 + fw - 2, yC0, zBT + 1, cx1 - fw + 2, yC0 + 20, lz0, COLC);                  // Brüstung
+      for (let x = cx0 + fw, k = 0; x < cx1 - fw; x += 22, k++) boxGeo(bri, x, yC0 + 12, lz0, Math.min(x + 20, cx1 - fw), yC0 + 18, lz1, k % 2 ? [0.6, 0.62, 0.65] : [0.72, 0.74, 0.77]);
+      // Z-Abdeckung: Streifen mit Querlamellen über und unter der Pinole (fährt in X mit)
+      const zst = { p: [], n: [], c: [] };
+      for (let z = lz0, k = 0; z < lz1; z += 18, k++) boxGeo(zst, sx - 110, yC0 + 7, z, sx + 110, yC0 + 12, Math.min(z + 16, lz1), k % 2 ? [0.62, 0.64, 0.67] : [0.74, 0.76, 0.79]);
+      for (const x of [sx - 116, sx + 110]) boxGeo(zst, x, yC0 + 6, lz0, x + 6, yC0 + 12, lz1, [0.3, 0.31, 0.33]);
+      // Abstreifer, wo die Y-Pinole in den Ständer fährt (fährt X und Z mit)
+      const fr = [0.16, 0.17, 0.19];
+      rboxGeo(car, sx - 104, yC0, rz0 - 10, sx + 104, yC0 + 6.5, rz1 + 10, 40, fr, 'y');
+      // ---- Kabine (geschlossener Arbeitsraum) wie bei modernen Bearbeitungszentren ----
+      const xe0 = wx0 - 110, xe1 = wx1 + 110, ye0 = yb0 - 150, ye1 = yb1 + 30;   // Rückwand der Kabine liegt an der Maschinenrückseite an
+      const ze0 = zB0 - 20, zRoof = Math.max(zBT + 760, S.machine.tcp.z + MO.z + 700, colTop + 120);
+      const cab = { p: [], n: [], c: [] }, gls = { p: [], n: [], c: [] };
+      const WHITE = [0.94, 0.95, 0.96], ANTH = [0.24, 0.26, 0.29], BLACK = [0.08, 0.085, 0.09], GLASS = [0.55, 0.68, 0.78], SILV = [0.78, 0.8, 0.83];
+      const W = xe1 - xe0, zP = ze0 + 90;
+      // Sockel (schwarz, zurückgesetzt) und Korpus (anthrazit)
+      rboxGeo(cab, xe0 + 30, ye0 + 40, ze0, xe1 - 30, ye1 - 10, zP, 10, BLACK);
+      boxGeo(cab, xe0, ye1 - 30, zP, xe1, ye1, zRoof - 30, ANTH);                                         // Rückwand (an der Maschine)
+      boxGeo(cab, xe1 - 24, ye0 + 60, zP, xe1, ye1 - 30, zRoof - 30, ANTH);                              // Seite rechts
+      const sw0 = ye0 + 220, sw1 = ye0 + 380, sz0 = zBT - 80, sz1 = zRoof - 260;                        // kleines Seitenfenster links
+      boxGeo(cab, xe0, ye0 + 60, zP, xe0 + 24, ye1 - 30, sz0, ANTH);
+      boxGeo(cab, xe0, ye0 + 60, sz1, xe0 + 24, ye1 - 30, zRoof - 30, ANTH);
+      boxGeo(cab, xe0, ye0 + 60, sz0, xe0 + 24, sw0, sz1, ANTH);
+      boxGeo(cab, xe0, sw1, sz0, xe0 + 24, ye1 - 30, sz1, ANTH);
+      boxGeo(gls, xe0 + 8, sw0, sz0, xe0 + 14, sw1, sz1, [0.15, 0.2, 0.25]);
+      rboxGeo(cab, xe0, ye0, zRoof - 34, xe1, ye1, zRoof, 10, ANTH, 'x');                               // Dach
+      // Front: zwei schmale weiße Säulen gerade bis zum Dach, dazwischen die Tür, sonst anthrazit
+      const pwd = 56, X0 = xe0 + W * 0.12, I0 = X0 + pwd, I1 = xe1 - W * 0.2, ZI = zRoof - 30;
+      boxGeo(cab, xe0, ye0 + 50, zP, X0, ye0 + 80, zRoof - 30, ANTH);                                     // Feld links
+      boxGeo(cab, I1 + pwd, ye0 + 50, zP, xe1, ye0 + 80, zRoof - 30, ANTH);                               // Feld rechts
+      rboxGeo(cab, X0, ye0 - 10, zP, I0, ye0 + 90, zRoof + 3, 14, WHITE, 'z');                                // weiße Säule links
+      rboxGeo(cab, I1, ye0 - 10, zP, I1 + pwd, ye0 + 90, zRoof + 3, 14, WHITE, 'z');                          // weiße Säule rechts
+      // Tür: schwarzer Rahmen um große, durchsichtige Fenster
+      const t0 = I0 + 6, t1 = I1 - 6, dy0 = ye0 - 30, dy1 = ye0 + 50;
+      const g0 = t0 + 50, g1 = t0 + (t1 - t0) * 0.68, h0 = g1 + 36, h1 = t1 - 46, gz0 = zBT - 170, gz1 = ZI - 90;
+      boxGeo(cab, t0, dy0, zP, t1, dy1, gz0, BLACK);                                                       // unter den Fenstern
+      boxGeo(cab, t0, dy0, gz1, t1, dy1, ZI, BLACK);                                                       // über den Fenstern
+      boxGeo(cab, t0, dy0, gz0, g0, dy1, gz1, BLACK);                                                      // links
+      boxGeo(cab, g1, dy0, gz0, h0, dy1, gz1, BLACK);                                                      // Mittelsteg
+      boxGeo(cab, h1, dy0, gz0, t1, dy1, gz1, BLACK);                                                      // rechts
+      boxGeo(gls, g0, ye0 - 12, gz0, g1, ye0 - 8, gz1, GLASS);
+      boxGeo(gls, h0, ye0 - 12, gz0, h1, ye0 - 8, gz1, GLASS);
+      boxGeo(cab, g0, dy0 - 1, gz1 + 25, g0 + 150, dy0, gz1 + 39, [0.85, 0.86, 0.88]);                    // Schriftzug
+      boxGeo(cab, g0, dy0 - 1, gz1 + 47, g0 + 90, dy0, gz1 + 55, [0.6, 0.62, 0.65]);
+      rboxGeo(cab, g1 + 6, dy0 - 15, (gz0 + gz1) / 2 - 120, g1 + 20, dy0, (gz0 + gz1) / 2 + 120, 6, SILV);  // Griff
+      // Signalleuchte vorn links auf dem Dach
+      const lx = xe0 + 70, ly = ye0 + 140;
+      cylGeo(cab, lx, ly, zRoof, zRoof + 30, 18, ANTH);
+      cylGeo(cab, lx, ly, zRoof + 30, zRoof + 150, 15, [0.82, 0.88, 0.86]);
+      cylGeo(cab, lx, ly, zRoof + 110, zRoof + 145, 15.5, [0.2, 0.75, 0.4]);
+      cylGeo(cab, lx, ly, zRoof + 150, zRoof + 160, 16, ANTH);
+      // Bedienpult vor dem rechten weißen Feld, an kurzem Arm (nur mit Kabine)
+      const gp = { p: [], n: [], c: [] };
+      const pw = 190, pcx = xe1 + 200, py = ye0 - 190, pz = zBT - 20, ARM = [0.25, 0.27, 0.3];
+      rboxGeo(gp, xe1 - 6, ye0 + 40, pz + 120, pcx + 30, ye0 + 100, pz + 180, 14, ARM, 'x');                // Arm aus der Seitenwand
+      rboxGeo(gp, pcx - 30, py + 20, pz + 120, pcx + 30, ye0 + 100, pz + 180, 14, ARM, 'y');               // Arm nach vorn zum Pult
+      rboxGeo(gp, pcx - pw, py - 40, pz - 20, pcx + pw, py + 30, pz + 170, 16, [0.2, 0.21, 0.23], 'y');     // Tastatur
+      boxGeo(gp, pcx - pw + 15, py - 42, pz, pcx + pw - 15, py - 38, pz + 150, [0.32, 0.34, 0.37]);
+      cylGeo(gp, pcx - pw + 45, pz + 40, py - 60, py - 42, 18, [0.85, 0.1, 0.12], 28, 'y');
+      rboxGeo(gp, pcx - pw, py - 30, pz + 175, pcx + pw, py + 30, pz + 430, 18, SILV, 'y');                 // Bildschirm
+      boxGeo(gp, pcx - pw + 18, py - 32, pz + 195, pcx + pw - 18, py - 30, pz + 410, [0.92, 0.94, 0.97]);
+      for (let r = 0; r < 3; r++) for (let k = 0; k < 6; k++) { const bx = pcx - pw + 50 + k * (2 * pw - 100) / 5, bz = pz + 360 - r * 50; boxGeo(gp, bx - 10, py - 33, bz - 10, bx + 10, py - 32, bz + 10, [0.3 + 0.1 * k % 0.5, 0.5, 0.75]); }
+      // Spindelkopf: fester Teil (Z-Schlitten mit Gabel) und Schwenkteil (Achse B, parallel zu Y) mit Drehpunkt PV über der Spindelnase
+      const PV = PV0, D = PV + 14;
+      const gh = { p: [], n: [], c: [] }, gw = { p: [], n: [], c: [] };
+      cylGeo(gw, sx, sy, 0, 38, 32, RAIL, 48);
+      // drehender Kopf (B-Achse um die Achse der Y-Pinole): Kopfblock + Spindelgehäuse in einem Stück
+      const HG = [0.8, 0.81, 0.82];
+      prismY(gw, sy - 100, sy + 96, headSec(sx, PV, 95, HR, 38), HG);
+      for (const yy of [sy - 101, sy + 96.5]) boxGeo(gw, sx - 70, yy, PV - 40, sx - 66, yy + 0.5, PV + 40, [0.6, 0.61, 0.63]);   // Deckelfugen
+      boxGeo(gw, sx - 95, sy - 100, PV - HR - 26, sx + 95, sy + 96, PV - HR, [0.1, 0.1, 0.11]);             // schwarze Spindelplatte
+      cylGeo(gw, sx, sy, 50, PV - HR - 26, 58, [0.74, 0.76, 0.79], 64);
+      cylGeo(gw, sx, sy, 38, 50, 50, DARK, 48);
+      for (let k = 0; k < 8; k++) { const a = k / 8 * 2 * Math.PI; cylGeo(gw, sx + 80 * Math.cos(a) * 0.95, sy + 80 * Math.sin(a) * 0.95, PV - HR - 30, PV - HR - 26, 4, [0.85, 0.7, 0.2], 12); }
+      boxGeo(gw, sx - 3, sy - 101, PV - HR + 8, sx + 3, sy - 100, PV - HR + 40, ACC);                     // Zeiger für den Schwenkwinkel
+      // Kühlmittel wie an echten Spindeln: fester Flansch am Spindelgehäuse mit vier Düsenblöcken, Düsen zeigen auf die Werkzeugspitze
+      cylGeo(gw, sx, sy, 38, 50, 64, [0.8, 0.82, 0.85], 64);
+      cylGeo(gw, sx, sy, 37, 38, 58, [0.6, 0.62, 0.66], 64);
+      {
+        const NOZ = [0.78, 0.2, 0.14], NOZ2 = [0.9, 0.4, 0.25], BLK = [0.86, 0.87, 0.89];
+        // schräger Zylinder von a nach b
+        const rod = (a, b, r, col, seg = 14) => {
+          let T = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]; const L = Math.hypot(...T); T = T.map(v => v / L);
+          const U = Math.abs(T[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0];
+          let X = [T[1] * U[2] - T[2] * U[1], T[2] * U[0] - T[0] * U[2], T[0] * U[1] - T[1] * U[0]]; const xl = Math.hypot(...X); X = X.map(v => v / xl);
+          const Y = [T[1] * X[2] - T[2] * X[1], T[2] * X[0] - T[0] * X[2], T[0] * X[1] - T[1] * X[0]];
+          const P = (q, w) => { const c = Math.cos(w), sn = Math.sin(w); return [[q[0] + (X[0] * c + Y[0] * sn) * r, q[1] + (X[1] * c + Y[1] * sn) * r, q[2] + (X[2] * c + Y[2] * sn) * r], [X[0] * c + Y[0] * sn, X[1] * c + Y[1] * sn, X[2] * c + Y[2] * sn]]; };
+          for (let j = 0; j < seg; j++) {
+            const w0 = j / seg * 2 * Math.PI, w1 = (j + 1) / seg * 2 * Math.PI;
+            const [a0, n0] = P(a, w0), [a1, n1] = P(a, w1), [b0] = P(b, w0), [b1] = P(b, w1);
+            for (const [v, n] of [[a0, n0], [b0, n0], [b1, n1], [a0, n0], [b1, n1], [a1, n1]]) { gw.p.push(...v); gw.n.push(...n); gw.c.push(...col); }
+            for (const [v, n] of [[b, T], [b0, T], [b1, T]]) { gw.p.push(...v); gw.n.push(...n); gw.c.push(...col); }
+          }
+        };
+        for (const ang of COOL_NOZ) {
+          const ca = Math.cos(ang), sa = Math.sin(ang), bx = sx + 50 * ca, by = sy + 50 * sa;
+          cylGeo(gw, bx, by, 26, 37, 7.5, BLK, 28);
+          // Düse: vom Block schräg nach innen-unten auf die Werkzeugachse
+          const a = [bx, by, 27], tipL = COOL_TIP(ang), b = [sx + tipL[0], sy + tipL[1], tipL[2]];
+          const m = [a[0] + (b[0] - a[0]) * 0.35, a[1] + (b[1] - a[1]) * 0.35, a[2] + (b[2] - a[2]) * 0.35];
+          rod(a, m, 3.4, NOZ); rod(m, [m[0] + (b[0] - m[0]) * 0.12, m[1] + (b[1] - m[1]) * 0.12, m[2] + (b[2] - m[2]) * 0.12], 4.2, NOZ2); rod(m, b, 2.6, NOZ);
+        }
       }
-      if (GFX.mach) { freeMesh(GFX.mach.bed); freeMesh(GFX.mach.saddle); freeMesh(GFX.mach.head); }
+      // feste Y-Pinole hinter dem Kopf, dazwischen der Schlitz der B-Achse
+      prismY(gh, sy + 104, sy + 100 + Lr, headSec(sx, PV, 95, HR, 38), [0.88, 0.88, 0.86]);
+      for (const [dx, dz] of [[-55, 60], [55, 60], [-55, -60], [55, -60]]) cylGeo(gh, sx + dx, PV + dz, sy + 103, sy + 104, 4, [0.4, 0.42, 0.45], 12, 'y');
+      prismY(gh, sy + 95, sy + 105, headSec(sx, PV, 87, HR - 8, 34), [0.12, 0.13, 0.15]);
+      if (GFX.mach) { for (const k of ['bed', 'bridge', 'carriage', 'head', 'swing', 'cab', 'glass', 'panel', 'zstrip']) freeMesh(GFX.mach[k]); }
       GFX.mach = {
-        sx, sy, colFront,
-        bed: makeMesh(gb.p, gb.n, gb.c), saddle: makeMesh(gs.p, gs.n, gs.c), head: makeMesh(gh.p, gh.n, gh.c),
-        span: Math.max(tW, colW + 400), zc: (zFoot + colTop) / 2
+        sx, sy, PV, zA,
+        bed: makeMesh(gb.p, gb.n, gb.c), zstrip: makeMesh(zst.p, zst.n, zst.c), bridge: makeMesh(bri.p, bri.n, bri.c), carriage: makeMesh(car.p, car.n, car.c), head: makeMesh(gh.p, gh.n, gh.c),
+        swing: makeMesh(gw.p, gw.n, gw.c), cab: makeMesh(cab.p, cab.n, cab.c), glass: makeMesh(gls.p, gls.n, gls.c), panel: makeMesh(gp.p, gp.n, gp.c),
+        span: Math.max(pcx + pw - xe0 + 200, (zRoof - ze0) * 0.9), zc: (ze0 + zRoof) / 2, yc: (ye0 + ye1) / 2 - 60, cx: (xe0 + pcx + pw) / 2
       };
       GFX.dirty = true;
     };
-    function toolMesh(idx, Rm) {
+    // Werkzeug als Drehkörper mit angedeuteten Spannuten (gewendelt bzw. gerade) und Werkzeughalter
+    const FLUTE = { flat: [30, 0.2], ball: [30, 0.2], torus: [30, 0.2], drill: [30, 0.28], reamer: [6, 0.12], tap: [0, 0.22], thread: [0, 0.25],
+      chamfer: [0, 0.22], center: [0, 0.25], face: [0, 0.18], tslot: [12, 0.14], dovetail: [0, 0.14] };
+    function toolMesh(idx, Rm, spin) {
       const t = S.tools[idx]; if (!t) return null;
-      const key = idx + JSON.stringify(t) + (GFX.showColors === false ? 'n' : 'c') + (Rm ? Rm.map(v => v.toFixed(5)).join(':') : '');
+      const key = idx + JSON.stringify(t) + (GFX.showColors === false ? 'n' : 'c') + (spin ? 's' : '') + (Rm ? Rm.map(v => v.toFixed(5)).join(':') : '');
       const rot = v => Rm ? [Rm[0] * v[0] + Rm[1] * v[1] + Rm[2] * v[2], Rm[3] * v[0] + Rm[4] * v[1] + Rm[5] * v[2], Rm[6] * v[0] + Rm[7] * v[1] + Rm[8] * v[2]] : v;
       if (GFX.toolMeshes[key]) return GFX.toolMeshes[key];
-      const P = PAL.toolOutline(t), seg = 40, pos = [], nor = [], col = [];
-      const steel = [0.72, 0.75, 0.79], holder = [0.25, 0.27, 0.3], cc = GFX.showColors === false ? [0.6, 0.63, 0.67] : hex(toolColor(t));
+      const P = PAL.toolOutline(t), seg = 64, pos = [], nor = [], col = [];
+      const steel = [0.72, 0.75, 0.79], holder = [0.25, 0.27, 0.3], nut = [0.55, 0.58, 0.62], cc = GFX.showColors === false ? [0.6, 0.63, 0.67] : hex(toolColor(t));
+      // dreht die Spindel, verschwimmen die Spannuten: dann glatter Drehkörper
+      const R = t.D / 2, nf = Math.max(1, Math.min(12, Math.round(t.z || 2))), [hel, fdep] = spin ? [0, 0] : (FLUTE[t.type] || [0, 0]);
+      const kH = Math.tan(hel * Math.PI / 180) / Math.max(R, 0.5);           // Drall: Winkelversatz je mm Höhe
+      // Spannut: schmale Rille je Schneide; w in [0, 1] (1 = Nutgrund)
+      const flute = (th, z) => { if (!fdep) return 0; const u = Math.cos(nf * (th - z * kH)); return u > 0.55 ? Math.pow((u - 0.55) / 0.45, 1.5) : 0; };
+      const tri = (A, B, C, ca, cb, cc2, ref) => {
+        const u = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], v = [C[0] - A[0], C[1] - A[1], C[2] - A[2]];
+        let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; const l = Math.hypot(...n); if (l < 1e-12) return;
+        n = n.map(q => q / l); if (n[0] * ref[0] + n[1] * ref[1] + n[2] * ref[2] < 0) n = n.map(q => -q);
+        for (const [p, c] of [[A, ca], [B, cb], [C, cc2]]) { pos.push(...rot(p)); nor.push(...rot(n)); col.push(...c); }
+      };
       for (let i = 0; i < P.length - 1; i++) {
         const a = P[i], b = P[i + 1];
         const dr = b.r - a.r, dz = b.z - a.z, l = Math.hypot(dr, dz); if (l < 1e-9) continue;
-        const nr = dz / l, nz = -dr / l;
-        const c = b.part === 'cut' ? cc : b.part === 'shank' ? steel : holder;
-        for (let s = 0; s < seg; s++) {
-          const t0 = s / seg * 2 * Math.PI, t1 = (s + 1) / seg * 2 * Math.PI;
-          const c0 = Math.cos(t0), s0 = Math.sin(t0), c1 = Math.cos(t1), s1 = Math.sin(t1);
-          const A0 = [a.r * c0, a.r * s0, a.z], A1 = [a.r * c1, a.r * s1, a.z], B0 = [b.r * c0, b.r * s0, b.z], B1 = [b.r * c1, b.r * s1, b.z];
-          const N0 = [nr * c0, nr * s0, nz], N1 = [nr * c1, nr * s1, nz];
-          for (const [v, n] of [[A0, N0], [B0, N0], [B1, N1], [A0, N0], [B1, N1], [A1, N1]]) { pos.push(...rot(v)); nor.push(...rot(n)); col.push(...c); }
+        const nr = dz / l, nz = -dr / l, isCut = b.part === 'cut';
+        const base = isCut ? cc : b.part === 'shank' ? steel : (b.z - P.find(p => p.part === 'holder').z < 9.5 && b.part === 'holder' ? nut : holder);
+        // Schneidteil fein unterteilen, damit der Drall sichtbar wird
+        const ns = isCut && fdep ? Math.max(1, Math.ceil(Math.abs(dz) / 0.5)) : 1;
+        for (let k = 0; k < ns; k++) {
+          const z0 = a.z + dz * k / ns, z1 = a.z + dz * (k + 1) / ns, r0 = a.r + dr * k / ns, r1 = a.r + dr * (k + 1) / ns;
+          for (let sI = 0; sI < seg; sI++) {
+            const t0 = sI / seg * 2 * Math.PI, t1 = (sI + 1) / seg * 2 * Math.PI;
+            const V = (r, z, th) => { const w = isCut ? flute(th, z) : 0, rr = r * (1 - fdep * w); return [[rr * Math.cos(th), rr * Math.sin(th), z], w]; };
+            const [A0, wA0] = V(r0, z0, t0), [A1, wA1] = V(r0, z0, t1), [B0, wB0] = V(r1, z1, t0), [B1, wB1] = V(r1, z1, t1);
+            const sh = w => isCut ? base.map(q => q * (1 - 0.45 * w)) : base;
+            const tm = (t0 + t1) / 2, ref = [nr * Math.cos(tm), nr * Math.sin(tm), nz];
+            tri(A0, B0, B1, sh(wA0), sh(wB0), sh(wB1), ref); tri(A0, B1, A1, sh(wA0), sh(wB1), sh(wA1), ref);
+          }
         }
       }
       return (GFX.toolMeshes[key] = makeMesh(pos, nor, col));
@@ -2260,8 +2713,15 @@
         }
         if (GFX.showCoolant && run && cs.m.coolant && tl) {
           const P = PAL.toolOutline(tl), Lt = P[P.length - 1].z;
-          const nx = cs.pos.x + 28, ny = cs.pos.y - 28, nz = cs.pos.z + Lt - 20;
-          const tx = cs.pos.x, ty = cs.pos.y, tz = cs.pos.z + Math.min(4, tl.lc * 0.3);
+          // Düsen sitzen am (ggf. geschwenkten) Kopf: Lage über Kopfwinkel B und Tischlage zurück ins Werkstück rechnen
+          const bt = GFX.lastBeta || 0, TMl = GFX.lastTM;
+          const toReal = v => {
+            const w = [Math.cos(bt) * v[0] + Math.sin(bt) * v[2], v[1], -Math.sin(bt) * v[0] + Math.cos(bt) * v[2]];
+            return TMl ? [TMl[0] * w[0] + TMl[4] * w[1] + TMl[8] * w[2], TMl[1] * w[0] + TMl[5] * w[1] + TMl[9] * w[2], TMl[2] * w[0] + TMl[6] * w[1] + TMl[10] * w[2]] : w;
+          };
+          const ct = COOL_TIP(COOL_NOZ[(Math.random() * 4) | 0]), no = toReal([ct[0], ct[1], Lt + ct[2]]), to = toReal([0, 0, Math.min(4, tl.lc * 0.3)]);
+          const nx = cs.pos.x + no[0], ny = cs.pos.y + no[1], nz = cs.pos.z + no[2];
+          const tx = cs.pos.x + to[0], ty = cs.pos.y + to[1], tz = cs.pos.z + to[2];
           let dx = tx - nx, dy = ty - ny, dz = tz - nz; const L = Math.hypot(dx, dy, dz) || 1; dx /= L; dy /= L; dz /= L;
           wAcc += dt * 900;
           while (wAcc >= 1) {
@@ -2442,10 +2902,10 @@
     window.PAL_ST = () => ST();
     G3.fit = (whole) => {
       const s = ST();
-      if (GFX.showMachine && whole && GFX.mach) {
+      if (GFX.showMachine && whole && GFX.mach && !PART.shaded) {
         const M = GFX.mach;
-        cam.target = [M.sx + 80, M.sy + 60, M.zc + 40];
-        cam.dist = M.span * 3.1;
+        cam.target = [GFX.cabin === 'aus' ? M.sx : M.cx, M.yc, M.zc];
+        cam.dist = M.span * 2.4;
       } else {
         cam.target = [s.x0 + s.L / 2, s.y0 + s.B / 2, s.H * 0.4];
         cam.dist = Math.max(s.L, s.B, s.H * 3) * 2.1;
@@ -2462,6 +2922,15 @@
     $('btnOrtho').addEventListener('click', e => { cam.ortho = !cam.ortho; e.currentTarget.setAttribute('aria-pressed', String(cam.ortho)); GFX.dirty = true; });
     GFX.showMachine = S.showMachine !== false;
     $('btnMachine').hidden = false;
+    // Kabine: aus · durchsichtig · geschlossen (mit Fenstern)
+    {
+      const CAB = { aus: 'Kabine: aus', glas: 'Kabine: durchsichtig', zu: 'Kabine: geschlossen' }, ORDER = ['glas', 'zu', 'aus'];
+      GFX.cabin = CAB[S.ui.cabinStart] ? S.ui.cabinStart : CAB[S.cabin] ? S.cabin : 'glas';
+      const b = $('btnCabin');
+      const sync = () => { b.textContent = CAB[GFX.cabin]; b.setAttribute('aria-pressed', String(GFX.cabin !== 'aus')); };
+      b.hidden = false; sync();
+      b.addEventListener('click', () => { GFX.cabin = ORDER[(ORDER.indexOf(GFX.cabin) + 1) % 3]; S.cabin = GFX.cabin; saveState(); sync(); GFX.dirty = true; });
+    }
     GFX.showWks = S.showWks !== false;
     $('btnWks').hidden = false;
     $('btnWks').setAttribute('aria-pressed', String(GFX.showWks));
@@ -2585,65 +3054,105 @@
         pass.draw(mm.count);
       };
 
+      // herausgenommenes Bauteil: alles andere ausblenden
+      partUI();
+      const partOn = !!PART.shaded;
       // Maschine: Tisch fährt X/Y, Spindelkopf fährt Z
-      const M = GFX.showMachine ? GFX.mach : null;
-      // geschwenktes Werkzeug: das obere Werkzeugende sitzt unter der Spindel (Schwenkkopf vereinfacht)
-      const axT = cs.m && cs.m.frame && cs.m.frame.axis && cs.tool >= 0 && S.tools[cs.tool] ? cs.m.frame.axis : null;
-      const LtT = axT ? (P => P[P.length - 1].z)(PAL.toolOutline(S.tools[cs.tool])) : 0;
-      const topT = axT ? { x: cs.pos.x + axT[0] * LtT, y: cs.pos.y + axT[1] * LtT, z: cs.pos.z + axT[2] * LtT } : null;
-      const sh = M ? (topT ? [M.sx - topT.x, M.sy - topT.y, 0] : [M.sx - cs.pos.x, M.sy - cs.pos.y, 0]) : [0, 0, 0];
-      GFX.lastSh = sh;
-      const tipX = cs.pos.x + sh[0], tipY = cs.pos.y + sh[1];
-      if (GFX.showTable) drawMesh(fixture, sh);
+      const M = GFX.showMachine && !partOn ? GFX.mach : null;
+      // Geschwenkte Bearbeitungsebene (G15/G16): mit Maschine wird die Lage aufgeteilt in
+      // Schwenktisch A (um X) + Rundtisch C (um Z) für das Werkstück und Schwenkkopf B (um Y) für das Werkzeug.
+      // Zerlegung R = Rz(c)·Rx(x)·Ry(y)  →  Tisch T = Rx(−x)·Rz(−c), Kopf B = y; dann gilt T·R = Ry(B).
+      const Rf = cs.m && cs.m.frame && cs.m.frame.R ? cs.m.frame.R : null;
+      const hasTool = cs.tool >= 0 && S.tools[cs.tool];
+      const LtT = hasTool ? (P => P[P.length - 1].z)(PAL.toolOutline(S.tools[cs.tool])) : 0;
+      let TM = M_ID, TA = M_ID, beta = 0;
+      if (M && GFX.swivel) {
+        const [ax, b, cz] = swivelAngles(cs);
+        beta = b;
+        const sw = GFX.swivel;
+        TA = Math.abs(ax) > 1e-9 ? rotM('x', -ax, [0, sw.yA, sw.zA]) : M_ID;
+        const TC = Math.abs(cz) > 1e-9 ? rotM('z', -cz, [sw.xc, sw.yc, 0]) : M_ID;
+        TM = mulM(TA, TC);
+      }
+      const tipT = M ? apM(TM, [cs.pos.x, cs.pos.y, cs.pos.z]) : [cs.pos.x, cs.pos.y, cs.pos.z];
+      const hv = [Math.sin(beta), 0, Math.cos(beta)];
+      // Werkzeugachse ohne Maschine: wie programmiert (Werkstück bleibt liegen)
+      const piv = M ? [tipT[0] + hv[0] * (LtT + M.PV), tipT[1] + hv[1] * (LtT + M.PV), tipT[2] + hv[2] * (LtT + M.PV)] : null;
+      const sh = [0, 0, 0];   // der Tisch fährt nicht mehr: X, Y, Z macht der Kopf
+      GFX.lastSh = sh; GFX.lastTM = TM; GFX.lastBeta = M ? beta : 0; GFX.lastTip = [tipT[0] + sh[0], tipT[1] + sh[1], tipT[2]];
+      const tipX = tipT[0] + sh[0], tipY = tipT[1] + sh[1];
+      if (GFX.showTable && !partOn) { MODEL = TA; drawMesh(fixture, sh); MODEL = TM; drawMesh(clamps, sh); MODEL = M_ID; }
       if (M) {
         const fromAbove = cam.pitch > 1.2;
         drawMesh(M.bed, [0, 0, 0]);
-        drawMesh(M.saddle, [0, sh[1], 0]);
+        if (GFX.cabin !== 'aus' && cam.pitch <= 1.2) drawMesh(M.panel, [0, 0, 0]);
         if (!fromAbove) {
-          let nose = cs.pos.z;
-          if (topT) nose = topT.z;
-          else if (cs.tool >= 0 && S.tools[cs.tool]) { const P = PAL.toolOutline(S.tools[cs.tool]); nose = cs.pos.z + P[P.length - 1].z; }
-          drawMesh(M.head, [0, 0, nose]);
+          const hd = [piv[0] - M.sx, piv[1] - M.sy, piv[2] - M.PV];
+          drawMesh(M.bridge, [0, 0, 0]);
+          drawMesh(M.zstrip, [hd[0], 0, 0]);
+          drawMesh(M.carriage, [hd[0], 0, hd[2]]);
+          drawMesh(M.head, hd);
+          MODEL = Math.abs(beta) > 1e-9 ? rotM('y', beta, [M.sx, M.sy, M.PV]) : M_ID;
+          drawMesh(M.swing, hd);
+          MODEL = M_ID;
         }
       }
 
-      // Rohteil (Volumenmodell)
-      if (SIM.voxOn && SIM.vox && voxMeshes.size) {
-        const tu = tapUniforms(), ex = new Float32Array(BIG / 4 - 28);
+      // Rohteil (Volumenmodell) bzw. berechnetes Fertigteil
+      if (partOn) {
+        updPal();
+        const ck = (GFX.showColors === false ? 'n' : 'c') + rawCol.join(',') + Array.from(palFlat).join(',');
+        if (!partGpu || ck !== partColKey) {
+          if (partGpu) voxFree(partGpu);
+          const ps = PART.shaded, tid = new Uint8Array(ps.tool.length);
+          for (let i = 0; i < tid.length; i++) tid[i] = ps.tool[i] + 1;
+          partGpu = voxUpload({ pos: ps.pos, nor: ps.nor, tid, idx: ps.idx }); partColKey = ck;
+        }
+      }
+      if (partOn || (SIM.voxOn && SIM.vox && voxMeshes.size)) {
+        const tu = tapUniforms(), ex = new Float32Array(BIG / 4 - 40);
         ex.set(tu.ex.subarray(0, 96), 0); ex.set(tu.ex.subarray(96), 96);
-        const uo = ublock(sh, 1, [tu.n, SIM.vox.H, 0, 0], ex, BIG);
+        MODEL = TM; const uo = ublock(sh, 1, [tu.n, ST().H, 0, 0], ex, BIG); MODEL = M_ID;
         pass.setPipeline(voxPipe); pass.setBindGroup(0, bgB, [uo]);
-        for (const m of voxMeshes.values()) {
+        for (const m of (partOn ? [partGpu] : voxMeshes.values())) {
           pass.setVertexBuffer(0, m.bufs[0]); pass.setVertexBuffer(1, m.bufs[1]); pass.setVertexBuffer(2, m.bufs[2]);
           pass.setIndexBuffer(m.bufs[3], 'uint32'); pass.drawIndexed(m.count);
         }
       }
 
       // Werkzeug
-      if (cs.tool >= 0) drawMesh(toolMesh(cs.tool, cs.m && cs.m.frame && cs.m.frame.R ? cs.m.frame.R : null), [tipX, tipY, cs.pos.z]);
+      if (partOn) { /* Fertigteilansicht: ohne Werkzeug */ }
+      else if (cs.tool >= 0) drawMesh(toolMesh(cs.tool, M ? (Math.abs(beta) > 1e-9 ? [Math.cos(beta), 0, Math.sin(beta), 0, 1, 0, -Math.sin(beta), 0, Math.cos(beta)] : null) : Rf, !!(cs.m && cs.m.spindle && cs.m.spindle !== 'M5' && !(SIM.res && SIM.T >= SIM.res.total - 1e-9))), [tipX, tipY, tipT[2]]);   // am Programmende (M5/M30) steht die Spindel
       else if (!M) {
         if (!GFX.nose) { const g = { p: [], n: [], c: [] }; boxGeo(g, -10, -10, 0, 10, 10, 30, [0.3, 0.32, 0.35]); GFX.nose = makeMesh(g.p, g.n, g.c); }
         drawMesh(GFX.nose, [cs.pos.x, cs.pos.y, cs.pos.z]);
       }
 
       // Späne und Kühlmittel
-      FX.draw(pass, sh);
+      if (!partOn) { MODEL = TM; FX.draw(pass, sh); MODEL = M_ID; }
+
+      // Kabine zuletzt (durchsichtig bzw. mit Glasfenstern)
+      if (M && GFX.cabin !== 'aus' && cam.pitch <= 1.2) {
+        if (GFX.cabin === 'zu') { drawMesh(M.cab, [0, 0, 0]); drawMesh(M.glass, [0, 0, 0], meshPipeG, 0.22); }
+        else { drawMesh(M.cab, [0, 0, 0], meshPipeG, 0.12); drawMesh(M.glass, [0, 0, 0], meshPipeG, 0.08); }
+      }
 
       // Werkstückkoordinatensystem
       let fr = cs.m && cs.m.frame ? cs.m.frame : null;
       if (!fr) { const z = toInt(S.zero.G54); fr = { ox: z.x, oy: z.y, oz: z.z, phi: 0, mx: 1, my: 1 }; }
-      const wOn = GFX.showWks && !(cs.m && cs.m.zp === 'G53' && !(cs.m.frame && cs.m.frame.shifted));
+      const wOn = !partOn && GFX.showWks && !(cs.m && cs.m.zp === 'G53' && !(cs.m.frame && cs.m.frame.shifted));
       if (wOn) {
         const wk = [fr.ox, fr.oy, fr.oz, fr.phi, fr.mx, fr.my, S.stock.L, S.stock.B, fr.R ? fr.R.join(':') : ''].join(',');
         if (wk !== wksKey) { buildWks(fr); wksKey = wk; }
-        drawMesh(wksMesh, sh, meshPipeT, 0.7);
+        MODEL = TM; drawMesh(wksMesh, sh, meshPipeT, 0.7); MODEL = M_ID;
       }
       const off = { x: fr.ox, y: fr.oy, z: fr.oz };
       // Linien
-      const drawLine = (L, pipe, ghost) => { if (!L) return; pass.setPipeline(pipe); pass.setBindGroup(0, bgS, [ublock(sh, 1, [SIM.T, ghost, 0, 0])]); pass.setVertexBuffer(0, L.buf); pass.draw(L.count); };
-      if (GFX.showWks) drawLine(axisL, linePipeA, 0);
-      if (GFX.showPath && pathL) { drawLine(pathL, linePipeA, 1); drawLine(pathL, linePipeD, 0); }
-      if (GFX.showContour && contL) { drawLine(contL, linePipeA, 1); drawLine(contL, linePipeD, 0); }
+      const drawLine = (L, pipe, ghost, Mm = TM) => { if (!L) return; MODEL = Mm; pass.setPipeline(pipe); pass.setBindGroup(0, bgS, [ublock(sh, 1, [SIM.T, ghost, 0, 0])]); MODEL = M_ID; pass.setVertexBuffer(0, L.buf); pass.draw(L.count); };
+      if (GFX.showWks && !partOn) drawLine(axisL, linePipeA, 0, TA);
+      if (partOn) { /* nur das Bauteil */ }
+      else if (GFX.showPath && pathL) { drawLine(pathL, linePipeA, 1); drawLine(pathL, linePipeD, 0); }
+      if (GFX.showContour && contL && !partOn) { drawLine(contL, linePipeA, 1); drawLine(contL, linePipeD, 0); }
       pass.end();
       device.queue.writeBuffer(ubuf, 0, ustage.buffer, 0, Math.max(uoff, SLOT));
       let rb = null, bpr = 0;
@@ -2660,13 +3169,14 @@
       }
       if (GFX.again) { GFX.again = false; GFX.dirty = true; requestAnimationFrame(() => { GFX.dirty = true; }); }
 
-      placeLabel($('lblW'), [off.x + sh[0], off.y + sh[1], off.z]);
+      const onT = (A, p) => { const q = apM(A, p); return [q[0] + sh[0], q[1] + sh[1], q[2]]; };
+      placeLabel($('lblW'), onT(TM, [off.x, off.y, off.z]));
       $('lblW').hidden = $('lblW').hidden || !wOn;
       ['lblWX', 'lblWY', 'lblWZ'].forEach((id, i) => {
-        if (wOn && wksTips) placeLabel($(id), [wksTips[i][0] + sh[0], wksTips[i][1] + sh[1], wksTips[i][2]]);
+        if (wOn && wksTips) placeLabel($(id), onT(TM, wksTips[i]));
         else $(id).hidden = true;
       });
-      if (GFX.showWks) placeLabel($('lblM'), [MO.x + sh[0], MO.y + sh[1], MO.z]); else $('lblM').hidden = true;
+      if (GFX.showWks && !partOn) placeLabel($('lblM'), onT(TA, [MO.x, MO.y, MO.z])); else $('lblM').hidden = true;
     };
   }
 
@@ -2683,7 +3193,7 @@
       if (ac) return true;
       const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
       try { ac = new AC(); } catch (e) { return false; }
-      master = ac.createGain(); master.gain.value = 0.6; master.connect(ac.destination);
+      master = ac.createGain(); master.gain.value = vol(); master.connect(ac.destination);
       const nb = noiseBuf();
       // Spindel: Motorbrummen + Pfeifen
       spin.g = ac.createGain(); spin.g.gain.value = 0; spin.g.connect(master);
@@ -2721,18 +3231,20 @@
       });
     }
     let lastMove = null;
+    // abgetragenes Volumen: aus dem 3D-Modell (das Höhenfeld kennt keine Hinterschnitte – z. B. zweiter Gewindeumlauf)
+    const removedNow = () => SIM.voxOn && SIM.vox ? SIM.vox.removed : stock ? stock.removed : 0;
     function update(dt, cs) {
       if (!ac) return;
       const play = on && SIM.playing && cs && cs.m;
-      if (!play) { set(spin.g.gain, 0, 0.15); set(cut.g.gain, 0); set(cut.tg.gain, 0); set(rap.g.gain, 0); set(cool.g.gain, 0, 0.15); lastRem = stock ? stock.removed : 0; return; }
+      if (!play) { set(spin.g.gain, 0, 0.15); set(cut.g.gain, 0); set(cut.tg.gain, 0); set(rap.g.gain, 0); set(cool.g.gain, 0, 0.15); lastRem = removedNow(); return; }
       const m = cs.m, tl = cs.tool >= 0 ? S.tools[cs.tool] : null;
       const n = m.spindle === 'M5' ? 0 : (m.n || 0);
       // Spindel
       const f0 = Math.max(30, n / 60);
       set(spin.o1.frequency, f0); set(spin.o2.frequency, Math.min(4000, f0 * 6));
-      set(spin.g.gain, n > 0 ? 0.05 + Math.min(0.05, n / 400000) : 0, 0.3);
+      set(spin.g.gain, n > 0 && S.snd.spin !== false ? 0.05 + Math.min(0.05, n / 400000) : 0, 0.3);
       // Zerspanungsrate
-      const rem = stock ? stock.removed : 0, dRem = Math.max(0, rem - lastRem); lastRem = rem;
+      const rem = removedNow(), dRem = Math.max(0, rem - lastRem); lastRem = rem;
       const rate = dt > 0 ? dRem / dt / Math.max(1, SIM.speed) : 0;
       cutLvl += ((rate > 0.01 ? Math.min(1, 0.25 + Math.log10(1 + rate) / 3) : 0) - cutLvl) * Math.min(1, dt * 8);
       let band = 2200, tone = 0, toneG = 0, noiseG = 0.22;
@@ -2742,19 +3254,22 @@
       else if (type === 'face') { band = 1500; tone = n / 60 * (tl.z || 4); toneG = 0.07; noiseG = 0.25; }
       else { band = type === 'chamfer' ? 2800 : 2000; tone = n / 60 * (tl && tl.z || 3); toneG = 0.05; noiseG = 0.2; }
       set(cut.bp.frequency, band); set(cut.to.frequency, Math.max(30, Math.min(3000, tone)));
-      set(cut.g.gain, cutLvl * noiseG, 0.05); set(cut.tg.gain, cutLvl * toneG, 0.05);
+      const cOn = S.snd.cut !== false ? 1 : 0;
+      set(cut.g.gain, cutLvl * noiseG * cOn, 0.05); set(cut.tg.gain, cutLvl * toneG * cOn, 0.05);
       // Eilgang
       const rapid = m.kind === 'G0' || (m.kind === 'WZW' && !(m.len < 1e-9));
-      set(rap.g.gain, rapid ? 0.035 : 0, 0.06); if (rapid) set(rap.o.frequency, 480 + Math.min(400, (m.vf || 0) / 30));
+      set(rap.g.gain, rapid && S.snd.rap !== false ? 0.035 : 0, 0.06); if (rapid) set(rap.o.frequency, 480 + Math.min(400, (m.vf || 0) / 30));
       // Kühlmittel
-      set(cool.g.gain, m.coolant && n > 0 ? 0.03 : 0, 0.2);
+      set(cool.g.gain, m.coolant && n > 0 && S.snd.cool !== false ? 0.03 : 0, 0.2);
       // Werkzeugwechsel
       if (m !== lastMove && m.label === 'Werkzeugwechsel') clunk();
       lastMove = m;
     }
     function setOn(v) { on = v; S.sound = v; saveState(); if (v) start(); else if (ac) master.gain.setTargetAtTime(0, ac.currentTime, 0.05); }
-    function start() { if (!on) return; if (init()) { if (ac.state === 'suspended') ac.resume(); master.gain.setTargetAtTime(0.6, ac.currentTime, 0.05); } }
-    return { update, start, setOn, get on() { return on; } };
+    function start() { if (!on) return; if (init()) { if (ac.state === 'suspended') ac.resume(); master.gain.setTargetAtTime(vol(), ac.currentTime, 0.05); } }
+    const vol = () => Math.max(0, Math.min(1, (S.snd.vol ?? 60) / 100));
+    function setVol() { if (ac && on) master.gain.setTargetAtTime(vol(), ac.currentTime, 0.05); }
+    return { update, start, setOn, setVol, get on() { return on; } };
   })();
   $('btnSound').setAttribute('aria-pressed', String(SND.on));
   $('btnSound').addEventListener('click', e => { SND.setOn(!SND.on); e.currentTarget.setAttribute('aria-pressed', String(SND.on)); });
@@ -2769,7 +3284,8 @@
       for (const s of SIM.res.stops) if (s.t > SIM.T + 1e-9 && s.t <= Tn) { Tn = s.t; reason = 'm0'; break; }
       if (Tn >= SIM.res.total) { Tn = SIM.res.total; reason = 'end'; }
       advance(Tn); SIM.T = Tn; GFX.dirty = true;
-      if (reason) {
+      if (SIM.warnHalt) { SIM.warnHalt = false; setStatus('Halt: Warnung'); renderMessages(); renderEditor(); renderPlist(); reason = null; }
+      else if (reason) {
         SIM.playing = false; SIM.stopAt = null;
         setStatus(reason === 'end' ? (SIM.res.aborted ? 'Halt: Fehler' : 'Fertig') : reason === 'm0' ? 'Halt M0' : 'Satzende');
         renderMessages(); renderEditor(); renderPlist();
