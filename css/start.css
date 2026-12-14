@@ -5,7 +5,9 @@
   background:
     radial-gradient(1200px 600px at 78% 18%, rgba(5, 139, 140, .14), transparent 60%),
     #171b20; }
-.st { width: min(1240px, 100%); margin: 0 auto; padding: clamp(16px, 3vh, 40px) clamp(18px, 3vw, 40px) clamp(44px, 7vh, 80px); display: flex; flex-direction: column; gap: clamp(16px, 3vh, 34px); min-height: 100%; justify-content: center; }
+.st { width: min(1240px, 100%); margin: 0 auto; padding: clamp(16px, 3vh, 40px) clamp(18px, 3vw, 40px) clamp(44px, 7vh, 80px); display: flex; flex-direction: column; gap: clamp(16px, 3vh, 34px); min-height: 100%; justify-content: flex-start; }
+/* senkrecht mittig, aber nie oben abgeschnitten (zentrierter Flex-Inhalt ließe sich auf kleinen Bildschirmen nicht nach oben scrollen) */
+.st > :first-child { margin-top: auto; } .st > :last-child { margin-bottom: auto; }
 .st-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 32px; align-items: center; }
 .st-copy h1 { margin: 0; font: 600 clamp(36px, 4.4vw, 60px)/1.04 var(--f-ui); letter-spacing: -.02em; color: #fff; text-wrap: balance; }
 .st-lead { margin: 18px 0 0; font-size: clamp(16px, 1.35vw, 19px); line-height: 1.55; color: #aeb6bf; max-width: 34em; }
@@ -48,7 +50,16 @@ body:not([data-area="fraesen"]) .softkeys #skApply, body:not([data-area="fraesen
 .softkeys #skBack { width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .softkeys { grid-template-columns: repeat(6, minmax(0, 1fr)) minmax(0, 1.3fr) repeat(2, minmax(0, 1fr)) auto !important; }
 
-@media (max-width: 1180px) { .st-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } .st-card { min-height: 0; } }
+@media (max-width: 1180px) and (orientation: portrait), (max-width: 899px) { .st-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } .st-card { min-height: 0; } }
+/* Tablet quer (z. B. iPad): vier Karten in einer Reihe, kompakt */
+@media (min-width: 900px) and (max-width: 1180px) and (orientation: landscape) {
+  .st-cards { gap: 12px; }
+  .st-card { padding: 14px 14px 12px; gap: 6px; }
+  .st-card .st-pic { width: calc(100% + 28px); margin: -14px -14px 6px; aspect-ratio: 1.45 / 1; }
+  .st-t { font-size: 17px; } .st-d { font-size: 13.5px; line-height: 1.45; } .st-s { font-size: 12px; }
+  .st-hero { gap: 24px; }
+  .hero-art { max-height: 34vh; width: auto; }
+}
 @media (max-width: 900px) {
   .st-hero { grid-template-columns: minmax(0, 1fr); }
   .st-art { order: -1; } .hero-art { max-width: 440px; }
