@@ -117,5 +117,5 @@ const UEB = (() => {
 
   function enter() { BEF.clearBack(); if (!started) open(); preview.redraw(); }
   if (!$('scr-uebungen').hidden) enter();
-  return { enter, open, get solved() { return total(); } };
+  return { enter, open, get solved() { return total(); }, get area() { return `${catOf(S.cat).k} · ${lvName(S.level)}`; }, get used() { return !!S.seed; } };
 })();

@@ -423,7 +423,7 @@
   });
 
   /* ---------------- Befehlshilfe ---------------- */
-  const ICON_WARN = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#046b6c" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 3l9.5 17h-19z"/><path d="M12 10v4.5M12 17.5h.01"/></svg>';
+  const ICON_WARN = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 3l9.5 17h-19z"/><path d="M12 10v4.5M12 17.5h.01"/></svg>';
   const ICON_OK = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#2f7d3b" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   const ICON_INFO = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1d4f86" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg>';
   function lineMsgs(l) {
@@ -466,10 +466,11 @@
     }).join('');
     const hasReq = Object.keys(req).length > 0;
     const prob = problem || (missing.length ? `Es fehlt noch mindestens: ${missing.join(', ')}.` : '');
+    if (!problem && missing.length) { st.textContent = 'Unvollständig'; st.dataset.s = 'err'; }
     const sk = H.sk ? CMDHELP.SK[H.sk] : '';
     box.innerHTML = `<div class="ch-h">${ICON_INFO}<b>${esc(H.t)}</b><span>aktueller Satz</span></div>
       ${params || sk ? `<div class="ch-b">${sk}<div class="ch-p">${params || '<span></span><span>keine weiteren Adressen</span>'}</div></div>` : ''}
-      ${H.n || hasReq ? `<div class="ch-note">${hasReq ? '<span class="a req">▭</span> = mindestens nötig. ' : ''}${esc(H.n || '')}</div>` : ''}
+      ${H.n || hasReq ? `<div class="ch-note">${hasReq ? '<span class="a req chbox" title="mindestens nötig"></span> = mindestens nötig. ' : ''}${esc(H.n || '')}</div>` : ''}
       ${prob ? `<div class="ch-f">${ICON_WARN}<span>${esc(prob)}</span></div>` : `<div class="ch-f ok">${ICON_OK}<span>Satz gültig.</span></div>`}`;
     box.hidden = false;
     placeHelp();
@@ -493,7 +494,7 @@
       const hasReq = Object.keys(req).length > 0;
       body = `<div class="ch-h">${ICON_INFO}<b>${esc(H.t)}</b><span>Tastenhilfe</span><button type="button" aria-label="Tastenhilfe schließen" data-close>✕</button></div>
         ${params || sk ? `<div class="ch-b">${sk}<div class="ch-p">${params || '<span></span><span>keine weiteren Adressen</span>'}</div></div>` : ''}
-        ${H.n || hasReq ? `<div class="ch-note">${hasReq ? '<span class="a req">▭</span> = mindestens nötig. ' : ''}${esc(H.n || '')}</div>` : ''}`;
+        ${H.n || hasReq ? `<div class="ch-note">${hasReq ? '<span class="a req chbox" title="mindestens nötig"></span> = mindestens nötig. ' : ''}${esc(H.n || '')}</div>` : ''}`;
     } else {
       const used = /^[A-Z]{1,2}$/.test(k) && k !== 'G' && k !== 'M' ? usedIn(k) : [];
       body = `<div class="ch-h">${ICON_INFO}<b>${esc(k)}${/^[A-Z]/.test(k) ? ' · Adresse' : ' · Zeichen'}</b><span>Tastenhilfe</span><button type="button" aria-label="Tastenhilfe schließen" data-close>✕</button></div>
@@ -792,14 +793,14 @@
   });
 
   /* ---------------- Bildschirme ---------------- */
-  const MODE = { start: ['START', 'setup'], befehle: ['BEFEHLE', 'setup'], uebungen: ['ÜBUNGEN', 'setup'], tutorial: ['TUTORIAL', 'setup'], prog: ['BEARBEITEN', 'edit'], tools: ['EINRICHTEN', 'setup'], stock: ['EINRICHTEN', 'setup'], files: ['PROJEKTE', 'setup'], help: ['HILFE', 'setup'] };
+  const MODE = { start: ['START', 'setup'], befehle: ['BEFEHLE', 'setup'], uebungen: ['ÜBUNGEN', 'setup'], tutorial: ['TUTORIAL', 'setup'], prog: ['BEARBEITEN', 'edit'], tools: ['EINRICHTEN', 'setup'], stock: ['EINRICHTEN', 'setup'], files: ['PROJEKTE', 'setup'], hilfe: ['ANLEITUNG', 'setup'] };
   function updateMode() {
     const [t, m] = screen === 'sim' ? (SIM.single ? ['EINZELSATZ', 'single'] : ['AUTOMATIK', 'auto']) : MODE[screen];
     $('mode').textContent = t; $('mode').dataset.m = m;
   }
   function isDirty(s) { return (s === 'tools' && TOOLED.dirty) || (s === 'stock' && STOCKED.dirty); }
   let pendingGo = null;
-  const AREA = { start: 'start', befehle: 'befehle', uebungen: 'uebungen', tutorial: 'tutorial' };
+  const AREA = { start: 'start', befehle: 'befehle', uebungen: 'uebungen', tutorial: 'tutorial', hilfe: 'hilfe' };
   const AREA_NAME = { befehle: 'Befehlsübersicht', uebungen: 'Befehlsübungen', tutorial: 'Tutorial' };
   function show(name, after) {
     if (name !== screen && isDirty(screen)) {
@@ -831,6 +832,7 @@
     if (name === 'befehle' && typeof BEF !== 'undefined') BEF.enter();
     if (name === 'uebungen' && typeof UEB !== 'undefined') UEB.enter();
     if (name === 'tutorial' && typeof TUT !== 'undefined') TUT.enter();
+    if (name === 'hilfe' && typeof HILFE !== 'undefined') HILFE.enter();
     updateMode(); updateSetupKeys(); applyUiToggles();
     GFX.dirty = true;
     if (after) requestAnimationFrame(after);
@@ -868,13 +870,41 @@
       sync();
     }
   }
+  /* Meldungen im Programmbildschirm einklappbar – die Befehlshilfe bekommt dann den Platz */
+  {
+    const win = $('msgWin'), tog = $('msgTog');
+    const set = min => { win.classList.toggle('min', min); tog.setAttribute('aria-expanded', String(!min)); tog.title = min ? 'Meldungen ausklappen' : 'Meldungen einklappen'; tog.setAttribute('aria-label', tog.title); };
+    set(!!S.ui.msgMin);
+    tog.addEventListener('click', () => { S.ui.msgMin = !win.classList.contains('min'); saveState(); set(S.ui.msgMin); });
+  }
   /* Einstellungen: Anzeige, Programmeingabe, Simulation, Ton, Maschine, Daten */
   {
     const back = $('setBack');
     const press = (sel, attr, val) => { for (const b of $$(sel + ' [' + attr + ']')) b.setAttribute('aria-pressed', String(b.getAttribute(attr) === val)); };
+    // Auswahllisten mit wenigen Werten als Segmentknöpfe (die Liste bleibt unsichtbar die Quelle)
+    const segSels = $$('#setBack select[data-seg]');
+    for (const sel of segSels) {
+      const lab = sel.dataset.seg.split('|'), seg = document.createElement('div');
+      seg.className = 'seg'; seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', sel.getAttribute('aria-label') || '');
+      seg.innerHTML = [...sel.options].map((o, i) => `<button type="button" data-v="${o.value}">${lab[i] || o.textContent}</button>`).join('');
+      seg.addEventListener('click', e => {
+        const b = e.target.closest('[data-v]'); if (!b) return;
+        sel.value = b.dataset.v; sel.dispatchEvent(new Event('change', { bubbles: true })); syncSegs();
+      });
+      sel.hidden = true; sel.after(seg); sel._seg = seg;
+    }
+    const syncSegs = () => { for (const sel of segSels) for (const b of sel._seg.children) b.setAttribute('aria-pressed', String(b.dataset.v === sel.value)); };
+    // Farbschema: hell, dunkel oder wie das Betriebssystem
+    const themePref = () => { try { const t = localStorage.getItem('pal-theme'); return t === 'light' || t === 'system' ? t : 'dark'; } catch (e) { return 'dark'; } };
+    const mqLight = matchMedia('(prefers-color-scheme: light)');
+    const applyTheme = () => {
+      const t = themePref(), light = t === 'light' || (t === 'system' && mqLight.matches);
+      if (light) document.documentElement.dataset.theme = 'light'; else delete document.documentElement.dataset.theme;
+    };
+    try { mqLight.addEventListener('change', () => { if (themePref() === 'system') { applyTheme(); GFX.dirty = true; } }); } catch (e) { /* alter Browser */ }
     const syncSet = () => {
-      const light = document.documentElement.dataset.theme === 'light';
-      for (const b of $$('#setTheme [data-th]')) b.setAttribute('aria-pressed', String((b.dataset.th === 'light') === light));
+      const th = themePref();
+      for (const b of $$('#setTheme [data-th]')) b.setAttribute('aria-pressed', String(b.dataset.th === th));
       $('setRes').value = String(S.machine.res);
       $('setFont').value = String(S.ui.font || 16);
       press('#setDec', 'data-dec', S.ui.dec === '.' ? '.' : ',');
@@ -886,6 +916,7 @@
       $('setVol').value = String(S.snd.vol ?? 60);
       for (const b of $$('#setSnd [data-s]')) b.setAttribute('aria-pressed', String(SND.on && S.snd[b.dataset.s] === true));
       $('setMsg').textContent = '';
+      syncSegs();
     };
     const open = v => { back.hidden = !v; if (v) { syncSet(); $('setClose').focus(); } else $('btnSet').focus(); };
     $('btnSet').addEventListener('click', () => open(true));
@@ -895,9 +926,8 @@
     // Anzeige
     $('setTheme').addEventListener('click', e => {
       const b = e.target.closest('[data-th]'); if (!b) return;
-      if (b.dataset.th === 'light') document.documentElement.dataset.theme = 'light'; else delete document.documentElement.dataset.theme;
       try { localStorage.setItem('pal-theme', b.dataset.th); } catch (er) { /* ohne Speicher */ }
-      syncSet(); GFX.dirty = true;
+      applyTheme(); syncSet(); GFX.dirty = true;
     });
     $('setFont').addEventListener('change', e => { S.ui.font = +e.target.value; saveState(); applyFont(); renderEditor(); });
     $('setDec').addEventListener('click', e => {
@@ -1398,14 +1428,6 @@
   function saveProgram() { download(fileName(), ta.value.replace(/\n/g, '\r\n')); fileMsg(`Gespeichert als ${fileName()}.`); }
   function fileMsg(t) { const n = $('fileMsg'); n.textContent = t; n.hidden = false; clearTimeout(n._t); n._t = setTimeout(() => { n.hidden = true; }, 6000); }
   const isKnown = () => !ta.value.trim() || EXAMPLES.some(e => e.code === ta.value) || LIB.some(p => p.code === ta.value);
-  {
-    const back = $('helpBack');
-    const open = v => { back.hidden = !v; if (v) $('helpClose').focus(); else $('btnHelp').focus(); };
-    $('btnHelp').addEventListener('click', () => open(true));
-    $('helpClose').addEventListener('click', () => open(false));
-    back.addEventListener('click', e => { if (e.target === back) open(false); });
-    back.addEventListener('keydown', e => { if (e.key === 'Escape') open(false); });
-  }
   function setCode(code, id = null, name = '') {
     ta.value = code; S.code = code; S.cur = { id, name }; saveState(); editorEl.scrollTop = 0; curLine = 0; inp.value = lines()[0] || '';
     interpret(); GFX.fit(true);
@@ -1982,7 +2004,7 @@
       } catch (e) { console.error(e); fallback2D('3D konnte nicht gestartet werden (' + String(e.message || e).slice(0, 120) + ')'); }
     })();
   }
-  const ONLY3D = '#partBar,#btnCabin,[data-view="iso"],[data-view="front"],[data-view="right"],#btnOrtho,#btnMachine,#btnTable,#btnChips,#btnCool';
+  const ONLY3D = '#partBar,#btnCabin,[data-view="iso"],[data-view="front"],[data-view="right"],#btnOrtho,#btnMachine,#btnTable,#btnChips,#btnCool,#vsecFx';
   const hid3 = new Map();
   function setDim(d) {
     if (!R2) return;
@@ -2959,7 +2981,7 @@
     $('btnCols').hidden = false; $('btnCols').setAttribute('aria-pressed', String(GFX.showColors));
     $('btnCols').addEventListener('click', e => { GFX.showColors = !GFX.showColors; S.showColors = GFX.showColors; saveState(); e.currentTarget.setAttribute('aria-pressed', String(GFX.showColors)); GFX.dirty = true; });
     GFX.showChips = S.showChips !== false; GFX.showCoolant = S.showCoolant !== false;
-    $('btnChips').hidden = false; $('btnCool').hidden = false;
+    $('btnChips').hidden = false; $('btnCool').hidden = false; if (!VIEW2D) $('vsecFx').hidden = false; else hid3.set($('vsecFx'), false);
     $('btnChips').setAttribute('aria-pressed', String(GFX.showChips));
     $('btnCool').setAttribute('aria-pressed', String(GFX.showCoolant));
     $('btnChips').addEventListener('click', e => { GFX.showChips = !GFX.showChips; S.showChips = GFX.showChips; saveState(); e.currentTarget.setAttribute('aria-pressed', String(GFX.showChips)); GFX.dirty = true; });
@@ -3284,7 +3306,7 @@
     }
     // nach einer Änderung in den Einstellungen
     function sync() { const v = anyKind(); if (v !== on) setOn(v); else if (v) start(); }
-    function syncBtn() { const b = document.getElementById('btnSound'); if (b) b.setAttribute('aria-pressed', String(on)); }
+    function syncBtn() { }
     function start() {
       if (!on) return;
       if (!init()) return;
@@ -3303,8 +3325,6 @@
     return { update, start, setOn, setVol, sync, KINDS, get on() { return on; }, get dbg() { return { ac, spin, cut, rap, cool, master, cutLvl }; } };
   })();
   window.PAL_SND = SND;
-  $('btnSound').setAttribute('aria-pressed', String(SND.on));
-  $('btnSound').addEventListener('click', () => SND.setOn(!SND.on));
 
   /* ---------------- Hauptschleife ---------------- */
   let last = performance.now();
@@ -3362,12 +3382,12 @@
     get projectName() { return LESSON ? LESSON.snap.cur.name : curName(); }
   };
   $('skBack').addEventListener('click', () => { const b = LESSON && LESSON.back; show(b || 'start'); });
-  window.addEventListener('hashchange', () => { const h = location.hash.slice(1); const t = { start: 'start', befehle: 'befehle', uebungen: 'uebungen', tutorial: 'tutorial', fraesen: 'prog' }[h]; if (t && AREA[screen] !== h && !(h === 'fraesen' && !AREA[screen])) show(t); });
+  window.addEventListener('hashchange', () => { const h = location.hash.slice(1); const t = { start: 'start', befehle: 'befehle', uebungen: 'uebungen', tutorial: 'tutorial', hilfe: 'hilfe', fraesen: 'prog' }[h]; if (t && AREA[screen] !== h && !(h === 'fraesen' && !AREA[screen])) show(t); });
   /* ---------------- Start ---------------- */
   setMO(); applyMat(); applyUiToggles(); syncPath();
   interpret(true);
   GFX.fit(true);
-  { const h = location.hash.slice(1); show({ befehle: 'befehle', uebungen: 'uebungen', tutorial: 'tutorial', fraesen: 'prog' }[h] || 'start'); }
+  { const h = location.hash.slice(1); show({ befehle: 'befehle', uebungen: 'uebungen', tutorial: 'tutorial', hilfe: 'hilfe', fraesen: 'prog' }[h] || 'start'); }
   setCurLine(0);
   requestAnimationFrame(frame);
 })();

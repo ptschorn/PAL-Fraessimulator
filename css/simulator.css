@@ -156,7 +156,7 @@ main { min-height: 0; position: relative; }
 .entry .lbl { width: 70px; }
 #inp { flex: 1; height: 44px; padding: 0 14px; background: #fff; border: 2px solid var(--accent); border-radius: 6px; font: 500 19px var(--f-mono); text-transform: uppercase; outline: none; min-width: 0; }
 #inpState { font: 600 14px var(--f-ui); width: 150px; color: var(--muted); }
-#inpState[data-s="err"] { color: var(--accent-2); } #inpState[data-s="ok"] { color: var(--ok); }
+#inpState[data-s="err"] { color: var(--err-ink); } #inpState[data-s="ok"] { color: var(--ok); }
 .keys { display: flex; gap: 16px; flex: none; }
 .kblock { display: grid; gap: 6px; flex: 1.15; }
 .kblock.g6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
@@ -245,6 +245,7 @@ main { min-height: 0; position: relative; }
 .dtwin .dro .mks { border-top: 0; margin-top: 2px; padding-top: 0; }
 .dtwin .techw { border-top: 1px solid var(--line); padding: 10px 16px 12px; gap: 8px; }
 .tsec { font: 600 11.5px var(--f-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 2px; }
+.dtwin .tsec { margin: -10px -16px 2px; padding: 8px 16px; min-height: 40px; display: flex; align-items: center; border-bottom: 1px solid var(--line); }
 .trow { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .trow .lbl { width: 22px; flex: none; }
 .trow .val { font: 600 16px var(--f-mono); width: 132px; flex: none; white-space: nowrap; }
@@ -415,3 +416,7 @@ table.grid { width: 100%; border-collapse: collapse; }
   .keys { flex-wrap: wrap; }
   .kblock { flex: 1 1 100%; }
 }
+/* Befehlshilfe: Status (gültig / Fehler) immer unten */
+.helpdock:not([hidden]) { display: flex; flex-direction: column; }
+.helpdock > * { flex: none; }
+.helpdock .ch-f { margin-top: auto; position: sticky; bottom: 0; z-index: 1; }

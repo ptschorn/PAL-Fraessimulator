@@ -188,3 +188,35 @@ textarea.ans:focus { box-shadow: 0 0 0 3px var(--accent-line); }
 .gnew { display: inline-flex; align-items: center; gap: 6px; margin-left: 12px; padding: 4px 11px; font: 600 13px var(--f-ui); letter-spacing: 0; text-transform: none; cursor: pointer; }
 .gnew svg { width: 14px; height: 14px; }
 .gnew:hover { border-color: var(--accent-line); color: var(--accent-2); }
+
+/* ===== Hilfe / Bedienungsanleitung ===== */
+#scr-hilfe .cols { display: flex; }
+.hmain { flex: 1; min-width: 0; }
+.hls { grid-template-columns: 26px minmax(0, 1fr); }
+.hls .lk { font: 600 13px var(--f-mono); color: var(--muted); text-align: right; }
+.hls[aria-current="true"] .lk { color: var(--accent-2); }
+.hart { max-width: 940px; margin: 0 auto; padding: 18px 28px 60px; color: var(--ink); font-size: 15.5px; line-height: 1.6; }
+.hch { padding-bottom: 26px; margin-bottom: 26px; border-bottom: 1px solid var(--line); }
+.hch:last-child { border-bottom: 0; }
+.hart h2 { font: 600 26px/1.2 var(--f-ui); margin: 6px 0 8px; color: var(--ink); }
+.hart h3 { font: 600 17px var(--f-ui); margin: 22px 0 8px; color: var(--ink); }
+.hart p, .hart ul { margin: 0 0 12px; }
+.hart ul { padding-left: 22px; }
+.hart a { color: var(--accent-2); }
+.hart code { font: 13.5px var(--f-mono); background: var(--win-2); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+.hlead { font-size: 16.5px; color: var(--ink-2); }
+.hfig { margin: 14px 0 12px; }
+.hfig img { display: block; width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--line); box-shadow: 0 6px 24px rgba(0, 0, 0, .25); }
+.hfig figcaption { font-size: 13px; color: var(--muted); margin-top: 6px; }
+.hleg { list-style: none; counter-reset: hl; padding: 0; margin: 0 0 14px; display: grid; gap: 6px; }
+.hleg li { counter-increment: hl; position: relative; padding-left: 36px; }
+.hleg li::before { content: counter(hl); position: absolute; left: 0; top: 1px; width: 24px; height: 24px; border-radius: 50%; background: #e8603d; color: #fff; font: 700 13px/24px var(--f-ui); text-align: center; }
+.htab { width: 100%; border-collapse: collapse; margin: 6px 0 14px; font-size: 15px; }
+.htab td { padding: 7px 10px; border-top: 1px solid var(--line); vertical-align: top; }
+.htab tr:first-child td { border-top: 0; }
+.htab td:first-child { width: 190px; font-weight: 600; color: var(--ink); white-space: nowrap; }
+.hbox { background: rgba(5, 139, 140, .1); border: 1px solid rgba(5, 139, 140, .4); border-radius: 10px; padding: 12px 14px; margin: 10px 0; }
+.hrow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.hrow .hfig { margin-top: 4px; }
+@media (max-width: 900px) { .hrow { grid-template-columns: minmax(0, 1fr); } .htab td:first-child { width: auto; white-space: normal; } .hart { padding: 14px 16px 40px; } }
+.hfig.hsmall img { width: auto; max-width: 100%; }

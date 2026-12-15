@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<script>try { if (localStorage.getItem('pal-theme') === 'light') document.documentElement.dataset.theme = 'light'; } catch (e) { /* ohne Speicher */ }</script>
+<script>try { const t = localStorage.getItem('pal-theme'); if (t === 'light' || (t === 'system' && matchMedia('(prefers-color-scheme: light)').matches)) document.documentElement.dataset.theme = 'light'; } catch (e) { /* ohne Speicher */ }</script>
 <link rel="stylesheet" href="css/simulator.css">
 <link rel="stylesheet" href="css/lernen.css">
 <link rel="stylesheet" href="css/start.css">
@@ -46,74 +46,302 @@
   <rect x="37" y="49" width="14" height="3.6" rx="1.8" fill="#058b8c" fill-opacity=".7"/>
 </svg><span>PAL-Frässimulator</span></h1>
           <p class="st-lead">CNC-Fräsen nach dem PAL-Programmiersystem lernen, eigene Programme schreiben und die Bearbeitung in 2D und 3D verfolgen.</p>
-          <p class="st-lead st-lead2">Ohne Installation. Direkt im Browser.</p>
-        </div>
-        <div class="st-art">
-<svg class="hero-art" viewBox="0 0 560 420" role="img" aria-label="Werkstück mit gefräster Tasche, Werkzeugbahn und Schaftfräser">
-<defs><linearGradient id="gTop" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#4b545e"/><stop offset="1" stop-color="#394149"/></linearGradient><linearGradient id="gTool" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7d8792"/><stop offset=".42" stop-color="#eef1f4"/><stop offset="1" stop-color="#5f6872"/></linearGradient><linearGradient id="gSp" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3c4651"/><stop offset=".45" stop-color="#5b6570"/><stop offset="1" stop-color="#2c3238"/></linearGradient><filter id="fBlur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="9"/></filter></defs>
-<polygon points="275.0,393.5 541.7,239.5 322.6,113.0 55.9,267.0" fill="#000" opacity=".4" filter="url(#fBlur)" transform="translate(0 14)"/>
-<polygon points="275.0,322.0 513.2,184.5 513.2,239.5 275.0,377.0" fill="#2f363d"/>
-<polygon points="275.0,322.0 84.5,212.0 84.5,267.0 275.0,377.0" fill="#262c32"/>
-<polygon points="275.0,322.0 513.2,184.5 322.6,74.5 84.5,212.0" fill="url(#gTop)"/>
-<polygon points="198.8,206.5 322.6,135.0 322.6,157.0 198.8,228.5" fill="#353d45"/>
-<polygon points="408.4,184.5 322.6,135.0 322.6,157.0 408.4,206.5" fill="#2c333a"/>
-<polygon points="284.5,278.0 408.4,206.5 322.6,157.0 198.8,228.5" fill="#21262b"/>
-<polygon points="284.5,256.0 408.4,184.5 322.6,135.0 198.8,206.5" fill="none" stroke="#9aa3ad" stroke-width=".9"/>
-<polyline points="275.0,377.0 275.0,322.0 513.2,184.5 513.2,239.5 275.0,377.0" fill="none" stroke="#7d8792" stroke-width="1"/>
-<polyline points="275.0,322.0 84.5,212.0 84.5,267.0 275.0,377.0" fill="none" stroke="#7d8792" stroke-width="1"/>
-<polyline points="513.2,184.5 322.6,74.5 84.5,212.0" fill="none" stroke="#7d8792" stroke-width="1"/>
-<polyline points="284.5,264.2 384.6,206.5 322.6,170.8 222.6,228.5 270.2,256.0 284.5,247.8 356.0,206.5 322.6,187.3 251.2,228.5 270.2,239.5 284.5,231.2 327.4,206.5 322.6,203.8 279.8,228.5 270.2,223.0" fill="none" stroke="#058b8c" stroke-width="1.8" stroke-linejoin="round"/>
-<path d="M371.5 124.0 V206.5 A13.1 6.5 0 0 0 397.6 206.5 V124.0 Z" fill="url(#gTool)"/>
-<path d="M371.5 203.5 Q384.6 196.5 397.6 193.5" fill="none" stroke="#6b747e" stroke-width="1.1"/>
-<path d="M371.5 193.5 Q384.6 186.5 397.6 183.5" fill="none" stroke="#6b747e" stroke-width="1.1"/>
-<path d="M371.5 183.5 Q384.6 176.5 397.6 173.5" fill="none" stroke="#6b747e" stroke-width="1.1"/>
-<path d="M371.5 173.5 Q384.6 166.5 397.6 163.5" fill="none" stroke="#6b747e" stroke-width="1.1"/>
-<path d="M371.5 163.5 Q384.6 156.5 397.6 153.5" fill="none" stroke="#6b747e" stroke-width="1.1"/>
-<path d="M359.7 124.0 V54.0 H409.4 V124.0 A24.8 12.4 0 0 1 359.7 124.0 Z" fill="url(#gSp)"/>
-<line x1="275.0" y1="322.0" x2="332.2" y2="289.0" stroke="#d3d8dd" stroke-width="1.3"/>
-<text x="338.2" y="295.0" class="ax">X</text>
-<line x1="275.0" y1="322.0" x2="217.8" y2="289.0" stroke="#d3d8dd" stroke-width="1.3"/>
-<text x="201.8" y="295.0" class="ax">Y</text>
-<line x1="275.0" y1="322.0" x2="275.0" y2="256.0" stroke="#d3d8dd" stroke-width="1.3"/>
-<text x="281.0" y="258.0" class="ax">Z</text>
-<circle cx="275.0" cy="322.0" r="4.5" fill="#058b8c"/>
-<text x="253.0" y="327.0" class="ax">W</text>
-<line x1="308.3" y1="396.2" x2="546.5" y2="258.8" stroke="#5b6570" stroke-width=".8"/>
-<text x="427.4" y="341.5" class="dim" text-anchor="middle" transform="rotate(-30.0 427.4 341.5)">100</text>
-<line x1="241.7" y1="396.2" x2="51.1" y2="286.2" stroke="#5b6570" stroke-width=".8"/>
-<text x="146.4" y="355.2" class="dim" text-anchor="middle" transform="rotate(30.0 146.4 355.2)">80</text>
-</svg>
-        </div>
+      </div>
+        <div class="st-art"><svg class="hero-art" viewBox="0 -60 560 480" role="img" aria-label="Werkstück auf dem Maschinentisch mit gefräster Tasche, Werkzeugbahn und Schaftfräser"><defs><linearGradient id="gTab" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#4e555e"/><stop offset="1" stop-color="#5b626b"/></linearGradient>
+<linearGradient id="gShank" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6d747c"/><stop offset=".4" stop-color="#d4d9de"/><stop offset="1" stop-color="#5c636b"/></linearGradient>
+<linearGradient id="gTin" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a5c16"/><stop offset=".42" stop-color="#d9a23e"/><stop offset="1" stop-color="#7a5112"/></linearGradient>
+<linearGradient id="gHold" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#202429"/><stop offset=".45" stop-color="#3d434b"/><stop offset="1" stop-color="#1a1d21"/></linearGradient>
+<filter id="gBlur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9"/></filter><radialGradient id="gFade" cx=".5" cy=".55" r=".55"><stop offset=".25" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient><mask id="mFade"><rect width="560" height="420" fill="url(#gFade)"/></mask></defs><g mask="url(#mFade)"><polygon points="284.0,398.4 536.2,252.8 329.0,133.2 76.8,278.8" fill="#000" opacity=".45" filter="url(#gBlur)" transform="translate(0 14)"/></g><polygon points="284.0,388.0 509.2,258.0 509.2,206.0 284.0,336.0" fill="#757c84"/>
+<polygon points="284.0,388.0 103.9,284.0 103.9,232.0 284.0,336.0" fill="#636a71"/>
+<polygon points="211.9,226.8 329.0,159.2 329.0,174.8 211.9,242.4" fill="#9ea6af"/>
+<polygon points="410.1,206.0 329.0,159.2 329.0,174.8 410.1,221.6" fill="#8a929b"/>
+<polygon points="293.0,289.2 410.1,221.6 329.0,174.8 211.9,242.4" fill="#aeb6bf"/>
+<path d="M284.0 336.0 L509.2 206.0 L329.0 102.0 L103.9 232.0Z M293.0 273.6 L410.1 206.0 L329.0 159.2 L211.9 226.8Z" fill="#c3cad2" fill-rule="evenodd"/>
+<polyline points="284.0,388.0 284.0,336.0 509.2,206.0 509.2,258.0" fill="none" stroke="#9aa2ab" stroke-width="0.9"/>
+<polyline points="284.0,336.0 103.9,232.0 329.0,102.0 509.2,206.0" fill="none" stroke="#dde2e7" stroke-width="0.9"/>
+<polyline points="103.9,232.0 103.9,284.0" fill="none" stroke="#9aa2ab" stroke-width="0.9"/>
+<polyline points="293.0,273.6 410.1,206.0 329.0,159.2 211.9,226.8 293.0,273.6" fill="none" stroke="#6f7780" stroke-width="0.9"/>
+<image href="img/werkzeug.webp" x="262.4" y="-52.6" width="124.5" height="287.7" preserveAspectRatio="none"/>
+<line x1="284.0" y1="336.0" x2="333.5" y2="307.4" stroke="#ee6262" stroke-width="2.2"/><circle cx="333.5" cy="307.4" r="2.6" fill="#ee6262"/><text x="339.5" y="311.4" class="ax" fill="#ee6262">X</text><line x1="284.0" y1="336.0" x2="234.5" y2="307.4" stroke="#46b862" stroke-width="2.2"/><circle cx="234.5" cy="307.4" r="2.6" fill="#46b862"/><text x="220.5" y="311.4" class="ax" fill="#46b862">Y</text><line x1="284.0" y1="336.0" x2="284.0" y2="273.6" stroke="#5b9cf0" stroke-width="2.2"/><circle cx="284.0" cy="273.6" r="2.6" fill="#5b9cf0"/><text x="290.0" y="277.6" class="ax" fill="#5b9cf0">Z</text>
+<circle cx="284.0" cy="336.0" r="5" fill="#fff" stroke="#1c232b" stroke-width="1.5"/><path d="M284.0 331.0A5 5 0 0 1 289.0 336.0L284.0 336.0ZM284.0 341.0A5 5 0 0 1 279.0 336.0L284.0 336.0Z" fill="#1c232b"/></svg></div>
       </div>
       <div class="st-cards">
         <button class="st-card" type="button" data-start="tutorial">
-          <svg class="st-pic" viewBox="0 0 240 120" aria-hidden="true"><text x="22" y="28" class="pl" style="font-size:10.5px">Kapitel 2 · Gerade Nuten fräsen</text><line x1="34" y1="62" x2="208" y2="62" stroke="#3a424b" stroke-width="3" stroke-linecap="round"/><line x1="34" y1="62" x2="150" y2="62" stroke="#058b8c" stroke-width="3" stroke-linecap="round"/><circle cx="34" cy="62" r="12" fill="#2f7d3b"/><path d="M28.5 62l4 4 7-8" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><text x="34" y="92" text-anchor="middle" class="pl">Info</text><circle cx="92" cy="62" r="12" fill="#2f7d3b"/><path d="M86.5 62l4 4 7-8" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><text x="92" y="92" text-anchor="middle" class="pl">Aufgabe</text><circle cx="150" cy="62" r="18" fill="#058b8c" opacity=".18"/><circle cx="150" cy="62" r="12" fill="#058b8c"/><text x="150" y="66.5" text-anchor="middle" class="pn">3</text><text x="150" y="92" text-anchor="middle" class="pl">Aufgabe</text><circle cx="208" cy="62" r="12" fill="#262c32" stroke="#5b6570" stroke-width="1.5"/><path d="M208 55.5l1.9 4 4.4.5-3.3 3 .9 4.4-3.9-2.2-3.9 2.2.9-4.4-3.3-3 4.4-.5z" fill="#c7ced6"/><text x="208" y="92" text-anchor="middle" class="pl">Projekt</text></svg>
+          <svg class="st-pic" id="stTutPic" viewBox="0 0 260 120" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
           <span class="st-t">Tutorial</span>
           <span class="st-d">Schritt für Schritt zum eigenen Programm – mit Erklärungen, Aufgaben und Projekten nach Zeichnung.</span>
-          <span class="st-s" id="stTut"></span>
+          <span class="st-s st-hl" id="stTut"></span>
           <span class="st-go" aria-hidden="true">→</span>
         </button>
-        <button class="st-card" type="button" data-start="befehle">
-          <svg class="st-pic" viewBox="0 0 240 120" aria-hidden="true"><rect x="14" y="20" width="108" height="80" rx="6" fill="#20262c" stroke="#3a424b"/><text x="24" y="42" class="pc"><tspan class="g">G2</tspan> X50</text><text x="24" y="60" class="pc">Y60 <tspan class="a">I20</tspan></text><text x="24" y="78" class="pc"><tspan class="a">J0</tspan></text><text x="24" y="93" class="pm">im Uhrzeigersinn</text><line x1="136" y1="96" x2="228" y2="96" stroke="#2e353c"/><line x1="140" y1="104" x2="140" y2="20" stroke="#2e353c"/><path d="M140 84 A46 46 0 0 1 186 38" fill="none" stroke="#4dabf7" stroke-width="3" stroke-linecap="round"/><path d="M140 84 H186" stroke="#3cc0bf" stroke-width="1.6" stroke-dasharray="4 3"/><path d="M186 84 l-6 -3 v6z" fill="#3cc0bf"/><text x="163" y="79" text-anchor="middle" class="pa">I</text><circle cx="140" cy="84" r="4" fill="#e9ecef"/><circle cx="186" cy="38" r="4" fill="#e9ecef"/><circle cx="186" cy="84" r="3" fill="none" stroke="#e9ecef" stroke-width="1.5"/><path d="M182 84h8M186 80v8" stroke="#e9ecef" stroke-width="1"/><text x="132" y="78" text-anchor="end" class="pl">S</text><text x="194" y="36" class="pl">E</text><text x="194" y="92" class="pl">M</text></svg>
-          <span class="st-t">Befehlsübersicht</span>
-          <span class="st-d">Jeder PAL-Befehl mit Erklärung, Adressen, Skizze und Beispiel in der Vorschau.</span>
-          <span class="st-s" id="stCmds"></span>
+        <button class="st-card" type="button" data-start="prog">
+          <svg class="st-pic" viewBox="0 -20 260 140" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><defs><linearGradient id="sTab" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#4e555e"/><stop offset="1" stop-color="#5b626b"/></linearGradient>
+<linearGradient id="sShank" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6d747c"/><stop offset=".4" stop-color="#d4d9de"/><stop offset="1" stop-color="#5c636b"/></linearGradient>
+<linearGradient id="sTin" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a5c16"/><stop offset=".42" stop-color="#d9a23e"/><stop offset="1" stop-color="#7a5112"/></linearGradient>
+<linearGradient id="sHold" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#202429"/><stop offset=".45" stop-color="#3d434b"/><stop offset="1" stop-color="#1a1d21"/></linearGradient>
+<filter id="sBlur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="4"/></filter><radialGradient id="sFade" cx=".5" cy=".55" r=".55"><stop offset=".25" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient><mask id="smFade"><rect width="260" height="120" fill="url(#sFade)"/></mask></defs><g mask="url(#smFade)"><polygon points="132.0,114.2 205.7,71.7 145.2,36.7 71.4,79.3" fill="#000" opacity=".45" filter="url(#sBlur)" transform="translate(0 6)"/></g><polygon points="132.0,111.2 197.8,73.2 197.8,58.0 132.0,96.0" fill="#757c84"/>
+<polygon points="132.0,111.2 79.3,80.8 79.3,65.6 132.0,96.0" fill="#636a71"/>
+<polygon points="110.9,64.1 145.2,44.3 145.2,48.9 110.9,68.6" fill="#9ea6af"/>
+<polygon points="168.9,58.0 145.2,44.3 145.2,48.9 168.9,62.6" fill="#8a929b"/>
+<polygon points="134.6,82.3 168.9,62.6 145.2,48.9 110.9,68.6" fill="#aeb6bf"/>
+<path d="M132.0 96.0 L197.8 58.0 L145.2 27.6 L79.3 65.6Z M134.6 77.8 L168.9 58.0 L145.2 44.3 L110.9 64.1Z" fill="#c3cad2" fill-rule="evenodd"/>
+<polyline points="132.0,111.2 132.0,96.0 197.8,58.0 197.8,73.2" fill="none" stroke="#9aa2ab" stroke-width="0.9"/>
+<polyline points="132.0,96.0 79.3,65.6 145.2,27.6 197.8,58.0" fill="none" stroke="#dde2e7" stroke-width="0.9"/>
+<polyline points="79.3,65.6 79.3,80.8" fill="none" stroke="#9aa2ab" stroke-width="0.9"/>
+<polyline points="134.6,77.8 168.9,58.0 145.2,44.3 110.9,64.1 134.6,77.8" fill="none" stroke="#6f7780" stroke-width="0.9"/>
+<image href="img/werkzeug.webp" x="125.7" y="-17.6" width="36.4" height="84.1" preserveAspectRatio="none"/><rect x="198" y="64" width="48" height="22" rx="5" fill="#046b6c" stroke="#058b8c"/><path d="M206 69.5v11l9-5.5z" fill="#fff"/><text x="219" y="79" class="pk">2D</text><rect x="198" y="92" width="48" height="22" rx="5" fill="#046b6c" stroke="#058b8c"/><path d="M206 97.5v11l9-5.5z" fill="#fff"/><text x="219" y="107" class="pk">3D</text></svg>
+          <span class="st-t">Freies Fräsen</span>
+          <span class="st-d">Programme schreiben, Werkzeuge und Rohteil einrichten, in 2D und 3D simulieren.</span>
+          <span class="st-s st-hl" id="stProj"></span>
           <span class="st-go" aria-hidden="true">→</span>
         </button>
         <button class="st-card" type="button" data-start="uebungen">
-          <svg class="st-pic" viewBox="0 0 240 120" aria-hidden="true"><rect x="12" y="16" width="128" height="88" rx="6" fill="#20262c" stroke="#3a424b"/><text x="24" y="34" class="pm">G0 X-10 Y-10 Z2</text><text x="24" y="48" class="pm">G1 Z-3 F150</text><rect x="18" y="55" width="116" height="20" rx="3" fill="rgba(5, 139, 140,.14)" stroke="#058b8c"/><text x="24" y="69" class="pc" style="font-size:11.5px"><tspan class="g">G41</tspan> G1 X10 Y10</text><text x="24" y="90" class="pm">G1 Y70 …</text><rect x="156" y="30" width="58" height="46" fill="none" stroke="#058b8c" stroke-width="2.5" stroke-dasharray="5 4" opacity=".8"/><rect x="151" y="25" width="68" height="56" rx="5" fill="none" stroke="#12b887" stroke-width="2"/><circle cx="216" cy="86" r="14" fill="#2f7d3b" stroke="#171b20" stroke-width="3"/><path d="M209 86l4.5 4.5 8-9" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <svg class="st-pic" viewBox="0 0 260 120" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><text x="22" y="34" class="pm">G0 X50 Y-10 Z2</text><text x="22" y="50" class="pm">G1 Z-4 F150</text><rect x="16" y="57" width="122" height="20" rx="4" fill="rgba(5,139,140,.16)"/><text x="22" y="71.5" class="pc"><tspan class="g">G41</tspan> G1 X50 Y15</text><text x="22" y="94" class="pm">G1 X85 …</text><path d="M146 20V104" stroke="#2e353c"/><path d="M168 38H220Q230 38 230 48V92H168Z" fill="#2c343c" stroke="#4dabf7" stroke-width="2"/><path d="M160 30H224Q238 30 238 44V100H160Z" fill="none" stroke="#058b8c" stroke-width="2" stroke-dasharray="5 4"/><circle cx="234" cy="98" r="11" fill="#2f7d3b"/><path d="M229 98l3.6 3.6 6.4-7" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
           <span class="st-t">Befehlsübungen</span>
           <span class="st-d">Immer neue Aufgaben zu Konturen, Radiuskorrektur und Zyklen – automatisch geprüft.</span>
           <span class="st-s" id="stUeb"></span>
           <span class="st-go" aria-hidden="true">→</span>
         </button>
-        <button class="st-card" type="button" data-start="prog">
-          <svg class="st-pic" viewBox="0 0 240 120" aria-hidden="true"><polygon points="118.0,96.0 215.4,39.8 215.4,59.8 118.0,116.0" fill="#2f363d"/><polygon points="118.0,96.0 53.0,58.5 53.0,78.5 118.0,116.0" fill="#262c32"/><polygon points="118.0,96.0 215.4,39.8 150.5,2.3 53.0,58.5" fill="#46505a"/><polygon points="118.0,86.0 198.1,39.8 150.5,12.3 70.4,58.5" fill="#21262b"/><polygon points="118.0,76.0 180.8,39.8 150.5,22.3 87.7,58.5" fill="#46505a" stroke="#f5b700" stroke-width="1.2"/><polyline points="118.0,81.0 189.4,39.8 150.5,17.3 79.0,58.5 118.0,81.0" fill="none" stroke="#12b887" stroke-width="1.3"/><polyline points="118.0,116.0 118.0,96.0 215.4,39.8 215.4,59.8" fill="none" stroke="#7d8792" stroke-width=".8"/><polyline points="118.0,96.0 53.0,58.5 53.0,78.5" fill="none" stroke="#7d8792" stroke-width=".8"/><polyline points="215.4,39.8 150.5,2.3 53.0,58.5" fill="none" stroke="#7d8792" stroke-width=".8"/><path d="M183.4 -6.2 V39.8 A6 3 0 0 0 195.4 39.8 V-6.2 Z" fill="#c7ced6"/><path d="M183.4 29.8 l12 -4 M183.4 19.8 l12 -4 M183.4 9.8 l12 -4" stroke="#6b747e" stroke-width="1"/><rect x="176.4" y="-36.2" width="26" height="30" rx="3" fill="#3c4651"/><circle cx="118.0" cy="96.0" r="3" fill="#058b8c"/><rect x="180" y="66" width="48" height="22" rx="5" fill="#046b6c" stroke="#058b8c"/><path d="M188 71.5v11l9-5.5z" fill="#fff"/><text x="201" y="81" class="pk">2D</text><rect x="180" y="94" width="48" height="22" rx="5" fill="#046b6c" stroke="#058b8c"/><path d="M188 99.5v11l9-5.5z" fill="#fff"/><text x="201" y="109" class="pk">3D</text></svg>
-          <span class="st-t">Freies Fräsen</span>
-          <span class="st-d">Programme schreiben, Werkzeuge und Rohteil einrichten, in 2D und 3D simulieren.</span>
-          <span class="st-s" id="stProj"></span>
+        <button class="st-card" type="button" data-start="befehle">
+          <svg class="st-pic" viewBox="0 0 260 120" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><text x="26" y="42" class="pc"><tspan class="g">G2</tspan> X50</text><text x="26" y="60" class="pc">Y60 <tspan class="a">I20</tspan></text><text x="26" y="78" class="pc"><tspan class="a">J0</tspan></text><text x="26" y="98" class="pm">im Uhrzeigersinn</text><path d="M134 20V104" stroke="#2e353c"/><path d="M156 92 A50 50 0 0 1 206 42" fill="none" stroke="#4dabf7" stroke-width="3" stroke-linecap="round"/><path d="M156 92 H206" stroke="#3cc0bf" stroke-width="1.6" stroke-dasharray="4 3"/><path d="M206 92 l-6 -3 v6z" fill="#3cc0bf"/><text x="181" y="86" text-anchor="middle" class="pa">I</text><circle cx="156" cy="92" r="4" fill="#e9ecef"/><circle cx="206" cy="42" r="4" fill="#e9ecef"/><path d="M202 92h8M206 88v8" stroke="#e9ecef" stroke-width="1"/><text x="148" y="86" text-anchor="end" class="pl">S</text><text x="214" y="40" class="pl">E</text><text x="214" y="104" class="pl">M</text></svg>
+          <span class="st-t">Befehlsübersicht</span>
+          <span class="st-d">Jeder PAL-Befehl mit Erklärung, Adressen, Skizze und Beispiel in der Vorschau.</span>
+          <span class="st-s" id="stCmds"></span>
           <span class="st-go" aria-hidden="true">→</span>
         </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== HILFE / BEDIENUNGSANLEITUNG ========== -->
+  <section class="screen" id="scr-hilfe" aria-label="Anleitung" hidden>
+    <div class="cols">
+      <div class="win lnav">
+        <div class="wh"><span class="grow">Bedienungsanleitung</span></div>
+        <nav class="scroll hnav" id="hNav" aria-label="Kapitel"></nav>
+      </div>
+      <div class="win hmain">
+        <div class="wh"><span class="grow" id="hHead">Anleitung</span></div>
+        <div class="scroll" id="hScroll"><article class="hart" id="hArt">
+
+<section class="hch" id="h-start" data-t="Überblick">
+  <h2>Überblick</h2>
+  <p class="hlead">Der PAL-Frässimulator ist eine Lern- und Übungsumgebung für das CNC-Fräsen nach dem PAL-Programmiersystem. Er läuft vollständig im Browser – es muss nichts installiert werden.</p>
+  <figure class="hfig"><img src="img/hilfe/start.webp" alt="Startseite mit den vier Bereichen und der unteren Leiste" loading="lazy" width="1100" height="676"></figure>
+  <ol class="hleg">
+    <li><b>Tutorial</b> – der geführte Kurs. Das Bild zeigt den aktuellen Stand, unten steht, wo es weitergeht.</li>
+    <li><b>Freies Fräsen</b> – eigene Programme schreiben, Maschine einrichten und in 2D oder 3D simulieren. Unten steht das aktuelle Projekt.</li>
+    <li><b>Befehlsübungen</b> – immer neue, automatisch geprüfte Aufgaben.</li>
+    <li><b>Befehlsübersicht</b> – jeden PAL-Befehl nachschlagen, mit Skizze und Beispiel.</li>
+    <li><b>Start</b> – führt von überall zurück zu dieser Seite.</li>
+    <li><b>Anleitung</b> – diese Bedienungsanleitung.</li>
+    <li><b>Vollbild</b> – nutzt den ganzen Bildschirm (nicht auf jedem Gerät verfügbar).</li>
+    <li><b>Einstellungen</b> – Darstellung, Programmeingabe, Simulation, Ton und Daten (siehe <a href="#h-einst">Einstellungen</a>).</li>
+    <li><b>Info</b> – Version, Hinweise und Lizenzen.</li>
+  </ol>
+  <div class="hbox"><b>Empfohlener Einstieg:</b> Wer PAL noch nicht kennt, beginnt mit dem Tutorial. Die Befehlsübersicht dient zum Nachschlagen, die Befehlsübungen zum Trainieren, und im Freien Fräsen entstehen eigene Programme.</div>
+</section>
+
+<section class="hch" id="h-tutorial" data-t="Tutorial">
+  <h2>Tutorial</h2>
+  <p class="hlead">Ein Kurs in sieben Kapiteln – vom ersten Satz bis zum kompletten Programm nach Zeichnung.</p>
+  <figure class="hfig"><img src="img/hilfe/tutorial.webp" alt="Tutorial mit Schrittliste, Aufgabe und Vorschau" loading="lazy"></figure>
+  <ol class="hleg">
+    <li><b>Schrittliste</b> – alle Kapitel und Schritte. Erledigte Schritte haben einen Haken.</li>
+    <li><b>Aktueller Schritt</b> – Art, Kapitel und Titel.</li>
+    <li><b>Erklärung und Aufgabe</b> – darunter das Programm mit dem Feld für deine Sätze, die Knöpfe „Prüfen“, „Tipp“ und „Lösung zeigen“ sowie „Nachschlagen“ für die passenden Befehle.</li>
+    <li><b>Vorschau</b> – Draufsicht und Ansicht von vorn. Das Ziel ist gestrichelt (Bahn) bzw. türkis (fertiges Werkstück) eingezeichnet.</li>
+    <li><b>◀ Schritt / Schritt ▶</b> – blättern.</li>
+    <li><b>Offener Schritt</b> – springt zum ersten noch nicht erledigten Schritt.</li>
+    <li><b>Alles zurücksetzen</b> – löscht Fortschritt und Eingaben des Tutorials (nach Rückfrage).</li>
+  </ol>
+  <h3>Die drei Arten von Schritten</h3>
+  <table class="htab">
+    <tr><td>Info</td><td>Erklärung mit Vorführung in der Vorschau. Weiter mit „Verstanden – weiter“.</td></tr>
+    <tr><td>Aufgabe</td><td>Einen oder wenige Sätze ergänzen. Geprüft wird die Werkzeugbahn.</td></tr>
+    <tr><td>Projekt</td><td>Ein ganzes Programm nach Zeichnung. Geprüft wird das <b>fertige Werkstück</b> – Anfahrwege, Zustellungen und Reihenfolge sind frei. Gemeldet wird, wo zu viel oder zu wenig gefräst wurde.</td></tr>
+  </table>
+  <p>Der nächste Schritt wird frei, sobald der vorige gelöst ist. „Alle Schritte freigeben“ unten in der Schrittliste hebt die Reihenfolge auf – zum Beispiel für Lehrkräfte.</p>
+</section>
+
+<section class="hch" id="h-prog" data-t="Programm schreiben">
+  <h2>Freies Fräsen: Programm schreiben</h2>
+  <p class="hlead">Im Bildschirm „Programm“ entsteht das PAL-Programm. Es wird beim Tippen laufend geprüft.</p>
+  <figure class="hfig"><img src="img/hilfe/prog.webp" alt="Programmeditor mit Befehlshilfe, Eingabezeile und Tastenfeld" loading="lazy"></figure>
+  <ol class="hleg">
+    <li><b>Editor</b> – das ganze Programm. Befehle und Adressen werden farbig hervorgehoben, Fehler rot unterstrichen.</li>
+    <li><b>Befehlshilfe</b> – Skizze und Adressen zum Befehl im aktuellen Satz. Pflichtangaben sind umrahmt.</li>
+    <li><b>Eingabezeile</b> – zeigt den Satz unter dem Cursor. Änderungen wirken sofort. „Satz übernehmen“ oder Enter legt den nächsten Satz an (mit fortlaufender Satznummer, falls eingeschaltet).</li>
+    <li><b>Tastenfeld</b> – Befehle und Adressen antippen. Lange drücken zeigt die Hilfe zur Taste, ▶ blättert weiter.</li>
+    <li><b>Tastenfeld ein/aus</b> – auf dem Tablet erscheint die Bildschirmtastatur nur, wenn das Tastenfeld ausgeblendet ist.</li>
+    <li><b>Simulation</b> – das Programm abspielen.</li>
+    <li><b>Werkzeuge</b> – die Werkzeugtabelle.</li>
+    <li><b>Rohteil / Nullpunkt</b> – Rohteil, Spannmittel, Nullpunkte und Maschinenwerte.</li>
+    <li><b>Projekte</b> – speichern, laden und Beispielprogramme.</li>
+  </ol>
+  <h3>Tipps</h3>
+  <ul>
+    <li>Fehler und Warnungen stehen unter „Meldungen“ (im Simulationsbildschirm rechts unten). Ein Klick auf eine Meldung springt zum Satz.</li>
+    <li>Kommentare stehen in runden Klammern, z. B. <code>(SCHRUPPEN)</code>.</li>
+    <li>Im Programm gilt immer der Punkt als Dezimaltrenner (<code>X12.5</code>), auch wenn die Anzeige auf Komma steht.</li>
+    <li>Der Papierkorb (rot) löscht den Satz unter dem Cursor.</li>
+  </ul>
+</section>
+
+<section class="hch" id="h-sim" data-t="Simulation">
+  <h2>Freies Fräsen: Simulation</h2>
+  <p class="hlead">Die Simulation zeigt die Bearbeitung in einer 3D-Maschine oder als 2D-Zeichnung und rechnet das Werkstück mit.</p>
+  <figure class="hfig"><img src="img/hilfe/sim3d.webp" alt="Simulationsbildschirm mit 3D-Maschine, Programmliste und Positionsanzeige" loading="lazy"></figure>
+  <ol class="hleg">
+    <li><b>Programmliste</b> – der laufende Satz ist markiert. Ein Klick auf einen Satz springt an dessen Anfang (Satzvorlauf).</li>
+    <li><b>Ansicht</b> – Blickrichtung und Anzeigen (siehe unten).</li>
+    <li><b>3D / 2D</b> – zwischen 3D-Maschine und 2D-Zeichnung umschalten.</li>
+    <li><b>Automatik / Einzelsatz</b> – durchlaufen oder Satz für Satz.</li>
+    <li><b>Reset</b> – Rohteil zurücksetzen, Programm an den Anfang.</li>
+    <li><b>Zyklus-Start</b> – starten und anhalten (Leertaste).</li>
+    <li><b>Bis Ende</b> – sofort bis zum Programmende rechnen.</li>
+    <li><b>Geschwindigkeit</b> – Abspieltempo.</li>
+    <li><b>Zeitleiste</b> – vor- und zurückspulen.</li>
+    <li><b>Position</b> – Istwert und Restweg im Werkstückkoordinatensystem, darunter die Maschinenkoordinaten.</li>
+    <li><b>Technologie</b> – Werkzeug, Drehzahl, Vorschub, Schnittgeschwindigkeit und aktive Wegbedingungen.</li>
+  </ol>
+  <h3>3D-Ansicht bedienen</h3>
+  <table class="htab">
+    <tr><td>Drehen</td><td>linke Maustaste ziehen bzw. ein Finger</td></tr>
+    <tr><td>Verschieben</td><td>rechte Maustaste oder Shift + ziehen bzw. zwei Finger</td></tr>
+    <tr><td>Zoomen</td><td>Mausrad bzw. zwei Finger auseinander/zusammen</td></tr>
+  </table>
+  <div class="hrow">
+    <figure class="hfig hsmall"><img src="img/hilfe/viewmenu.webp" alt="Menü Ansicht" loading="lazy"><figcaption>Menü „Ansicht“</figcaption></figure>
+    <div>
+      <table class="htab">
+        <tr><td>Blickrichtung</td><td>Iso, Oben, Vorne, Rechts. „Einpassen“ zeigt alles, „Parallel“ schaltet die Perspektive ab – gut zum Ablesen.</td></tr>
+        <tr><td>Werkzeugfarben</td><td>bearbeitete Flächen in der Farbe des Werkzeugs</td></tr>
+        <tr><td>Bahn</td><td>Werkzeugbahn: G0 rot gestrichelt, G1 grün, G2 blau, G3 violett</td></tr>
+        <tr><td>Kontur</td><td>bei G41/G42 die programmierte Kontur (gelb)</td></tr>
+        <tr><td>Umgebung</td><td>Maschine, Tisch, Kabine (durchsichtig, geschlossen, aus), Nullpunkte, Späne und Kühlmittel</td></tr>
+      </table>
+    </div>
+  </div>
+  <h3>2D-Ansicht</h3>
+  <div class="hrow">
+    <figure class="hfig"><img src="img/hilfe/sim2d.webp" alt="2D-Ansicht mit Draufsicht" loading="lazy"><figcaption>2D: Draufsicht, auf Wunsch mit Seitenansichten</figcaption></figure>
+    <p>Die 2D-Ansicht zeigt das Werkstück von oben, je tiefer gefräst, desto dunkler. Über „Ansicht → Seitenansichten“ kommen die Ansichten von vorn und von rechts dazu. Ohne WebGPU steht nur die 2D-Ansicht zur Verfügung.</p>
+  </div>
+  <h3>Fertiges Bauteil</h3>
+  <div class="hrow">
+    <figure class="hfig"><img src="img/hilfe/part.webp" alt="Fertiges Bauteil außerhalb der Maschine" loading="lazy"><figcaption>„Bauteil herausnehmen“ nach Programmende</figcaption></figure>
+    <p>Nach dem Programmende kann das Bauteil herausgenommen werden. Es wird dann exakt berechnet und frei drehbar gezeigt. „STL speichern“ legt es als 3D-Datei ab, z. B. für den 3D-Drucker. „Zurück in die Maschine“ beendet die Ansicht.</p>
+  </div>
+  <h3>Warnungen</h3>
+  <p>Gemeldet werden Eilgang im Material, Schneiden bei stehender Spindel und Zustellungen über die Schneidenlänge hinaus. In den Einstellungen lässt sich festlegen, dass die Simulation dann anhält.</p>
+</section>
+
+<section class="hch" id="h-tools" data-t="Werkzeuge">
+  <h2>Freies Fräsen: Werkzeuge</h2>
+  <p class="hlead">Die Werkzeugtabelle enthält alle Werkzeuge, die das Programm mit <code>T…&nbsp;M6</code> aufrufen kann.</p>
+  <figure class="hfig"><img src="img/hilfe/tools.webp" alt="Werkzeugtabelle mit Skizze und Eingabefeldern" loading="lazy"></figure>
+  <ol class="hleg">
+    <li><b>Werkzeugtabelle</b> – Platz, Art, Name und Maße. Eine Zeile antippen zum Bearbeiten.</li>
+    <li><b>Neu, Kopieren, Löschen</b> – und „Werkseinstellungen“ stellt die Standardwerkzeuge wieder her.</li>
+    <li><b>Skizze</b> – das gewählte Werkzeug maßstäblich mit den wichtigsten Maßen.</li>
+    <li><b>Art</b> – z. B. Schaftfräser, Bohrer, Gewindefräser, T-Nutenfräser.</li>
+    <li><b>Maße</b> – Durchmesser, Schneidenlänge, Länge, je nach Art auch Winkel, Eckenradius oder Steigung.</li>
+    <li><b>Tastenfeld</b> – Zahlen eingeben ohne Bildschirmtastatur.</li>
+  </ol>
+  <p>Änderungen gelten erst nach <b>Übernehmen</b> (untere Leiste). <b>Abbrechen</b> verwirft sie.</p>
+</section>
+
+<section class="hch" id="h-stock" data-t="Rohteil und Nullpunkte">
+  <h2>Freies Fräsen: Rohteil und Nullpunkte</h2>
+  <figure class="hfig"><img src="img/hilfe/stock.webp" alt="Rohteil, Spannmittel und Nullpunkttabelle" loading="lazy"></figure>
+  <ol class="hleg">
+    <li><b>Rohteil</b> – Länge, Breite, Höhe und Lage auf der Spannfläche.</li>
+    <li><b>Werkstoff</b> – Aluminium, Stahl oder Kunststoff (für Farbe und Schnittwerte).</li>
+    <li><b>Spannmittel</b> – z. B. Schraubstock.</li>
+    <li><b>Maschine</b> – Eilganggeschwindigkeit, Höchstdrehzahl und Werkzeugwechselpunkt.</li>
+    <li><b>Rohteil-Skizze</b> – die Ecken und Mitten lassen sich antippen.</li>
+    <li><b>Nullpunkttabelle G54–G57</b> – Zeile wählen, dann in der Skizze eine Ecke antippen: die Koordinaten werden eingetragen.</li>
+    <li><b>Übernehmen</b> – erst dann gelten die Änderungen.</li>
+  </ol>
+</section>
+
+<section class="hch" id="h-files" data-t="Projekte">
+  <h2>Freies Fräsen: Projekte</h2>
+  <p class="hlead">Ein Projekt enthält Programm, Werkzeugtabelle, Rohteil, Nullpunkte und Maschinenwerte.</p>
+  <figure class="hfig"><img src="img/hilfe/files.webp" alt="Projektbildschirm mit Beispielprojekten" loading="lazy"></figure>
+  <ol class="hleg">
+    <li><b>Im Browser gespeichert</b> – eigene Projekte in diesem Browser.</li>
+    <li><b>Beispielprojekte</b> – fertige Programme zum Ausprobieren und Abwandeln.</li>
+    <li><b>Name und Speichern</b> – „Im Browser speichern“ legt das Projekt ab, „Als Kopie“ unter neuem Namen.</li>
+    <li><b>Projektdatei</b> – Neu, Öffnen und Speichern als .json-Datei (Strg + S), z. B. zum Weitergeben oder für ein anderes Gerät.</li>
+    <li><b>NC-Programm</b> – nur das Programm als .nc-Datei öffnen oder speichern.</li>
+  </ol>
+</section>
+
+<section class="hch" id="h-befehle" data-t="Befehlsübersicht">
+  <h2>Befehlsübersicht</h2>
+  <figure class="hfig"><img src="img/hilfe/befehle.webp" alt="Befehlsübersicht mit Liste, Erklärung und Vorschau" loading="lazy"></figure>
+  <ol class="hleg">
+    <li><b>Suche</b> – z. B. „G41“ oder „Tasche“. Enter öffnet den ersten Treffer.</li>
+    <li><b>Befehlsliste</b> – nach Gruppen geordnet.</li>
+    <li><b>Erklärung</b> – Bedeutung, Adressen mit Pflichtangaben, Merksatz und ein Beispielprogramm. Gibt es mehrere Beispiele, werden sie über Knöpfe gewählt.</li>
+    <li><b>Vorschau</b> – spielt das Beispiel ab: Draufsicht und Ansicht von vorn. „Ausprobieren“ öffnet es im Freien Fräsen.</li>
+  </ol>
+</section>
+
+<section class="hch" id="h-uebungen" data-t="Befehlsübungen">
+  <h2>Befehlsübungen</h2>
+  <p class="hlead">Die Aufgaben werden bei jedem Aufruf neu erzeugt – mit Zeichnung, Bemaßung und automatischer Prüfung.</p>
+  <figure class="hfig"><img src="img/hilfe/uebungen.webp" alt="Befehlsübung mit Zeichnung und Vorschau" loading="lazy"></figure>
+  <ol class="hleg">
+    <li><b>Bereich und Stufe</b> – G1, G2/G3, G41/G42 und Zyklen, jeweils leicht, mittel und schwer. Unten kann eine Aufgabennummer geladen werden.</li>
+    <li><b>Neue Aufgabe</b> – erzeugt eine neue Aufgabe im gewählten Bereich.</li>
+    <li><b>Zeichnung</b> – mit Punkttabelle (leicht), steigender Bemaßung (mittel) oder Kettenmaßen (schwer).</li>
+    <li><b>Vorschau</b> – zeigt das Ziel gestrichelt und nach dem Prüfen dein Programm.</li>
+  </ol>
+  <table class="htab">
+    <tr><td>Prüfen</td><td>vergleicht dein Programm mit dem Ziel (auch mit Strg + Enter). Andere richtige Lösungswege zählen ebenfalls.</td></tr>
+    <tr><td>Tipp</td><td>ein Hinweis zum Vorgehen</td></tr>
+    <tr><td>Befehl nachschlagen</td><td>öffnet den passenden Befehl in der Befehlsübersicht; deine Eingabe bleibt erhalten</td></tr>
+    <tr><td>Aufgabennummer</td><td>steht oben rechts, z. B. <code>G41G42-2-4821</code>. Dieselbe Nummer ergibt auf jedem Gerät dieselbe Aufgabe – praktisch für die ganze Klasse.</td></tr>
+  </table>
+</section>
+
+<section class="hch" id="h-einst" data-t="Einstellungen">
+  <h2>Einstellungen</h2>
+  <div class="hrow">
+    <figure class="hfig hsmall"><img src="img/hilfe/settings.webp" alt="Einstellungen" loading="lazy"></figure>
+    <table class="htab">
+      <tr><td>Anzeige</td><td>dunkle oder helle Darstellung, Schriftgröße im Editor, Komma oder Punkt in Anzeigen</td></tr>
+      <tr><td>Programmeingabe</td><td>Abstand der Satznummern, Tastenfeld beim Start</td></tr>
+      <tr><td>Simulation</td><td>Geschwindigkeit beim Start, bei Warnungen anhalten, Kabine beim Start, Auflösung des Werkstücks</td></tr>
+      <tr><td>Ton</td><td>Lautstärke und die Geräusche Spindel, Zerspanung, Eilgang und Kühlmittel einzeln – standardmäßig aus</td></tr>
+      <tr><td>Daten</td><td>Sicherung aller Daten exportieren und wieder laden, alles zurücksetzen</td></tr>
+    </table>
+  </div>
+</section>
+
+<section class="hch" id="h-daten" data-t="Daten und Grenzen">
+  <h2>Daten, Geräte und Grenzen</h2>
+  <h3>Wo werden die Daten gespeichert?</h3>
+  <p>Programm, Einrichtung, Fortschritt im Tutorial und in den Übungen bleiben <b>nur in diesem Browser</b> gespeichert. Es wird nichts an einen Server übertragen. In einem anderen Browser oder auf einem anderen Gerät beginnt man neu – dafür gibt es die Projektdatei und die Sicherung in den Einstellungen.</p>
+  <h3>Programme aus den Lernbereichen</h3>
+  <p>„Ausprobieren“ und „In 3D testen“ laden ein Programm vorübergehend ins Freie Fräsen. Das eigene Programm wird so lange zurückgelegt. Der grüne Knopf unten (z. B. „← Tutorial“) oder „Start“ führt zurück – das eigene Programm ist dann wieder da.</p>
+  <h3>Geräte und Browser</h3>
+  <p>Die 3D-Ansicht braucht WebGPU, z. B. ein aktuelles Chrome oder Edge, Safari ab Version 26 oder Firefox ab Version 141 (Windows). Fehlt WebGPU, läuft die Simulation in 2D. Auf dem iPad funktioniert die Bedienung per Touch; das Tastenfeld ersetzt die Bildschirmtastatur.</p>
+  <h3>Grenzen der Simulation</h3>
+  <p>Nicht enthalten sind das Außengewindefräsen G89 und trochoidale Schruppbahnen. Der Simulator ist ein Lehr- und Übungswerkzeug und ersetzt keine Prüfung an der echten Maschine.</p>
+  <h3>Tastenkürzel</h3>
+  <table class="htab">
+    <tr><td>Leertaste</td><td>Zyklus-Start / Halt in der Simulation</td></tr>
+    <tr><td>Strg + S</td><td>Projektdatei speichern</td></tr>
+    <tr><td>Strg + Enter</td><td>Prüfen in Tutorial und Befehlsübungen</td></tr>
+    <tr><td>Enter</td><td>in der Eingabezeile: Satz übernehmen</td></tr>
+    <tr><td>Esc</td><td>Dialoge und Menüs schließen</td></tr>
+  </table>
+</section>
+
+        </article></div>
       </div>
     </div>
   </section>
@@ -235,8 +463,8 @@
           <div class="wh"><span class="grow">Befehlshilfe</span><span class="info" id="helpWhat"></span></div>
           <div class="helpdock" id="cmdHelp" role="note" aria-live="polite"></div>
         </div>
-        <div class="win" style="flex: 1">
-          <div class="wh"><span class="grow">Meldungen</span><span class="info" id="progInfo"></span><span class="chip msgcount"></span></div>
+        <div class="win msgwin" id="msgWin" style="flex: 1">
+          <div class="wh"><span class="grow">Meldungen</span><span class="info" id="progInfo"></span><span class="chip msgcount"></span><button class="wh-tog" id="msgTog" type="button" aria-expanded="true" aria-controls="msgWin" title="Meldungen einklappen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
           <ul class="msglist" aria-live="polite"></ul>
         </div>
       </div>
@@ -300,12 +528,11 @@
                     <button class="vb" type="button" id="btnWks" aria-pressed="true" hidden title="Maschinennullpunkt M und Werkstücknullpunkt W mit Achsen">Nullpunkte</button>
                   </div>
                 </div>
-                <div class="vsec">
+                <div class="vsec" id="vsecFx" hidden>
                   <span class="lbl">Effekte</span>
                   <div class="vgrid">
                     <button class="vb" type="button" id="btnChips" aria-pressed="true" hidden>Späne</button>
                     <button class="vb" type="button" id="btnCool" aria-pressed="true" hidden>Kühlmittel</button>
-                    <button class="vb" type="button" id="btnSound" aria-pressed="false" title="Spindel- und Schnittgeräusche">Ton</button>
                   </div>
                 </div>
               </div>
@@ -551,6 +778,7 @@
 
 <nav class="softkeys" aria-label="Bildschirme">
   <button class="sk sk-home" type="button" data-go="start">Start</button>
+  <button class="sk sk-help" type="button" data-go="hilfe">Anleitung</button>
   <button class="sk" type="button" data-go="prog">Programm</button>
   <button class="sk" type="button" data-go="sim">Simulation</button>
   <button class="sk" type="button" data-go="tools">Werkzeuge</button>
@@ -572,9 +800,6 @@
   <button class="infobtn" id="btnSet" type="button" aria-label="Einstellungen" aria-haspopup="dialog" title="Einstellungen">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
   </button>
-  <button class="infobtn" id="btnHelp" type="button" aria-label="Hilfe zur Bedienung" aria-haspopup="dialog" title="Hilfe zur Bedienung">
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.4-2.7 4.1M12 17.4h.01"/></svg>
-  </button>
   <button class="infobtn" id="btnInfo" type="button" aria-label="Über den PAL-Frässimulator" aria-haspopup="dialog" title="Über den PAL-Frässimulator">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.5h.01"/></svg>
   </button>
@@ -590,148 +815,40 @@
     </div>
   </div>
 </div>
-<div class="dlg-back" id="helpBack" hidden>
-  <div class="win helpdlg" role="dialog" aria-modal="true" aria-labelledby="helpT">
-    <div class="wh"><span class="grow" id="helpT">Hilfe zur Bedienung</span><button class="icon-btn" id="helpClose" type="button" aria-label="Hilfe schließen" style="color:#c7ced6">✕</button></div>
-    <div class="helpwrap"><div class="helpcols">
-<section class="hsec"><h3>Aufbau</h3><div class="hbody">
-  <p>Die <b>Startseite</b> führt zu vier Bereichen. Unten links bringt „Start“ jederzeit dorthin zurück. Unten rechts schaltet das <b>Pfeil-Symbol</b> auf Vollbild und zurück, das <b>Zahnrad</b> öffnet die Einstellungen (dunkle oder helle Darstellung, Auflösung des Werkstücks), <b>?</b> diese Hilfe und <b>i</b> die Programminformation.</p>
-  <table>
-    <tr><td>Tutorial</td><td>geführter Kurs: Schritt für Schritt zum eigenen Programm</td></tr>
-    <tr><td>Befehlsübersicht</td><td>jeden Befehl nachlesen, mit Beispiel in der Vorschau</td></tr>
-    <tr><td>Befehlsübungen</td><td>immer neue Aufgaben zu Konturen, Radiuskorrektur und Zyklen, automatisch geprüft</td></tr>
-    <tr><td>Freies Fräsen</td><td>eigene PAL-Programme schreiben, Maschine einrichten und in 2D und 3D simulieren</td></tr>
-  </table>
-  <p>Programm, Einrichtung, Übungseingaben und Fortschritt bleiben in diesem Browser gespeichert. In einem anderen Browser oder auf einem anderen Gerät beginnt man neu – Projekte lassen sich dafür als Datei speichern.</p>
-</div></section>
-
-<section class="hsec"><h3>Freies Fräsen: Programm</h3><div class="hbody">
-  <p>Das Programm kann direkt im Editor getippt oder über die <b>Eingabezeile</b> mit dem Tastenfeld aufgebaut werden.</p>
-  <table>
-    <tr><td>Eingabezeile</td><td>zeigt den Satz unter dem Cursor; Änderungen wirken sofort im Programm</td></tr>
-    <tr><td>Satz übernehmen</td><td>bzw. Enter: legt den nächsten Satz mit fortlaufender Satznummer an</td></tr>
-    <tr><td>Papierkorb (rot)</td><td>löscht den aktuellen Satz (die Zeile unter dem Cursor)</td></tr>
-    <tr><td>Tastenfeld</td><td>Tasten kurz tippen fügt ein, lange drücken zeigt die Hilfe zu Befehl oder Adresse; ▶ blättert weiter. Ein- und ausblenden mit dem Tastatur-Symbol unten neben dem Vollbild-Symbol (auch bei den Werkzeugen)</td></tr>
-    <tr><td>Befehlshilfe</td><td>rechts oben: Skizze und Adressen zum Befehl im aktuellen Satz, Pflichtangaben sind umrahmt</td></tr>
-    <tr><td>Meldungen</td><td>Fehler und Warnungen werden beim Tippen geprüft; Klick auf eine Meldung springt zum Satz</td></tr>
-  </table>
-  <p>Auf dem Tablet erscheint die Bildschirmtastatur nur, wenn das Tastenfeld ausgeblendet ist.</p>
-</div></section>
-
-<section class="hsec"><h3>Freies Fräsen: Simulation</h3><div class="hbody">
-  <table>
-    <tr><td>Zyklus-Start</td><td>startet bzw. hält das Programm an (Leertaste)</td></tr>
-    <tr><td>Automatik / Einzelsatz</td><td>durchlaufen oder Satz für Satz, jeweils weiter mit Zyklus-Start</td></tr>
-    <tr><td>Reset</td><td>Rohteil zurücksetzen, Programm an den Anfang</td></tr>
-    <tr><td>Bis Ende</td><td>sofort bis zum Programmende rechnen</td></tr>
-    <tr><td>Tempo, Zeitleiste</td><td>Geschwindigkeit wählen, vor- und zurückspulen</td></tr>
-    <tr><td>Programmliste</td><td>Klick auf einen Satz springt an dessen Anfang (Satzvorlauf)</td></tr>
-    <tr><td>Position</td><td>Istwert und Restweg im Werkstückkoordinatensystem, darunter die Maschinenkoordinaten</td></tr>
-    <tr><td>Technologie</td><td>Werkzeug, Drehzahl, Vorschub, aktive Wegbedingungen</td></tr>
-  </table>
-  <p>Kollisionen werden gemeldet bei Eilgang im Material, bei stehender Spindel und wenn die Zustellung die Schneidenlänge übersteigt.</p>
-</div></section>
-
-<section class="hsec"><h3>3D-Ansicht</h3><div class="hbody">
-  <table>
-    <tr><td>Linke Maustaste</td><td>Ansicht drehen</td></tr>
-    <tr><td>Rechte Taste / Shift</td><td>verschieben</td></tr>
-    <tr><td>Mausrad</td><td>zoomen (Touch: zwei Finger)</td></tr>
-    <tr><td>3D / 2D</td><td>oben rechts umschalten: 3D-Maschine oder 2D mit Draufsicht und Ansicht von vorn. Aus der Befehlsübersicht („Ausprobieren“) startet 2D, sonst 3D</td></tr>
-    <tr><td>Menü „Ansicht“</td><td>Blickrichtung Iso, Oben, Vorne, Rechts; Bahn, Kontur, Ton und Parallelprojektion ein- und ausschalten</td></tr>
-    <tr><td>Kontur (gelb)</td><td>bei Fräserradiuskorrektur G41/G42 die programmierte Werkstückkontur – auf der Oberseite und in Frästiefe. Der Fräser fährt um seinen Radius versetzt daneben</td></tr>
-  </table>
-  <p>Der Tisch fährt X und Y, der Spindelkopf Z – wie an der echten Maschine. Späne, Kühlmittelstrahl und Ton (Spindel, Zerspanen, Eilgang, Werkzeugwechsel) laufen mit.</p>
-</div></section>
-
-<section class="hsec"><h3>Freies Fräsen: Einrichten</h3><div class="hbody">
-  <table>
-    <tr><td>Werkzeuge</td><td>Werkzeugtabelle: Typ, Durchmesser, Schneidenlänge, Farbe. Neu, Kopieren, Löschen, Werkseinstellungen</td></tr>
-    <tr><td>Rohteil / Nullpunkt</td><td>Rohteilmaße und Lage, Werkstoff, Spannmittel, Eilgang, Höchstdrehzahl und Werkzeugwechselpunkt</td></tr>
-    <tr><td>Nullpunkt setzen</td><td>in der Nullpunkttabelle G54–G57 eine Zeile wählen, dann eine Ecke des Rohteils antippen – die Koordinaten werden eingetragen</td></tr>
-    <tr><td>Übernehmen / Abbrechen</td><td>Änderungen in diesen Bildschirmen gelten erst nach „Übernehmen“</td></tr>
-  </table>
-</div></section>
-
-<section class="hsec"><h3>Freies Fräsen: Projekte</h3><div class="hbody">
-  <p>Ein Projekt enthält Programm, Werkzeugtabelle, Rohteil, Nullpunkte und Maschinenwerte.</p>
-  <table>
-    <tr><td>Im Browser speichern</td><td>legt das Projekt in der Liste „Im Browser gespeichert“ ab; „Als Kopie“ speichert unter neuem Namen</td></tr>
-    <tr><td>Beispielprojekte</td><td>fertige Programme zum Ausprobieren</td></tr>
-    <tr><td>Projektdatei</td><td>Neu, Öffnen und Speichern als .json-Datei (Strg + S) – zum Weitergeben oder für ein anderes Gerät</td></tr>
-    <tr><td>NC-Programm</td><td>nur das Programm als .nc-Datei öffnen oder speichern</td></tr>
-  </table>
-</div></section>
-
-<section class="hsec"><h3>Befehlsübersicht</h3><div class="hbody">
-  <p>Links die Befehle nach Gruppen, darüber ein Suchfeld (z. B. „G41“ oder „Tasche“, Enter öffnet den ersten Treffer). In der Mitte Erklärung, Adressen, Merksatz und ein Beispielprogramm.</p>
-  <p>Die <b>Vorschau</b> rechts spielt das Beispiel ab: oben die Draufsicht, unten die Ansicht von vorn, die Bahn farbig nach G0/G1/G2/G3 und das zerspante Material dunkler. Bei G41/G42 ist die programmierte Kontur gelb, die türkisen Kreise zeigen den Fräser daneben. Gibt es mehrere Beispiele (z. B. G41 und G42), werden sie über die Knöpfe über dem Programm gewählt. Der laufende Satz wird im Beispiel markiert. „Ausprobieren“ öffnet das Beispiel in Freies Fräsen.</p>
-</div></section>
-
-<section class="hsec"><h3>Tutorial</h3><div class="hbody">
-  <p>Ein Kurs in Kapiteln, vom ersten Satz bis zum kompletten Programm. Jeder Schritt ist links markiert:</p>
-  <table>
-    <tr><td>Info</td><td>Erklärung, rechts läuft eine Vorführung; weiter mit „Verstanden – weiter“</td></tr>
-    <tr><td>Aufgabe</td><td>einen oder wenige Sätze ergänzen – geprüft wird die Werkzeugbahn</td></tr>
-    <tr><td>Projekt</td><td>ein ganzes Programm nach Zeichnung – geprüft wird das <b>fertige Werkstück</b>. Anfahrwege, Zustellungen und Reihenfolge sind frei; gemeldet wird, wo zu viel oder zu wenig gefräst wurde</td></tr>
-  </table>
-  <p>Der nächste Schritt wird frei, wenn der vorige gelöst ist. „Alle Schritte freigeben“ unten in der Liste hebt die Reihenfolge auf. Die untere Leiste bietet im Tutorial: ◀ Schritt / Schritt ▶, „Offener Schritt“ (zum ersten nicht erledigten Schritt), „Eingabe leeren“ und „Alles zurücksetzen“ (löscht Fortschritt und Eingaben des Tutorials nach einer Rückfrage). In der Vorschau ist das Ziel türkis (fertiges Werkstück) bzw. gestrichelt (Bahn). Unter „Nachschlagen“ öffnen sich die passenden Befehle; der grüne Balken führt zurück zum Schritt.</p>
-</div></section>
-
-<section class="hsec"><h3>Befehlsübungen</h3><div class="hbody">
-  <p>Die Aufgaben werden immer wieder neu erzeugt – mit Zeichnung, Bemaßung und automatischer Prüfung. Links wählst du den Bereich und die Stufe.</p>
-  <table>
-    <tr><td>G1</td><td>Nut entlang einer Kontur aus Geraden (Werkzeugmitte auf der Mittellinie)</td></tr>
-    <tr><td>G2/G3</td><td>Nut entlang einer Kontur mit Kreisbögen</td></tr>
-    <tr><td>G41/G42</td><td>Außen- oder Innenkontur mit Radiuskorrektur, Anfahren und Abfahren mit G40</td></tr>
-    <tr><td>Zyklen</td><td>Bohr- und Taschenzyklen (G81–G83, G72, G73) mit den Aufrufen G79, G76, G77 und G78</td></tr>
-    <tr><td>Stufen</td><td>leicht: Punkte in einer Tabelle · mittel: steigende Bemaßung · schwer: Kettenmaße und Kombinationen</td></tr>
-    <tr><td>Prüfen</td><td>(Strg + Enter) vergleicht dein Programm mit dem Ziel – andere Lösungswege zählen auch</td></tr>
-    <tr><td>Aufgabennummer</td><td>steht oben rechts; links unten eingegeben lädt sie genau diese Aufgabe – z. B. für die ganze Klasse</td></tr>
-  </table>
-</div></section>
-
-<section class="hsec"><h3>Programme aus den Lernbereichen in 3D</h3><div class="hbody">
-  <p>Das Programm wird in Freies Fräsen geladen, das eigene Programm dort wird so lange zurückgelegt. Mit dem grünen Zurück-Knopf unten (z. B. „← Tutorial“) oder mit „Start“ geht es zurück – das eigene Programm ist dann wieder da.</p>
-</div></section>
-
-<section class="hsec"><h3>Grenzen der Simulation</h3><div class="hbody">
-  <p>Nicht enthalten sind das Außengewindefräsen G89 und trochoidale Schruppbahnen. Schwenken mit G15/G16 wird simuliert. Der Simulator ist ein Lehr- und Übungswerkzeug und ersetzt keine Prüfung an der echten Maschine.</p>
-</div></section>
-    </div></div>
-  </div>
-</div>
-
-
 <div class="dlg-back" id="setBack" hidden>
   <div class="win setdlg" role="dialog" aria-modal="true" aria-labelledby="setT">
-    <div class="wh"><span class="grow" id="setT">Einstellungen</span><button class="icon-btn" id="setClose" type="button" aria-label="Schließen">✕</button></div>
+    <div class="sethead"><h2 id="setT">Einstellungen</h2><button class="setx" id="setClose" type="button" aria-label="Schließen">✕</button></div>
     <div class="setbody">
-      <h3 class="setgrp">Anzeige</h3>
+      <h3 class="setgrp"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span>Anzeige</span></h3>
+      <div class="setcard">
       <div class="setrow">
-        <div class="settxt"><b>Darstellung</b><span>Dunkle oder helle Oberfläche</span></div>
-        <div class="seg" id="setTheme" role="group" aria-label="Darstellung"><button type="button" data-th="dark" aria-pressed="true">Dunkel</button><button type="button" data-th="light" aria-pressed="false">Hell</button></div>
+        <div class="settxt"><b>Farbschema</b><span>„System“ folgt der Einstellung des Betriebssystems.</span></div>
+        <div class="seg" id="setTheme" role="group" aria-label="Darstellung"><button type="button" data-th="light" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Hell</button><button type="button" data-th="dark" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>Dunkel</button><button type="button" data-th="system" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6M12 16v4"/></svg>System</button></div>
       </div>
       <div class="setrow">
         <div class="settxt"><b>Schriftgröße im Editor</b><span>Größer für Beamer und Tablet</span></div>
-        <select id="setFont" aria-label="Schriftgröße im Editor"><option value="14">klein</option><option value="16">normal</option><option value="19">groß</option><option value="22">sehr groß</option></select>
+        <select id="setFont" data-seg="Klein|Normal|Groß|Sehr groß" aria-label="Schriftgröße im Editor"><option value="14">klein</option><option value="16">normal</option><option value="19">groß</option><option value="22">sehr groß</option></select>
       </div>
       <div class="setrow">
         <div class="settxt"><b>Dezimaltrenner</b><span>In Anzeigen und Meldungen, z. B. 12,5 oder 12.5. Im Programm gilt immer der Punkt.</span></div>
         <div class="seg" id="setDec" role="group" aria-label="Dezimaltrenner"><button type="button" data-dec="," aria-pressed="true">Komma</button><button type="button" data-dec="." aria-pressed="false">Punkt</button></div>
       </div>
+      </div>
 
-      <h3 class="setgrp">Programmeingabe</h3>
+      <h3 class="setgrp"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h1M10 10h1M14 10h1M18 10h1M7 14h10"/></svg><span>Programmeingabe</span></h3>
+      <div class="setcard">
       <div class="setrow">
         <div class="settxt"><b>Satznummern</b><span>Nach „Satz übernehmen“ die nächste Satznummer vorschlagen</span></div>
-        <select id="setNStep" aria-label="Satznummern"><option value="0">aus</option><option value="1">N1, N2, N3 …</option><option value="5">N5, N10, N15 …</option><option value="10">N10, N20, N30 …</option></select>
+        <select id="setNStep" data-seg="Aus|1er|5er|10er" aria-label="Satznummern"><option value="0">aus</option><option value="1">N1, N2, N3 …</option><option value="5">N5, N10, N15 …</option><option value="10">N10, N20, N30 …</option></select>
       </div>
       <div class="setrow">
         <div class="settxt"><b>Tastenfeld beim Start</b><span>Bei Programm und Werkzeugen</span></div>
-        <select id="setKeys" aria-label="Tastenfeld beim Start"><option value="last">wie zuletzt</option><option value="on">eingeblendet</option><option value="off">ausgeblendet</option></select>
+        <select id="setKeys" data-seg="Wie zuletzt|Ein|Aus" aria-label="Tastenfeld beim Start"><option value="last">wie zuletzt</option><option value="on">eingeblendet</option><option value="off">ausgeblendet</option></select>
+      </div>
       </div>
 
-      <h3 class="setgrp">Simulation</h3>
+      <h3 class="setgrp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><span>Simulation</span></h3>
+      <div class="setcard">
       <div class="setrow">
         <div class="settxt"><b>Geschwindigkeit beim Start</b><span>Voreinstellung der Abspielgeschwindigkeit</span></div>
         <select id="setSpeed" aria-label="Geschwindigkeit beim Start"><option value="1">1×</option><option value="2">2×</option><option value="5">5×</option><option value="10">10×</option><option value="25">25×</option><option value="50">50×</option><option value="100">100×</option><option value="300">300×</option></select>
@@ -740,26 +857,30 @@
         <div class="settxt"><b>Bei Warnungen anhalten</b><span>Kollision, Eilgang im Material oder Schnitt bei stehender Spindel hält die Simulation an</span></div>
         <div class="seg" id="setStopWarn" role="group" aria-label="Bei Warnungen anhalten"><button type="button" data-v="1" aria-pressed="false">Ja</button><button type="button" data-v="0" aria-pressed="true">Nein</button></div>
       </div>
-      <div class="setrow">
+      <div class="setrow stack">
         <div class="settxt"><b>Kabine beim Start</b><span>Verkleidung des Arbeitsraums in der 3D-Ansicht</span></div>
-        <select id="setCabin" aria-label="Kabine beim Start"><option value="last">wie zuletzt</option><option value="glas">durchsichtig</option><option value="zu">geschlossen</option><option value="aus">aus</option></select>
+        <select id="setCabin" data-seg="Wie zuletzt|Durchsichtig|Geschlossen|Aus" aria-label="Kabine beim Start"><option value="last">wie zuletzt</option><option value="glas">durchsichtig</option><option value="zu">geschlossen</option><option value="aus">aus</option></select>
       </div>
-      <div class="setrow">
+      <div class="setrow stack">
         <div class="settxt"><b>Auflösung Werkstück</b><span>Feiner zeigt Konturen genauer, rechnet aber langsamer.</span></div>
-        <select id="setRes" aria-label="Auflösung Werkstück"><option value="200">grob (schnell)</option><option value="360">mittel</option><option value="560">fein</option><option value="800">sehr fein (langsamer)</option></select>
+        <select id="setRes" data-seg="Grob|Mittel|Fein|Sehr fein" aria-label="Auflösung Werkstück"><option value="200">grob (schnell)</option><option value="360">mittel</option><option value="560">fein</option><option value="800">sehr fein (langsamer)</option></select>
+      </div>
       </div>
 
-      <h3 class="setgrp">Ton</h3>
+      <h3 class="setgrp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg><span>Ton</span></h3>
+      <div class="setcard">
       <div class="setrow">
-        <div class="settxt"><b>Lautstärke</b><span>Ein- und ausschalten mit dem Lautsprecher in der Simulation</span></div>
+        <div class="settxt"><b>Lautstärke</b><span>Gilt für alle eingeschalteten Geräusche</span></div>
         <input id="setVol" type="range" min="0" max="100" step="5" aria-label="Lautstärke">
       </div>
-      <div class="setrow">
-        <div class="settxt"><b>Geräusche</b><span>Einzeln ein- und ausschalten</span></div>
+      <div class="setrow stack">
+        <div class="settxt"><b>Geräusche</b><span>Einzeln ein- und ausschalten – standardmäßig aus</span></div>
         <div class="seg seg-multi" id="setSnd" role="group" aria-label="Geräusche"><button type="button" data-s="spin">Spindel</button><button type="button" data-s="cut">Zerspanung</button><button type="button" data-s="rap">Eilgang</button><button type="button" data-s="cool">Kühlmittel</button></div>
       </div>
+      </div>
 
-      <h3 class="setgrp">Daten</h3>
+      <h3 class="setgrp"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="7.5" ry="3"/><path d="M4.5 6v12c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V6M4.5 12c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3"/></svg><span>Daten</span></h3>
+      <div class="setcard">
       <div class="setrow">
         <div class="settxt"><b>Sicherung</b><span>Programme, Projekte, Werkzeuge, Einstellungen und Lernfortschritt als Datei sichern oder wiederherstellen</span></div>
         <div class="setbtns"><button class="btn" id="setExport" type="button">Exportieren</button><button class="btn" id="setImport" type="button">Importieren</button><input id="setImportFile" type="file" accept=".json,application/json" hidden></div>
@@ -767,6 +888,7 @@
       <div class="setrow">
         <div class="settxt"><b>Alles zurücksetzen</b><span>Löscht alle gespeicherten Daten in diesem Browser. Vorher am besten eine Sicherung exportieren.</span></div>
         <button class="btn btn-warn" id="setReset" type="button">Zurücksetzen</button>
+      </div>
       </div>
       <p class="setmsg" id="setMsg" role="status" aria-live="polite"></p>
     </div>
@@ -796,9 +918,11 @@
       Alle Daten bleiben in diesem Browser bzw. in den gespeicherten Projektdateien.
     </div>
     <dl class="about-meta">
-      <dt>Version</dt><dd>0.2.81</dd>
+      <dt>Version</dt><dd>0.3.14</dd>
       <dt>Entwicklung</dt><dd>Patrick Tschorn</dd>
       <dt>Hinweis</dt><dd>Lehr- und Übungswerkzeug – ersetzt keine Prüfung an der echten Maschine.</dd>
+      <dt>Bibliotheken</dt><dd>Manifold (Fertigteil-Berechnung) – Apache License 2.0, siehe js/lib/manifold-LICENSE.txt</dd>
+      <dt>Daten</dt><dd>Fortschritt und Programme werden nur lokal in diesem Browser gespeichert.</dd>
     </dl>
   </div>
 </div>
@@ -829,5 +953,6 @@
 <script src="js/lernen/tutorial-kurs.js"></script>
 <script src="js/lernen/tutorial.js"></script>
 <script src="js/start.js"></script>
+<script src="js/hilfe.js"></script>
 </body>
 </html>

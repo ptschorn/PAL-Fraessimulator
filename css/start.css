@@ -18,33 +18,38 @@
 .st-sec { border: 1px solid rgba(255, 255, 255, .18); background: transparent; color: #e9ecef; }
 .st-sec:hover { border-color: rgba(255, 255, 255, .4); background: rgba(255, 255, 255, .04); }
 .st-meta { margin: 14px 0 0; font: 500 13px var(--f-mono); color: #8a939d; min-height: 1em; }
-.st-art { display: flex; justify-content: center; }
+.st-art { display: flex; justify-content: center; align-items: center; }
 .hero-art { width: 100%; max-width: 600px; height: auto; display: block; }
-.hero-art .ax { font: 600 12px var(--f-ui); fill: #c7ced6; }
-.hero-art .dim { font: 500 11px var(--f-mono); fill: #7d8792; }
+.hero-art .ax { font: 700 12px var(--f-ui); }
 
 .st-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+
 .st-card { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; text-align: left; padding: 20px 20px 18px; 
   border-radius: 14px; border: 1px solid rgba(255, 255, 255, .08); background: rgba(255, 255, 255, .035); color: inherit; cursor: pointer;
   transition: border-color .18s, background .18s, transform .18s; }
-.st-card:hover, .st-card:focus-visible { border-color: rgba(5, 139, 140, .6); background: rgba(255, 255, 255, .06); transform: translateY(-2px); outline: none; }
-.st-pic { display: block; width: calc(100% + 40px); height: auto; aspect-ratio: 1.48 / 1; margin: -20px -20px 10px; border-radius: 13px 13px 0 0; background: #1d2228; border-bottom: 1px solid rgba(255, 255, 255, .06); }
+.st-card:hover { border-color: rgba(5, 139, 140, .6); background: rgba(255, 255, 255, .06); transform: translateY(-2px); }
+/* einheitlicher Tastaturfokus auf der Startseite */
+#scr-start .st-card:focus-visible { outline: 2px solid #3cc0bf; outline-offset: 3px; }
+.st-pic { display: block; width: calc(100% + 40px); height: clamp(128px, 19vh, 180px); margin: -20px -20px 10px; border-radius: 13px 13px 0 0; background: #1d2228; border-bottom: 1px solid rgba(255, 255, 255, .06); }
 .st-pic .pl { font: 600 10px var(--f-ui); fill: #8a939d; }
+.st-pic .ph { font: 600 9.5px var(--f-ui); letter-spacing: .08em; fill: #7d8792; }
 .st-pic .pn { font: 700 12px var(--f-ui); fill: #fff; }
 .st-pic .pc { font: 600 12px var(--f-mono); fill: #e9ecef; }
 .st-pic .g { fill: #6fb1ff; } .st-pic .a { fill: #3cc0bf; }
-.st-pic .pm { font: 500 9.5px var(--f-mono); fill: #8a939d; }
+.st-pic .pm { font: 500 10.5px var(--f-mono); fill: #8a939d; }
 .st-pic .pa { font: 700 11px var(--f-mono); fill: #3cc0bf; }
 .st-pic .pk { font: 700 10px var(--f-ui); fill: #fff; }
 .st-t { font: 600 19px var(--f-ui); color: #fff; }
 .st-d { font-size: 14.5px; line-height: 1.5; color: #a3acb6; }
 .st-s { margin-top: auto; padding-top: 8px; font: 500 12.5px var(--f-mono); color: #8a939d; }
 .st-go { position: absolute; right: 18px; bottom: 16px; font-size: 20px; color: #3cc0bf; opacity: 0; transform: translateX(-4px); transition: opacity .18s, transform .18s; }
-.st-card:hover .st-go, .st-card:focus-visible .st-go { opacity: 1; transform: none; }
+#scr-start .st-card:hover .st-go, #scr-start .st-card:focus-visible .st-go { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) { .st-card, .st-cta, .st-go { transition: none; } .st-card:hover, .st-cta:hover { transform: none; } }
 
 /* Softkeys je Bereich: außerhalb von „Freies Fräsen“ nur Start und Zurück */
-body:not([data-area="fraesen"]) .softkeys .sk[data-go]:not([data-go="start"]) { visibility: hidden; }
+body:not([data-area="fraesen"]) .softkeys .sk[data-go]:not([data-go="start"]):not(.sk-help) { visibility: hidden; }
+/* Hilfe-Knopf nur auf der Startseite und in der Hilfe */
+body:not([data-area="start"]):not([data-area="hilfe"]) .softkeys .sk-help { display: none; }
 body:not([data-area="fraesen"]) .softkeys #skApply, body:not([data-area="fraesen"]) .softkeys #skCancel { display: none; }
 .softkeys .gap { display: flex; }
 .softkeys #skBack { width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -55,7 +60,7 @@ body:not([data-area="fraesen"]) .softkeys #skApply, body:not([data-area="fraesen
 @media (min-width: 900px) and (max-width: 1180px) and (orientation: landscape) {
   .st-cards { gap: 12px; }
   .st-card { padding: 14px 14px 12px; gap: 6px; }
-  .st-card .st-pic { width: calc(100% + 28px); margin: -14px -14px 6px; aspect-ratio: 1.45 / 1; }
+  .st-card .st-pic { width: calc(100% + 28px); margin: -14px -14px 6px; height: 104px; }
   .st-t { font-size: 17px; } .st-d { font-size: 13.5px; line-height: 1.45; } .st-s { font-size: 12px; }
   .st-hero { gap: 24px; }
   .hero-art { max-height: 34vh; width: auto; }
@@ -68,19 +73,19 @@ body:not([data-area="fraesen"]) .softkeys #skApply, body:not([data-area="fraesen
   .softkeys { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
   .softkeys .gap { display: none; }
   .softkeys .gap:has(#skBack:not([hidden])) { display: flex; grid-column: 1 / -1; }
-  body:not([data-area="fraesen"]) .softkeys .sk[data-go]:not([data-go="start"]) { display: none; }
+  body:not([data-area="fraesen"]) .softkeys .sk[data-go]:not([data-go="start"]):not(.sk-help) { display: none; }
 }
 @media (max-width: 560px) { .st-cards { grid-template-columns: minmax(0, 1fr); } .st-actions > * { flex: 1; } }
 body[data-area="start"] { background: #171b20; }
 /* niedrige Bildschirme: alles kompakter, damit über der unteren Leiste Luft bleibt */
 @media (min-width: 901px) and (max-height: 1000px) {
-  .hero-art { max-height: 30vh; width: auto; }
+  .hero-art { max-height: 36vh; width: auto; }
   .st-copy h1 { font-size: clamp(34px, 5.4vh, 52px); }
   .st-lead { margin-top: 12px; font-size: 16.5px; }
   .st-actions { margin-top: 20px; }
 }
 @media (min-width: 901px) and (max-height: 860px) {
-  .st-pic { aspect-ratio: 1.85 / 1; }
+  .st-pic { height: 124px; }
   .st-card { padding: 16px 18px 14px; }
   .st-card .st-pic { width: calc(100% + 36px); margin: -16px -18px 8px; }
   .st-d { font-size: 14px; }
@@ -97,3 +102,7 @@ body[data-area="tutorial"] .softkeys .sk.ak-tutorial { display: block; }
 .st-logo { flex: none; width: 1.05em; height: 1.05em; }
 @media (max-width: 520px) { .st-copy h1 { font-size: 30px; } }
 .st-lead2 { margin-top: 10px; }
+
+/* Einstiegspunkt (Tutorial, Freies Fräsen): hervorgehoben in der Farbe des Pfeils */
+.st-s.st-hl { font: 600 13.5px var(--f-ui); color: #3cc0bf; padding-right: 26px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-s.st-hl:empty { display: none; }

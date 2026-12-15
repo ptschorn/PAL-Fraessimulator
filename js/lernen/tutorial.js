@@ -262,6 +262,14 @@ const TUT = (() => {
   return {
     enter, open,
     get progress() { return { n: STEPS.filter(s => done[s.id]).length, total: STEPS.length }; },
+    /* für „Weitermachen“ auf der Startseite: der zuletzt geöffnete Schritt */
+    get resume() {
+      const n = STEPS.filter(s => done[s.id]).length, i = open_(cur) ? cur : firstOpen(), s = STEPS[i];
+      const inCh = STEPS.filter(q => q.ci === s.ci);
+      return { n, total: STEPS.length, done: n === STEPS.length, started: n > 0, ci: s.ci, nCh: KURS.length, chap: s.ch.t,
+        step: inCh.indexOf(s) + 1, steps: inCh.length, title: s.t, type: TYPE[s.type],
+        list: inCh.map(q => ({ t: q.t, type: q.type, done: !!done[q.id] })) };
+    },
     get status() {
       const n = STEPS.filter(s => done[s.id]).length;
       return n === 0 ? `${KURS.length} Kapitel, ${STEPS.length} Schritte` : n === STEPS.length ? 'abgeschlossen ✓' : `${n} von ${STEPS.length} Schritten · weiter in Kapitel ${STEPS[firstOpen()].ci + 1}`;
