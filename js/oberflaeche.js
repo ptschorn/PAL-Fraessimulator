@@ -65,6 +65,10 @@
   const STORE_KEY = 'pal-fraessim-v1';
   let LESSON = null;   // Programm aus Befehlsübersicht/Tutorial: { back, snap } – eigenes Projekt wird danach wiederhergestellt
   let S = loadState();
+  // Ton-Einstellungen getrennt gespeichert: gelten auch in Lektionsprogrammen, deren Zustand nicht gespeichert wird
+  function loadTon() { try { const t = JSON.parse(localStorage.getItem('pal-ton')); if (t && t.snd && t.snd.v >= 2) { S.sound = t.sound === true; S.snd = { ...S.snd, ...t.snd }; } } catch (e) { /* ohne Speicher */ } }
+  function saveTon() { try { localStorage.setItem('pal-ton', JSON.stringify({ sound: S.sound === true, snd: S.snd })); } catch (e) { /* ohne Speicher */ } }
+  loadTon();
   // Starteinstellungen: Dezimaltrenner, Tastenfeld
   globalThis.PAL_DEC = S.ui.dec === '.' ? '.' : ',';
   if (S.ui.keysStart === 'on') S.ui.keys = S.ui.keysTools = true;
@@ -81,7 +85,7 @@
     try { s = JSON.parse(localStorage.getItem(STORE_KEY)); } catch (e) { s = null; }
     const d = clone(DEFAULTS);
     // erster Start: kein Projekt geladen – leeres Programm mit Standard-Werkzeugtabelle
-    if (!s || !s.tools) return { ...d, ...clone(EXAMPLES.find(x => x.id === 'vorlage').setup), code: '', cur: { id: null, name: '' }, v: 7, ui: { help: true, keys: true, keysTools: true, font: 16, dec: ',', nStep: 10, keysStart: 'last', speed0: 10, stopWarn: false, cabinStart: 'last' }, snd: { vol: 60, spin: true, cut: true, rap: true, cool: true } };
+    if (!s || !s.tools) return { ...d, ...clone(EXAMPLES.find(x => x.id === 'vorlage').setup), code: '', cur: { id: null, name: '' }, v: 7, ui: { help: true, keys: true, keysTools: true, font: 16, dec: ',', nStep: 10, keysStart: 'last', speed0: 10, stopWarn: false, cabinStart: 'last' }, snd: { vol: 60, spin: false, cut: false, rap: false, cool: false, v: 2 } };
     if (!(s.v >= 2)) { for (const t of d.tools) if (!s.tools.some(x => x.nr === t.nr)) s.tools.push(t); s.v = 2; }
     const v0 = s.v || 0;
     if (!(v0 >= 4)) migrateMks(s); else if (v0 === 6) unshiftVise(s);
@@ -91,7 +95,7 @@
       stock: { ...d.stock, ...s.stock }, zero: { ...d.zero, ...s.zero },
       machine: { ...d.machine, ...s.machine, tcp: { ...d.machine.tcp, ...(s.machine || {}).tcp } },
       tools: s.tools, code: typeof s.code === 'string' ? s.code : EXAMPLES[0].code, cur: s.cur || { id: null, name: '' },
-      showMachine: s.showMachine, showTable: s.showTable, showWks: s.showWks, showChips: s.showChips, showCoolant: s.showCoolant, showColors: s.showColors, showPath: s.showPath, showContour: s.showContour, sound: s.sound, ui: { help: true, keys: true, keysTools: true, font: 16, dec: ',', nStep: 10, keysStart: 'last', speed0: 10, stopWarn: false, cabinStart: 'last', ...(s.ui || {}) }, snd: { vol: 60, spin: true, cut: true, rap: true, cool: true, ...(s.snd || {}) }
+      showMachine: s.showMachine, showTable: s.showTable, showWks: s.showWks, showChips: s.showChips, showCoolant: s.showCoolant, showColors: s.showColors, showPath: s.showPath, showContour: s.showContour, sound: s.snd && s.snd.v >= 2 ? s.sound === true : false, ui: { help: true, keys: true, keysTools: true, font: 16, dec: ',', nStep: 10, keysStart: 'last', speed0: 10, stopWarn: false, cabinStart: 'last', ...(s.ui || {}) }, snd: s.snd && s.snd.v >= 2 ? { vol: 60, spin: false, cut: false, rap: false, cool: false, ...s.snd } : { vol: (s.snd && s.snd.vol) ?? 60, spin: false, cut: false, rap: false, cool: false, v: 2 }
     };
   }
   function migrateMks(s) {
@@ -880,7 +884,7 @@
       press('#setStopWarn', 'data-v', S.ui.stopWarn ? '1' : '0');
       $('setCabin').value = S.ui.cabinStart || 'last';
       $('setVol').value = String(S.snd.vol ?? 60);
-      for (const b of $$('#setSnd [data-s]')) b.setAttribute('aria-pressed', String(S.snd[b.dataset.s] !== false));
+      for (const b of $$('#setSnd [data-s]')) b.setAttribute('aria-pressed', String(SND.on && S.snd[b.dataset.s] === true));
       $('setMsg').textContent = '';
     };
     const open = v => { back.hidden = !v; if (v) { syncSet(); $('setClose').focus(); } else $('btnSet').focus(); };
@@ -913,8 +917,13 @@
       saveState(); interpret(true); GFX.dirty = true;
     });
     // Ton
-    $('setVol').addEventListener('input', e => { S.snd.vol = +e.target.value; saveState(); SND.setVol(); });
-    $('setSnd').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b) return; S.snd[b.dataset.s] = S.snd[b.dataset.s] === false; saveState(); syncSet(); });
+    $('setVol').addEventListener('input', e => { S.snd.vol = +e.target.value; saveState(); saveTon(); SND.setVol(); });
+    $('setSnd').addEventListener('click', e => {
+      const b = e.target.closest('[data-s]'); if (!b) return;
+      const k = b.dataset.s, now = SND.on && S.snd[k] === true;
+      if (!SND.on && !now) for (const q of SND.KINDS) S.snd[q] = false;   // Ton war aus: nur die gewählte Art einschalten
+      S.snd[k] = !now; saveState(); saveTon(); SND.sync(); syncSet();
+    });
     // Daten: Sicherung und Zurücksetzen (alle Schlüssel dieser Anwendung im Browserspeicher)
     const ownKeys = () => { const k = []; try { for (let i = 0; i < localStorage.length; i++) { const n = localStorage.key(i); if (/^pal-/.test(n)) k.push(n); } } catch (e) { /* ohne Speicher */ } return k; };
     const msg = t => { $('setMsg').textContent = t; };
@@ -3242,7 +3251,7 @@
       // Spindel
       const f0 = Math.max(30, n / 60);
       set(spin.o1.frequency, f0); set(spin.o2.frequency, Math.min(4000, f0 * 6));
-      set(spin.g.gain, n > 0 && S.snd.spin !== false ? 0.05 + Math.min(0.05, n / 400000) : 0, 0.3);
+      set(spin.g.gain, n > 0 && S.snd.spin === true ? 0.05 + Math.min(0.05, n / 400000) : 0, 0.3);
       // Zerspanungsrate
       const rem = removedNow(), dRem = Math.max(0, rem - lastRem); lastRem = rem;
       const rate = dt > 0 ? dRem / dt / Math.max(1, SIM.speed) : 0;
@@ -3254,25 +3263,48 @@
       else if (type === 'face') { band = 1500; tone = n / 60 * (tl.z || 4); toneG = 0.07; noiseG = 0.25; }
       else { band = type === 'chamfer' ? 2800 : 2000; tone = n / 60 * (tl && tl.z || 3); toneG = 0.05; noiseG = 0.2; }
       set(cut.bp.frequency, band); set(cut.to.frequency, Math.max(30, Math.min(3000, tone)));
-      const cOn = S.snd.cut !== false ? 1 : 0;
+      const cOn = S.snd.cut === true ? 1 : 0;
       set(cut.g.gain, cutLvl * noiseG * cOn, 0.05); set(cut.tg.gain, cutLvl * toneG * cOn, 0.05);
       // Eilgang
       const rapid = m.kind === 'G0' || (m.kind === 'WZW' && !(m.len < 1e-9));
-      set(rap.g.gain, rapid && S.snd.rap !== false ? 0.035 : 0, 0.06); if (rapid) set(rap.o.frequency, 480 + Math.min(400, (m.vf || 0) / 30));
+      set(rap.g.gain, rapid && S.snd.rap === true ? 0.035 : 0, 0.06); if (rapid) set(rap.o.frequency, 480 + Math.min(400, (m.vf || 0) / 30));
       // Kühlmittel
-      set(cool.g.gain, m.coolant && n > 0 && S.snd.cool !== false ? 0.03 : 0, 0.2);
+      set(cool.g.gain, m.coolant && n > 0 && S.snd.cool === true ? 0.03 : 0, 0.2);
       // Werkzeugwechsel
       if (m !== lastMove && m.label === 'Werkzeugwechsel') clunk();
       lastMove = m;
     }
-    function setOn(v) { on = v; S.sound = v; saveState(); if (v) start(); else if (ac) master.gain.setTargetAtTime(0, ac.currentTime, 0.05); }
-    function start() { if (!on) return; if (init()) { if (ac.state === 'suspended') ac.resume(); master.gain.setTargetAtTime(vol(), ac.currentTime, 0.05); } }
+    const KINDS = ['spin', 'cut', 'rap', 'cool'];
+    const anyKind = () => KINDS.some(k => S.snd[k] === true);
+    // Ton-Knopf: ein = mindestens eine Geräuschart an; beim Einschalten ohne gewählte Art alle einschalten
+    function setOn(v) {
+      if (v && !anyKind()) for (const k of KINDS) S.snd[k] = true;
+      on = v; S.sound = v; saveState(); saveTon(); syncBtn();
+      if (v) start(); else if (ac) master.gain.setTargetAtTime(0, ac.currentTime, 0.05);
+    }
+    // nach einer Änderung in den Einstellungen
+    function sync() { const v = anyKind(); if (v !== on) setOn(v); else if (v) start(); }
+    function syncBtn() { const b = document.getElementById('btnSound'); if (b) b.setAttribute('aria-pressed', String(on)); }
+    function start() {
+      if (!on) return;
+      if (!init()) return;
+      if (ac.state !== 'running') { const p = ac.resume(); if (p && p.catch) p.catch(() => {}); }
+      master.gain.setTargetAtTime(document.hidden ? 0 : vol(), ac.currentTime, 0.05);
+    }
     const vol = () => Math.max(0, Math.min(1, (S.snd.vol ?? 60) / 100));
     function setVol() { if (ac && on) master.gain.setTargetAtTime(vol(), ac.currentTime, 0.05); }
-    return { update, start, setOn, setVol, get on() { return on; } };
+    // iPad/iPhone: auch bei Stummschalter abspielen (Safari 16.4+)
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* älterer Browser */ }
+    // Browser erlauben Ton nur nach einer Bedienung: bei jeder Berührung/Taste den Audiokontext (wieder) freischalten.
+    // Safari hält ihn sonst angehalten, wenn er außerhalb eines Klicks entstand, oder nach Sperrbildschirm/App-Wechsel.
+    for (const ev of ['pointerdown', 'touchend', 'keydown']) window.addEventListener(ev, () => { if (on && (!ac || ac.state !== 'running')) start(); }, { capture: true, passive: true });
+    // im Hintergrund still (die Animation läuft dort nicht weiter, sonst bliebe der letzte Ton stehen)
+    document.addEventListener('visibilitychange', () => { if (!ac || !on) return; if (document.hidden) master.gain.setTargetAtTime(0, ac.currentTime, 0.02); else start(); });
+    return { update, start, setOn, setVol, sync, KINDS, get on() { return on; }, get dbg() { return { ac, spin, cut, rap, cool, master, cutLvl }; } };
   })();
+  window.PAL_SND = SND;
   $('btnSound').setAttribute('aria-pressed', String(SND.on));
-  $('btnSound').addEventListener('click', e => { SND.setOn(!SND.on); e.currentTarget.setAttribute('aria-pressed', String(SND.on)); });
+  $('btnSound').addEventListener('click', () => SND.setOn(!SND.on));
 
   /* ---------------- Hauptschleife ---------------- */
   let last = performance.now();
