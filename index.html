@@ -103,7 +103,7 @@
         <button class="st-card" type="button" data-start="uebungen">
           <svg class="st-pic" viewBox="0 0 240 120" aria-hidden="true"><rect x="12" y="16" width="128" height="88" rx="6" fill="#20262c" stroke="#3a424b"/><text x="24" y="34" class="pm">G0 X-10 Y-10 Z2</text><text x="24" y="48" class="pm">G1 Z-3 F150</text><rect x="18" y="55" width="116" height="20" rx="3" fill="rgba(5, 139, 140,.14)" stroke="#058b8c"/><text x="24" y="69" class="pc" style="font-size:11.5px"><tspan class="g">G41</tspan> G1 X10 Y10</text><text x="24" y="90" class="pm">G1 Y70 …</text><rect x="156" y="30" width="58" height="46" fill="none" stroke="#058b8c" stroke-width="2.5" stroke-dasharray="5 4" opacity=".8"/><rect x="151" y="25" width="68" height="56" rx="5" fill="none" stroke="#12b887" stroke-width="2"/><circle cx="216" cy="86" r="14" fill="#2f7d3b" stroke="#171b20" stroke-width="3"/><path d="M209 86l4.5 4.5 8-9" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
           <span class="st-t">Befehlsübungen</span>
-          <span class="st-d">Zu jedem Befehl eine Übung, die automatisch geprüft wird.</span>
+          <span class="st-d">Immer neue Aufgaben zu Konturen, Radiuskorrektur und Zyklen – automatisch geprüft.</span>
           <span class="st-s" id="stUeb"></span>
           <span class="st-go" aria-hidden="true">→</span>
         </button>
@@ -182,33 +182,32 @@
   <section class="screen" id="scr-uebungen" aria-label="Befehlsübungen" hidden>
     <div class="cols">
       <div class="win lnav">
-        <div class="wh"><span class="grow">Befehlsübungen</span></div>
-        <div class="lprog"><span class="bar"><i id="uBar"></i></span><span id="uCount"></span></div>
+        <div class="wh"><span class="grow">Befehlsübungen</span><span class="info" id="uCount"></span></div>
         <div class="scroll" id="uList"></div>
+        <div class="gnav"><div class="gload"><input id="uCode" type="text" placeholder="Nummer" title="Aufgabennummer, z. B. G1-2-4821" spellcheck="false" autocomplete="off" autocapitalize="characters" aria-label="Aufgabennummer"><button class="btn" type="button" id="uLoad">Laden</button></div></div>
       </div>
       <div class="win lmain">
-        <div class="wh"><span class="grow" id="uHead"></span><span class="info" id="uNum"></span></div>
+        <div class="wh"><span class="grow" id="uHead"></span><span class="info" id="uNum"></span><button class="whbtn gnew" type="button" id="uNew" title="Neue Aufgabe in diesem Bereich und dieser Stufe"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v3h-3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>Neue Aufgabe</button></div>
         <div class="scroll" id="uScroll">
           <div class="lbody">
             <div class="lgr" id="uGrp"></div>
             <h2 id="uTitle"></h2>
             <p class="tq" id="uQ"></p>
-            <h3>Programm – ergänze die markierte Stelle</h3>
+            <ul class="gnotes" id="uNotes"></ul>
+            <div class="lgraf gdraw" id="uDraw"></div>
+            <h3 id="uProgH">Programm</h3>
             <div class="tprog">
               <div class="lcode tctx ctxA" id="uCtxA"></div>
               <label class="tslot"><span>Deine Sätze</span>
-                <textarea id="uAns" class="ans" spellcheck="false" autocomplete="off" autocapitalize="characters" rows="2"></textarea></label>
+                <textarea id="uAns" class="ans" spellcheck="false" autocomplete="off" autocapitalize="characters" rows="3"></textarea></label>
               <div class="lcode tctx ctxB" id="uCtxB"></div>
             </div>
             <div class="lbtns">
               <button class="btn go" type="button" id="uCheck">Prüfen</button>
               <button class="btn" type="button" id="uHint">Tipp</button>
-              <button class="btn" type="button" id="uSol">Lösung zeigen</button>
-              <button class="btn" type="button" id="u3d">In 3D testen</button>
               <button class="btn" type="button" id="uRef">Befehl nachschlagen</button>
             </div>
             <div class="lfb" id="uFb" hidden></div>
-            <div class="lfoot" id="uFoot"></div>
           </div>
         </div>
       </div>
@@ -600,7 +599,7 @@
   <table>
     <tr><td>Tutorial</td><td>geführter Kurs: Schritt für Schritt zum eigenen Programm</td></tr>
     <tr><td>Befehlsübersicht</td><td>jeden Befehl nachlesen, mit Beispiel in der Vorschau</td></tr>
-    <tr><td>Befehlsübungen</td><td>zu jedem Befehl eine Übung, automatisch geprüft</td></tr>
+    <tr><td>Befehlsübungen</td><td>immer neue Aufgaben zu Konturen, Radiuskorrektur und Zyklen, automatisch geprüft</td></tr>
     <tr><td>Freies Fräsen</td><td>eigene PAL-Programme schreiben, Maschine einrichten und in 2D und 3D simulieren</td></tr>
   </table>
   <p>Programm, Einrichtung, Übungseingaben und Fortschritt bleiben in diesem Browser gespeichert. In einem anderen Browser oder auf einem anderen Gerät beginnt man neu – Projekte lassen sich dafür als Datei speichern.</p>
@@ -680,13 +679,15 @@
 </div></section>
 
 <section class="hsec"><h3>Befehlsübungen</h3><div class="hbody">
-  <p>Zu jedem Befehl eine Übung. Das Programm ist vorgegeben, an der markierten Stelle fehlen deine Sätze.</p>
+  <p>Die Aufgaben werden immer wieder neu erzeugt – mit Zeichnung, Bemaßung und automatischer Prüfung. Links wählst du den Bereich und die Stufe.</p>
   <table>
-    <tr><td>Prüfen</td><td>(Strg + Enter) vergleicht die Werkzeugbahn und die Einstellungen mit der Lösung – gleichwertige Schreibweisen zählen auch</td></tr>
-    <tr><td>Vorschau</td><td>das Ziel gestrichelt, nach dem Prüfen dein Programm darüber</td></tr>
-    <tr><td>Tipp, Lösung</td><td>Hinweis bzw. Musterlösung; gelöst ist die Übung erst, wenn sie selbst eingegeben und geprüft wurde</td></tr>
-    <tr><td>In 3D testen</td><td>dein Programm in der 3D-Simulation</td></tr>
-    <tr><td>Befehl nachschlagen</td><td>springt zum Befehl in der Befehlsübersicht; der grüne Balken dort führt zurück zur Übung</td></tr>
+    <tr><td>G1</td><td>Nut entlang einer Kontur aus Geraden (Werkzeugmitte auf der Mittellinie)</td></tr>
+    <tr><td>G2/G3</td><td>Nut entlang einer Kontur mit Kreisbögen</td></tr>
+    <tr><td>G41/G42</td><td>Außen- oder Innenkontur mit Radiuskorrektur, Anfahren und Abfahren mit G40</td></tr>
+    <tr><td>Zyklen</td><td>Bohr- und Taschenzyklen (G81–G83, G72, G73) mit den Aufrufen G79, G76, G77 und G78</td></tr>
+    <tr><td>Stufen</td><td>leicht: Punkte in einer Tabelle · mittel: steigende Bemaßung · schwer: Kettenmaße und Kombinationen</td></tr>
+    <tr><td>Prüfen</td><td>(Strg + Enter) vergleicht dein Programm mit dem Ziel – andere Lösungswege zählen auch</td></tr>
+    <tr><td>Aufgabennummer</td><td>steht oben rechts; links unten eingegeben lädt sie genau diese Aufgabe – z. B. für die ganze Klasse</td></tr>
   </table>
 </div></section>
 
@@ -795,7 +796,7 @@
       Alle Daten bleiben in diesem Browser bzw. in den gespeicherten Projektdateien.
     </div>
     <dl class="about-meta">
-      <dt>Version</dt><dd>0.2.74</dd>
+      <dt>Version</dt><dd>0.2.80</dd>
       <dt>Entwicklung</dt><dd>Patrick Tschorn</dd>
       <dt>Hinweis</dt><dd>Lehr- und Übungswerkzeug – ersetzt keine Prüfung an der echten Maschine.</dd>
     </dl>
@@ -822,6 +823,8 @@
 <script src="js/lernen/gemeinsam.js"></script>
 <script src="js/lernen/grafiken.js"></script>
 <script src="js/lernen/befehle.js"></script>
+<script src="js/lernen/generator.js"></script>
+<script src="js/lernen/zeichnung.js"></script>
 <script src="js/lernen/uebungen.js"></script>
 <script src="js/lernen/tutorial-kurs.js"></script>
 <script src="js/lernen/tutorial.js"></script>

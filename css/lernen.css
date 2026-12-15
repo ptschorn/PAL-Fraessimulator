@@ -164,3 +164,27 @@ textarea.ans:focus { box-shadow: 0 0 0 3px var(--accent-line); }
 .ovrow.off .ovk { color: var(--muted); }
 .ovrow .ovk { font: 600 13px var(--f-mono); color: var(--blue); }
 .ls.ovls .lk { color: var(--accent); }
+
+/* ===== Generierte Befehlsübungen ===== */
+.gls { grid-template-columns: 92px minmax(0, 1fr) 18px; }
+.gls .lk { color: var(--ink-2); font-family: var(--f-ui); font-weight: 600; display: flex; align-items: center; gap: 7px; }
+.lvl { display: inline-block; width: 9px; height: 9px; border-radius: 50%; }
+.lvl1 { background: #3fb46a; } .lvl2 { background: #f5b700; } .lvl3 { background: #e6474d; }
+.gls .lt { font-size: 13px; color: var(--muted); }
+.gnotes { margin: 6px 0 10px; padding-left: 20px; font-size: 15px; line-height: 1.5; color: var(--ink-2); }
+.gdraw { padding: 8px; }
+.gwrap { display: flex; gap: 14px; align-items: flex-start; }
+.gwrap svg.graf { flex: 1 1 auto; min-width: 0; max-width: 760px; }
+.gtab { flex: none; border-collapse: collapse; font: 14px var(--f-mono); background: #fff; border: 1px solid #c9d0d7; margin-top: 8px; }
+.gtab th { font: 600 12px var(--f-ui); color: #5d6873; background: #eceff2; padding: 5px 10px; text-align: right; }
+.gtab td { padding: 3px 10px; text-align: right; color: #1c232b; border-top: 1px solid #e3e7eb; }
+.gtab th:first-child, .gtab td:first-child { text-align: left; font-weight: 700; }
+@media (max-width: 900px) { .gwrap.wtab { flex-direction: column; } }
+.lfb .fbnext { margin-left: 8px; padding: 3px 12px; }
+.gnav { flex: none; border-top: 1px solid var(--line); padding: 10px 12px 12px; }
+.gnr { font-size: 12.5px; line-height: 1.4; color: var(--muted); margin: 0 0 8px; }
+.gload { display: flex; gap: 6px; }
+.gload input { flex: 1 1 auto; min-width: 0; width: 100%; font: 14px var(--f-mono); padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--win); color: var(--ink); text-transform: uppercase; }
+.gnew { display: inline-flex; align-items: center; gap: 6px; margin-left: 12px; padding: 4px 11px; font: 600 13px var(--f-ui); letter-spacing: 0; text-transform: none; cursor: pointer; }
+.gnew svg { width: 14px; height: 14px; }
+.gnew:hover { border-color: var(--accent-line); color: var(--accent-2); }

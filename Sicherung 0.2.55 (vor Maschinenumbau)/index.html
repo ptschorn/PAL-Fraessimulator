@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PAL-Frässimulator</title>
+<meta name="claude:search" content="CNC-Fräsprogramme nach PAL im Browser schreiben, prüfen und in 2D und 3D simulieren. Die Startseite führt zu einem geführten Tutorial mit Projekten nach Zeichnung, einer Befehlsübersicht mit animierten Beispielen, Befehlsübungen mit automatischer Prüfung und zum freien Fräsen mit Werkzeug- und Rohteileinrichtung.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' width='64' height='64'%3E %3Crect width='64' height='64' rx='14' fill='%231d2328'/%3E %3Cpath d='M14 0H32V64H14A14 14 0 0 1 0 50V14A14 14 0 0 1 14 0Z' fill='%23262d34'/%3E %3Crect x='0.5' y='0.5' width='63' height='63' rx='13.5' fill='none' stroke='%23ffffff' stroke-opacity='.08'/%3E %3Crect x='11.5' y='10' width='9' height='15' rx='2' fill='%234b545e'/%3E %3Crect x='13' y='24' width='6' height='16' rx='1' fill='%23aab2bb'/%3E %3Cpath d='M13 29l6-2.4M13 34l6-2.4M13 39l6-2.4' stroke='%236b7580' stroke-width='1.4' stroke-linecap='round'/%3E %3Crect x='6' y='40' width='20' height='14' rx='2.5' fill='%236f7984'/%3E %3Crect x='12' y='40' width='8' height='4.5' fill='%23058b8c'/%3E %3Crect x='37' y='17' width='17' height='3.6' rx='1.8' fill='%23058b8c'/%3E %3Crect x='37' y='25' width='12' height='3.6' rx='1.8' fill='%235c6670'/%3E %3Crect x='37' y='33' width='19' height='3.6' rx='1.8' fill='%23058b8c'/%3E %3Crect x='37' y='41' width='10' height='3.6' rx='1.8' fill='%235c6670'/%3E %3Crect x='37' y='49' width='14' height='3.6' rx='1.8' fill='%23058b8c' fill-opacity='.7'/%3E %3C/svg%3E">
+<link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAD2klEQVR4AbxXSW8TMRR+41mSFARlK0kIzWQp0JYCqSjLBQmJAwgE/AFAwG9AHEAglhsXThyQOPALQEABCS4gDggEVOxrBAfSBWjTpm2mk8kYv1GdTlJPhoq2Vj75+fOz/U3G/qwh4CqNkUR83YauR22Zbb8Zyu2d26kfUq0d1A/ptg396zoyD1raMxcadb0RXKUiINmRORMNN2VtSndYlrWMgZRKJfCDaZbADxMTZtPYeHGXYRRPr2hY9C7Zun4v1+AISLVuOtWghc5ZVtlp8865qI0JMyoBucNFkLCu64Fg4LxpmjBfBdeSJXI1FostJYsXLb88H09e+3D4TzQ0rjhKFFnuhJoiExn01BpoWdvmAGPkatL+u0kI2UYoSNHambRAAFRFqdAYI1chZimwrNIWIkmSPEvzzXgaSmnzrO36cigEo5mNUNjcKURRjwsFzpoAI52E0a1dMMYEiDC8c8fcCgh++QZLbnV7Ytntu/8uwLbtackizp0kGwYEcr2eUH//cadXYuErMNhk8fhqOHL4kAOMkauMEgSqqkGznoB4Il0BtpEXpFcooQBJArCtMgwODcHXbBYoBUAO6pSmcAQSqbWgJ9MVYBv5OsNAKAAHEOYD+NSxaBRouYxUXQz09ULPi2fT0N+XqzvOU4BtWRCNRMBkN6LEnLHuLKyzVDJhOD84DRYbz7o9f54CJELg46fPkM8Ps1cwfVPWzujnA+gPIi/wFIALpFNJaF4dw9AXfj6A3iDyAk8BlB3FkULB2YT4b/gp8PMB9AiRF3gKAPbe+SYsTRh+64OfD6BHiLygSsCmzi7YvXc/7Nl3EK5Fl8CJkQE4/uMTXNcjDod9mCNSg+cdzz33AYyRE+W6uSoBTSvD7LxXUe5cpw9zqsjJBp53PPfcBzBGbrLbs6paTZanbuYDIya4wWdw53AOa5EP+HkAjqsSgATHKssGNzjvVYt8wM8DcC5PAdg5E9iaBsVUAorsWq4C42xV9ZyKUJv6u4zn8KkOMxoGY00LGC3pajDOXBWZSnRFkiT1EyB0kHO9uZ91XY9SGzCH57tr7WcvLHz6TAiNXdPuXB4TWX5NaNn+yomel8/hfvctuHfnphDYhzk8312zzyhQh/JCEPb15M7lMS3THjJcGDuhqAq7cDk9P3UgoOUL48YVksu+f8Kc7pLGNtH8LA2Aa1HLPtb3/eN35xR8eddzctwsnlUU2Z5rEcGAlqNg7/v2+e0NXMsRgEH2zavzub6BJPtQeKwoyh8GdnpUUNkRqgdNU9kTeQP72d89sKAh9DAYDF38NT7Snv3wthvXRPwFAAD//6a7FOMAAAAGSURBVAMA8BBDos+uALsAAAAASUVORK5CYII=">
+<link rel="apple-touch-icon" sizes="180x180" href="data:image/png;base64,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">
+<meta name="apple-mobile-web-app-title" content="Frässimulator">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script>try { if (localStorage.getItem('pal-theme') === 'light') document.documentElement.dataset.theme = 'light'; } catch (e) { /* ohne Speicher */ }</script>
+<link rel="stylesheet" href="css/simulator.css">
+<link rel="stylesheet" href="css/lernen.css">
+<link rel="stylesheet" href="css/start.css">
+<link rel="stylesheet" href="css/design.css">
+</head>
+<body data-area="start">
+<header class="top" hidden>
+  <span class="mode" id="mode" data-m="edit">BEARBEITEN</span>
+  <span class="state" id="state"><i></i><span id="stateTxt">Bereit</span></span>
+</header>
+
+<main>
+  <!-- ========== START ========== -->
+  <section class="screen" id="scr-start" aria-label="Start" hidden>
+    <div class="st">
+      <div class="st-hero">
+        <div class="st-copy">
+          <h1><svg class="st-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true">
+  <rect width="64" height="64" rx="14" fill="#1d2328"/>
+  <path d="M14 0H32V64H14A14 14 0 0 1 0 50V14A14 14 0 0 1 14 0Z" fill="#262d34"/>
+  <rect x="0.5" y="0.5" width="63" height="63" rx="13.5" fill="none" stroke="#ffffff" stroke-opacity=".08"/>
+  <rect x="11.5" y="10" width="9" height="15" rx="2" fill="#4b545e"/>
+  <rect x="13" y="24" width="6" height="16" rx="1" fill="#aab2bb"/>
+  <path d="M13 29l6-2.4M13 34l6-2.4M13 39l6-2.4" stroke="#6b7580" stroke-width="1.4" stroke-linecap="round"/>
+  <rect x="6" y="40" width="20" height="14" rx="2.5" fill="#6f7984"/>
+  <rect x="12" y="40" width="8" height="4.5" fill="#058b8c"/>
+  <rect x="37" y="17" width="17" height="3.6" rx="1.8" fill="#058b8c"/>
+  <rect x="37" y="25" width="12" height="3.6" rx="1.8" fill="#5c6670"/>
+  <rect x="37" y="33" width="19" height="3.6" rx="1.8" fill="#058b8c"/>
+  <rect x="37" y="41" width="10" height="3.6" rx="1.8" fill="#5c6670"/>
+  <rect x="37" y="49" width="14" height="3.6" rx="1.8" fill="#058b8c" fill-opacity=".7"/>
+</svg><span>PAL-Frässimulator</span></h1>
+          <p class="st-lead">CNC-Fräsen nach dem PAL-Programmiersystem lernen, eigene Programme schreiben und die Bearbeitung in 2D und 3D verfolgen.</p>
+          <p class="st-lead st-lead2">Ohne Installation. Direkt im Browser.</p>
+        </div>
+        <div class="st-art">
+<svg class="hero-art" viewBox="0 0 560 420" role="img" aria-label="Werkstück mit gefräster Tasche, Werkzeugbahn und Schaftfräser">
+<defs><linearGradient id="gTop" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#4b545e"/><stop offset="1" stop-color="#394149"/></linearGradient><linearGradient id="gTool" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7d8792"/><stop offset=".42" stop-color="#eef1f4"/><stop offset="1" stop-color="#5f6872"/></linearGradient><linearGradient id="gSp" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3c4651"/><stop offset=".45" stop-color="#5b6570"/><stop offset="1" stop-color="#2c3238"/></linearGradient><filter id="fBlur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="9"/></filter></defs>
+<polygon points="275.0,393.5 541.7,239.5 322.6,113.0 55.9,267.0" fill="#000" opacity=".4" filter="url(#fBlur)" transform="translate(0 14)"/>
+<polygon points="275.0,322.0 513.2,184.5 513.2,239.5 275.0,377.0" fill="#2f363d"/>
+<polygon points="275.0,322.0 84.5,212.0 84.5,267.0 275.0,377.0" fill="#262c32"/>
+<polygon points="275.0,322.0 513.2,184.5 322.6,74.5 84.5,212.0" fill="url(#gTop)"/>
+<polygon points="198.8,206.5 322.6,135.0 322.6,157.0 198.8,228.5" fill="#353d45"/>
+<polygon points="408.4,184.5 322.6,135.0 322.6,157.0 408.4,206.5" fill="#2c333a"/>
+<polygon points="284.5,278.0 408.4,206.5 322.6,157.0 198.8,228.5" fill="#21262b"/>
+<polygon points="284.5,256.0 408.4,184.5 322.6,135.0 198.8,206.5" fill="none" stroke="#9aa3ad" stroke-width=".9"/>
+<polyline points="275.0,377.0 275.0,322.0 513.2,184.5 513.2,239.5 275.0,377.0" fill="none" stroke="#7d8792" stroke-width="1"/>
+<polyline points="275.0,322.0 84.5,212.0 84.5,267.0 275.0,377.0" fill="none" stroke="#7d8792" stroke-width="1"/>
+<polyline points="513.2,184.5 322.6,74.5 84.5,212.0" fill="none" stroke="#7d8792" stroke-width="1"/>
+<polyline points="284.5,264.2 384.6,206.5 322.6,170.8 222.6,228.5 270.2,256.0 284.5,247.8 356.0,206.5 322.6,187.3 251.2,228.5 270.2,239.5 284.5,231.2 327.4,206.5 322.6,203.8 279.8,228.5 270.2,223.0" fill="none" stroke="#058b8c" stroke-width="1.8" stroke-linejoin="round"/>
+<path d="M371.5 124.0 V206.5 A13.1 6.5 0 0 0 397.6 206.5 V124.0 Z" fill="url(#gTool)"/>
+<path d="M371.5 203.5 Q384.6 196.5 397.6 193.5" fill="none" stroke="#6b747e" stroke-width="1.1"/>
+<path d="M371.5 193.5 Q384.6 186.5 397.6 183.5" fill="none" stroke="#6b747e" stroke-width="1.1"/>
+<path d="M371.5 183.5 Q384.6 176.5 397.6 173.5" fill="none" stroke="#6b747e" stroke-width="1.1"/>
+<path d="M371.5 173.5 Q384.6 166.5 397.6 163.5" fill="none" stroke="#6b747e" stroke-width="1.1"/>
+<path d="M371.5 163.5 Q384.6 156.5 397.6 153.5" fill="none" stroke="#6b747e" stroke-width="1.1"/>
+<path d="M359.7 124.0 V54.0 H409.4 V124.0 A24.8 12.4 0 0 1 359.7 124.0 Z" fill="url(#gSp)"/>
+<line x1="275.0" y1="322.0" x2="332.2" y2="289.0" stroke="#d3d8dd" stroke-width="1.3"/>
+<text x="338.2" y="295.0" class="ax">X</text>
+<line x1="275.0" y1="322.0" x2="217.8" y2="289.0" stroke="#d3d8dd" stroke-width="1.3"/>
+<text x="201.8" y="295.0" class="ax">Y</text>
+<line x1="275.0" y1="322.0" x2="275.0" y2="256.0" stroke="#d3d8dd" stroke-width="1.3"/>
+<text x="281.0" y="258.0" class="ax">Z</text>
+<circle cx="275.0" cy="322.0" r="4.5" fill="#058b8c"/>
+<text x="253.0" y="327.0" class="ax">W</text>
+<line x1="308.3" y1="396.2" x2="546.5" y2="258.8" stroke="#5b6570" stroke-width=".8"/>
+<text x="427.4" y="341.5" class="dim" text-anchor="middle" transform="rotate(-30.0 427.4 341.5)">100</text>
+<line x1="241.7" y1="396.2" x2="51.1" y2="286.2" stroke="#5b6570" stroke-width=".8"/>
+<text x="146.4" y="355.2" class="dim" text-anchor="middle" transform="rotate(30.0 146.4 355.2)">80</text>
+</svg>
+        </div>
+      </div>
+      <div class="st-cards">
+        <button class="st-card" type="button" data-start="tutorial">
+          <svg class="st-pic" viewBox="0 0 240 120" aria-hidden="true"><text x="22" y="28" class="pl" style="font-size:10.5px">Kapitel 2 · Gerade Nuten fräsen</text><line x1="34" y1="62" x2="208" y2="62" stroke="#3a424b" stroke-width="3" stroke-linecap="round"/><line x1="34" y1="62" x2="150" y2="62" stroke="#058b8c" stroke-width="3" stroke-linecap="round"/><circle cx="34" cy="62" r="12" fill="#2f7d3b"/><path d="M28.5 62l4 4 7-8" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><text x="34" y="92" text-anchor="middle" class="pl">Info</text><circle cx="92" cy="62" r="12" fill="#2f7d3b"/><path d="M86.5 62l4 4 7-8" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><text x="92" y="92" text-anchor="middle" class="pl">Aufgabe</text><circle cx="150" cy="62" r="18" fill="#058b8c" opacity=".18"/><circle cx="150" cy="62" r="12" fill="#058b8c"/><text x="150" y="66.5" text-anchor="middle" class="pn">3</text><text x="150" y="92" text-anchor="middle" class="pl">Aufgabe</text><circle cx="208" cy="62" r="12" fill="#262c32" stroke="#5b6570" stroke-width="1.5"/><path d="M208 55.5l1.9 4 4.4.5-3.3 3 .9 4.4-3.9-2.2-3.9 2.2.9-4.4-3.3-3 4.4-.5z" fill="#c7ced6"/><text x="208" y="92" text-anchor="middle" class="pl">Projekt</text></svg>
+          <span class="st-t">Tutorial</span>
+          <span class="st-d">Schritt für Schritt zum eigenen Programm – mit Erklärungen, Aufgaben und Projekten nach Zeichnung.</span>
+          <span class="st-s" id="stTut"></span>
+          <span class="st-go" aria-hidden="true">→</span>
+        </button>
+        <button class="st-card" type="button" data-start="befehle">
+          <svg class="st-pic" viewBox="0 0 240 120" aria-hidden="true"><rect x="14" y="20" width="108" height="80" rx="6" fill="#20262c" stroke="#3a424b"/><text x="24" y="42" class="pc"><tspan class="g">G2</tspan> X50</text><text x="24" y="60" class="pc">Y60 <tspan class="a">I20</tspan></text><text x="24" y="78" class="pc"><tspan class="a">J0</tspan></text><text x="24" y="93" class="pm">im Uhrzeigersinn</text><line x1="136" y1="96" x2="228" y2="96" stroke="#2e353c"/><line x1="140" y1="104" x2="140" y2="20" stroke="#2e353c"/><path d="M140 84 A46 46 0 0 1 186 38" fill="none" stroke="#4dabf7" stroke-width="3" stroke-linecap="round"/><path d="M140 84 H186" stroke="#3cc0bf" stroke-width="1.6" stroke-dasharray="4 3"/><path d="M186 84 l-6 -3 v6z" fill="#3cc0bf"/><text x="163" y="79" text-anchor="middle" class="pa">I</text><circle cx="140" cy="84" r="4" fill="#e9ecef"/><circle cx="186" cy="38" r="4" fill="#e9ecef"/><circle cx="186" cy="84" r="3" fill="none" stroke="#e9ecef" stroke-width="1.5"/><path d="M182 84h8M186 80v8" stroke="#e9ecef" stroke-width="1"/><text x="132" y="78" text-anchor="end" class="pl">S</text><text x="194" y="36" class="pl">E</text><text x="194" y="92" class="pl">M</text></svg>
+          <span class="st-t">Befehlsübersicht</span>
+          <span class="st-d">Jeder PAL-Befehl mit Erklärung, Adressen, Skizze und Beispiel in der Vorschau.</span>
+          <span class="st-s" id="stCmds"></span>
+          <span class="st-go" aria-hidden="true">→</span>
+        </button>
+        <button class="st-card" type="button" data-start="uebungen">
+          <svg class="st-pic" viewBox="0 0 240 120" aria-hidden="true"><rect x="12" y="16" width="128" height="88" rx="6" fill="#20262c" stroke="#3a424b"/><text x="24" y="34" class="pm">G0 X-10 Y-10 Z2</text><text x="24" y="48" class="pm">G1 Z-3 F150</text><rect x="18" y="55" width="116" height="20" rx="3" fill="rgba(5, 139, 140,.14)" stroke="#058b8c"/><text x="24" y="69" class="pc" style="font-size:11.5px"><tspan class="g">G41</tspan> G1 X10 Y10</text><text x="24" y="90" class="pm">G1 Y70 …</text><rect x="156" y="30" width="58" height="46" fill="none" stroke="#058b8c" stroke-width="2.5" stroke-dasharray="5 4" opacity=".8"/><rect x="151" y="25" width="68" height="56" rx="5" fill="none" stroke="#12b887" stroke-width="2"/><circle cx="216" cy="86" r="14" fill="#2f7d3b" stroke="#171b20" stroke-width="3"/><path d="M209 86l4.5 4.5 8-9" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span class="st-t">Befehlsübungen</span>
+          <span class="st-d">Zu jedem Befehl eine Übung, die automatisch geprüft wird.</span>
+          <span class="st-s" id="stUeb"></span>
+          <span class="st-go" aria-hidden="true">→</span>
+        </button>
+        <button class="st-card" type="button" data-start="prog">
+          <svg class="st-pic" viewBox="0 0 240 120" aria-hidden="true"><polygon points="118.0,96.0 215.4,39.8 215.4,59.8 118.0,116.0" fill="#2f363d"/><polygon points="118.0,96.0 53.0,58.5 53.0,78.5 118.0,116.0" fill="#262c32"/><polygon points="118.0,96.0 215.4,39.8 150.5,2.3 53.0,58.5" fill="#46505a"/><polygon points="118.0,86.0 198.1,39.8 150.5,12.3 70.4,58.5" fill="#21262b"/><polygon points="118.0,76.0 180.8,39.8 150.5,22.3 87.7,58.5" fill="#46505a" stroke="#f5b700" stroke-width="1.2"/><polyline points="118.0,81.0 189.4,39.8 150.5,17.3 79.0,58.5 118.0,81.0" fill="none" stroke="#12b887" stroke-width="1.3"/><polyline points="118.0,116.0 118.0,96.0 215.4,39.8 215.4,59.8" fill="none" stroke="#7d8792" stroke-width=".8"/><polyline points="118.0,96.0 53.0,58.5 53.0,78.5" fill="none" stroke="#7d8792" stroke-width=".8"/><polyline points="215.4,39.8 150.5,2.3 53.0,58.5" fill="none" stroke="#7d8792" stroke-width=".8"/><path d="M183.4 -6.2 V39.8 A6 3 0 0 0 195.4 39.8 V-6.2 Z" fill="#c7ced6"/><path d="M183.4 29.8 l12 -4 M183.4 19.8 l12 -4 M183.4 9.8 l12 -4" stroke="#6b747e" stroke-width="1"/><rect x="176.4" y="-36.2" width="26" height="30" rx="3" fill="#3c4651"/><circle cx="118.0" cy="96.0" r="3" fill="#058b8c"/><rect x="180" y="66" width="48" height="22" rx="5" fill="#046b6c" stroke="#058b8c"/><path d="M188 71.5v11l9-5.5z" fill="#fff"/><text x="201" y="81" class="pk">2D</text><rect x="180" y="94" width="48" height="22" rx="5" fill="#046b6c" stroke="#058b8c"/><path d="M188 99.5v11l9-5.5z" fill="#fff"/><text x="201" y="109" class="pk">3D</text></svg>
+          <span class="st-t">Freies Fräsen</span>
+          <span class="st-d">Programme schreiben, Werkzeuge und Rohteil einrichten, in 2D und 3D simulieren.</span>
+          <span class="st-s" id="stProj"></span>
+          <span class="st-go" aria-hidden="true">→</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== BEFEHLSÜBERSICHT ========== -->
+  <section class="screen" id="scr-befehle" aria-label="Befehlsübersicht" hidden>
+    <div class="cols">
+      <div class="win lnav">
+        <div class="wh"><span class="grow">Befehle</span><span class="info" id="bCount"></span></div>
+        <div class="lsearch"><input id="bSearch" type="search" placeholder="Suchen, z. B. G41 oder Tasche" autocomplete="off" spellcheck="false" aria-label="Befehl suchen"></div>
+        <div class="scroll" id="bList"></div>
+      </div>
+      <div class="win lmain">
+        <div class="wh"><span class="grow" id="bHead"></span><span class="info" id="bNum"></span></div>
+        <div class="lback" id="bBack" hidden><button class="btn go" type="button" id="bBackBtn"></button><span id="bBackTxt"></span></div>
+        <div class="scroll" id="bScroll"><div class="lbody" id="bBody"></div></div>
+      </div>
+      <div class="lright"><div class="win lprev" id="bPrev"></div></div>
+    </div>
+  </section>
+
+  <!-- ========== TUTORIAL (geführter Kurs) ========== -->
+  <section class="screen" id="scr-tutorial" aria-label="Tutorial" hidden>
+    <div class="cols">
+      <div class="win lnav">
+        <div class="wh"><span class="grow">Tutorial</span></div>
+        <div class="lprog"><span class="bar"><i id="kBar"></i></span><span id="kCount"></span></div>
+        <div class="scroll" id="kList"></div>
+        <label class="kfree"><input type="checkbox" id="kFree"> alle Schritte freigeben</label>
+      </div>
+      <div class="win lmain">
+        <div class="wh"><span class="grow" id="kHead"></span><span class="info" id="kNum"></span></div>
+        <div class="scroll" id="kScroll">
+          <div class="lbody">
+            <div class="lgr" id="kChap"></div>
+            <h2 id="kTitle"></h2>
+            <div id="kText"></div>
+            <div class="kdraw" id="kDrawBox" hidden><h3>Zeichnung</h3><canvas id="kDraw" aria-label="Zeichnung des fertigen Werkstücks mit Maßen"></canvas><ul class="knotes" id="kNotes"></ul></div>
+            <div id="kTask" hidden>
+              <p class="tq" id="kQ"></p>
+              <h3 id="kProgH">Programm – ergänze die markierte Stelle</h3>
+              <div class="tprog">
+                <div class="lcode tctx ctxA" id="kCtxA"></div>
+                <label class="tslot"><span id="kSlotT">Deine Sätze</span>
+                  <textarea id="kAns" class="ans" spellcheck="false" autocomplete="off" autocapitalize="characters" rows="2"></textarea></label>
+                <div class="lcode tctx ctxB" id="kCtxB"></div>
+              </div>
+              <div class="lbtns">
+                <button class="btn go" type="button" id="kCheck">Prüfen</button>
+                <button class="btn" type="button" id="kHint">Tipp</button>
+                <button class="btn" type="button" id="kSol">Lösung zeigen</button>
+                <button class="btn" type="button" id="k3d">In 3D testen</button>
+              </div>
+              <div class="lfb" id="kFb" hidden></div>
+            </div>
+            <div class="krefs" id="kRefs"></div>
+            <div class="lfoot" id="kFoot"></div>
+          </div>
+        </div>
+      </div>
+      <div class="lright"><div class="win lprev" id="kPrev"></div></div>
+    </div>
+  </section>
+
+  <!-- ========== BEFEHLSÜBUNGEN ========== -->
+  <section class="screen" id="scr-uebungen" aria-label="Befehlsübungen" hidden>
+    <div class="cols">
+      <div class="win lnav">
+        <div class="wh"><span class="grow">Befehlsübungen</span></div>
+        <div class="lprog"><span class="bar"><i id="uBar"></i></span><span id="uCount"></span></div>
+        <div class="scroll" id="uList"></div>
+      </div>
+      <div class="win lmain">
+        <div class="wh"><span class="grow" id="uHead"></span><span class="info" id="uNum"></span></div>
+        <div class="scroll" id="uScroll">
+          <div class="lbody">
+            <div class="lgr" id="uGrp"></div>
+            <h2 id="uTitle"></h2>
+            <p class="tq" id="uQ"></p>
+            <h3>Programm – ergänze die markierte Stelle</h3>
+            <div class="tprog">
+              <div class="lcode tctx ctxA" id="uCtxA"></div>
+              <label class="tslot"><span>Deine Sätze</span>
+                <textarea id="uAns" class="ans" spellcheck="false" autocomplete="off" autocapitalize="characters" rows="2"></textarea></label>
+              <div class="lcode tctx ctxB" id="uCtxB"></div>
+            </div>
+            <div class="lbtns">
+              <button class="btn go" type="button" id="uCheck">Prüfen</button>
+              <button class="btn" type="button" id="uHint">Tipp</button>
+              <button class="btn" type="button" id="uSol">Lösung zeigen</button>
+              <button class="btn" type="button" id="u3d">In 3D testen</button>
+              <button class="btn" type="button" id="uRef">Befehl nachschlagen</button>
+            </div>
+            <div class="lfb" id="uFb" hidden></div>
+            <div class="lfoot" id="uFoot"></div>
+          </div>
+        </div>
+      </div>
+      <div class="lright"><div class="win lprev" id="uPrev"></div></div>
+    </div>
+  </section>
+  <!-- ========== PROGRAMM ========== -->
+  <section class="screen" id="scr-prog" aria-label="Programm bearbeiten">
+    <div class="cols">
+      <div class="win progwin">
+        <div class="wh"><span class="grow ptitle">Programm: <span id="pname"></span></span>
+          <button class="whbtn" id="btnKeysTog" type="button" aria-pressed="true">Tastenfeld</button>
+          <span class="info" id="progPos"></span></div>
+        <div class="editor" id="editor">
+          <div class="edrow">
+          <div class="gutter" aria-hidden="true"><div class="gutter-inner" id="gutterInner"></div></div>
+          <div class="code-wrap">
+            <div class="hl" aria-hidden="true"><div class="hl-inner" id="hlInner"></div></div>
+            <textarea id="code" spellcheck="false" autocomplete="off" autocapitalize="characters" wrap="off" aria-label="PAL-Programm"></textarea>
+          </div>
+          </div>
+        </div>
+      </div>
+      <div class="rcol" style="width: clamp(320px, 30vw, 520px)">
+        <div class="win" style="flex: 2">
+          <div class="wh"><span class="grow">Befehlshilfe</span><span class="info" id="helpWhat"></span></div>
+          <div class="helpdock" id="cmdHelp" role="note" aria-live="polite"></div>
+        </div>
+        <div class="win" style="flex: 1">
+          <div class="wh"><span class="grow">Meldungen</span><span class="info" id="progInfo"></span><span class="chip msgcount"></span></div>
+          <ul class="msglist" aria-live="polite"></ul>
+        </div>
+      </div>
+    </div>
+    <div class="entry">
+      <label class="lbl" for="inp">Eingabe</label>
+      <input id="inp" type="text" spellcheck="false" autocomplete="off" aria-describedby="inpState">
+      <span id="inpState"></span>
+    </div>
+    <div class="keys" id="keys"></div>
+  </section>
+
+  <!-- ========== SIMULATION ========== -->
+  <section class="screen" id="scr-sim" aria-label="Simulation" hidden>
+    <div class="cols">
+      <div class="win listwin">
+        <div class="wh"><span class="grow">Programm</span><span class="info" id="simPos"></span></div>
+        <div class="plist" id="plist"></div>
+      </div>
+      <div class="win simview">
+        <div class="vslot" id="slotSim">
+          <div class="viewport" id="viewport">
+            <canvas id="gl" aria-label="3D-Ansicht von Maschine, Rohteil, Werkzeug und Werkzeugbahn"></canvas>
+            <canvas id="gl2d" hidden aria-label="2D-Ansicht: Draufsicht und Ansicht von vorn mit Rohteil, Werkzeug und Werkzeugbahn"></canvas>
+            <div class="overlay dimsw" id="dimSw" role="group" aria-label="Darstellung">
+              <button type="button" data-dim="3d" aria-pressed="true">3D</button><button type="button" data-dim="2d" aria-pressed="false">2D</button>
+            </div>
+            <div class="overlay viewmenu" id="viewMenu">
+              <button class="vtoggle" type="button" id="btnView" aria-expanded="false" aria-controls="vmenu">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+                <span>Ansicht</span><span aria-hidden="true">▾</span></button>
+              <div class="vmenu" id="vmenu" hidden role="group" aria-label="Ansicht">
+                <div class="vsec">
+                  <span class="lbl">Blickrichtung</span>
+                  <div class="vgrid v4">
+                    <button class="vb" type="button" data-view="iso" title="Schräg von vorn oben">Iso</button>
+                    <button class="vb" type="button" data-view="top" title="Draufsicht">Oben</button>
+                    <button class="vb" type="button" data-view="front" title="Ansicht von vorn">Vorne</button>
+                    <button class="vb" type="button" data-view="right" title="Ansicht von rechts">Rechts</button>
+                  </div>
+                  <div class="vgrid">
+                    <button class="vb" type="button" id="btnFit" data-close title="Ansicht so einpassen, dass alles zu sehen ist">⤢ Einpassen</button>
+                    <button class="vb" type="button" id="btnOrtho" aria-pressed="false" title="Parallelprojektion ohne Perspektive – gut zum Ablesen von Maßen">Parallel</button>
+                  </div>
+                </div>
+                <div class="vsec">
+                  <span class="lbl">Werkstück und Bahn</span>
+                  <div class="vgrid">
+                    <button class="vb" type="button" id="btnCols" aria-pressed="true" hidden title="Bearbeitete Flächen in der Farbe des Werkzeugs einfärben">Werkzeugfarben</button>
+                    <button class="vb" type="button" id="btnPath" aria-pressed="false" title="Werkzeugbahn: G0 gestrichelt, G1/G2/G3 farbig">Bahn</button>
+                    <button class="vb" type="button" id="btnContour" aria-pressed="true" title="Programmierte Kontur bei Fräserradiuskorrektur G41/G42">Kontur</button>
+                    <button class="vb" type="button" id="btnSides" aria-pressed="false" hidden title="Ansicht von vorn und von rechts zusätzlich zur Draufsicht">Seitenansichten</button>
+                  </div>
+                </div>
+                <div class="vsec">
+                  <span class="lbl">Umgebung</span>
+                  <div class="vgrid">
+                    <button class="vb" type="button" id="btnMachine" aria-pressed="true" hidden>Maschine</button>
+                    <button class="vb" type="button" id="btnTable" aria-pressed="true" hidden title="Maschinentisch und Spannmittel">Tisch</button>
+                    <button class="vb" type="button" id="btnWks" aria-pressed="true" hidden title="Maschinennullpunkt M und Werkstücknullpunkt W mit Achsen">Nullpunkte</button>
+                  </div>
+                </div>
+                <div class="vsec">
+                  <span class="lbl">Effekte</span>
+                  <div class="vgrid">
+                    <button class="vb" type="button" id="btnChips" aria-pressed="true" hidden>Späne</button>
+                    <button class="vb" type="button" id="btnCool" aria-pressed="true" hidden>Kühlmittel</button>
+                    <button class="vb" type="button" id="btnSound" aria-pressed="false" title="Spindel- und Schnittgeräusche">Ton</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="overlay legend" id="pathLegend" aria-hidden="true">
+              <span><i style="border-top:2px dashed #e6474d"></i>G0</span>
+              <span><i style="border-color:#12b887"></i>G1</span>
+              <span><i style="border-color:#4dabf7"></i>G2</span>
+              <span><i style="border-color:#8c80fa"></i>G3</span>
+              <span><i style="border-color:#f5b700;border-top-width:3px"></i>Kontur</span>
+            </div>
+            <span class="vlbl" id="lblW" hidden>W</span>
+            <span class="vlbl" id="lblM" hidden>M</span>
+            <span class="vlbl axl" id="lblWX" hidden style="color:#d63a3a">X+</span>
+            <span class="vlbl axl" id="lblWY" hidden style="color:#2f8a3e">Y+</span>
+            <span class="vlbl axl" id="lblWZ" hidden style="color:#2f6fd6">Z+</span>
+            <div class="overlay partbar" id="partBar" hidden role="group" aria-label="Fertigteil">
+              <button class="pcalc" type="button" id="btnPartCalc" title="Das fertige Bauteil wird aus allen Werkzeugbewegungen exakt berechnet und ohne Maschine angezeigt: runde Bohrungen, scharfe Kanten. Dauert einige Sekunden.">Bauteil herausnehmen</button>
+              <span class="pinfo" id="partInfo" hidden>Fertiges Bauteil</span>
+              <button type="button" id="btnPartStl" hidden title="Fertigteil als STL-Datei speichern (Millimeter, Ursprung: Rohteilecke links vorn unten)">STL speichern</button>
+              <button type="button" id="btnPartBack" hidden>Zurück in die Maschine</button>
+            </div>
+            <div class="overlay nogl" id="noGL" hidden role="status">
+              <div><b>3D-Ansicht nicht verfügbar – 2D-Draufsicht aktiv.</b> <span id="noGLWhy"></span>
+              Abhilfe: In Chrome/Edge unter Einstellungen → System „Grafikbeschleunigung verwenden“ einschalten und den Browser neu starten; in Firefox unter Einstellungen → Allgemein → Leistung die Hardwarebeschleunigung erlauben.</div>
+              <button class="icon-btn" id="noGLClose" type="button" aria-label="Hinweis schließen">✕</button>
+            </div>
+          </div>
+        </div>
+        <div class="transport" role="toolbar" aria-label="Programmablauf">
+          <div class="seg" role="group" aria-label="Betriebsart">
+            <button type="button" id="mAuto" aria-pressed="true" title="Automatik: alle Sätze laufen nacheinander durch" aria-label="Automatik">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 3.5h7M1.5 8h7M1.5 12.5h7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M12.5 2.5v10M10 10.2l2.5 2.6 2.5-2.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <button type="button" id="mSingle" aria-pressed="false" title="Einzelsatz: jeder Zyklus-Start führt genau einen Satz aus" aria-label="Einzelsatz">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5h8.5M6 12.5h8.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" opacity=".45"/><path d="M6 8h8.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M1.2 5.2L4 8l-2.8 2.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          </div>
+          <button class="btn ib" id="btnReset" type="button" title="Reset: Rohteil zurücksetzen, Programm an den Anfang" aria-label="Reset">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.5-3.6M3 2v3h3" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+          <button class="btn go ib" id="btnPlay" type="button" title="Zyklus-Start">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg>
+            <span class="sr" id="btnPlayTxt">Zyklus-Start</span></button>
+          <button class="btn ib" id="btnEnd" type="button" title="Bis Ende: sofort bis zum Programmende rechnen" aria-label="Bis Ende">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2.5v11l6-5.5zM8 2.5v11l6-5.5z" fill="currentColor"/></svg></button>
+          <label class="speed" for="speedSel" title="Tempo der Simulation">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 11.5a5.5 5.5 0 1 1 11 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M8 11.5l3-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            <span class="sr">Tempo</span>
+            <select id="speedSel">
+              <option value="1">1×</option><option value="2">2×</option><option value="5">5×</option>
+              <option value="10" selected>10×</option><option value="25">25×</option><option value="50">50×</option>
+              <option value="100">100×</option><option value="300">300×</option>
+            </select></label>
+          <div class="tl-wrap">
+            <input type="range" id="timeline" min="0" max="1000" value="0" aria-label="Zeitleiste">
+            <span id="timeTxt">0:00 / 0:00</span>
+          </div>
+          <span id="vol" hidden></span>
+        </div>
+      </div>
+      <div class="rcol" style="width: clamp(300px, 26vw, 460px)">
+        <div class="win dtwin">
+          <div class="wh"><span class="grow">Position</span><span class="info" id="droZp">Werkstück G54</span></div>
+          <div class="dro" aria-label="Positionsanzeige">
+            <span></span><span class="lbl" style="text-align:right">Ist</span><span class="lbl" style="text-align:right">Restweg</span>
+            <span class="ax">X</span><span class="v" id="droX">0,000</span><span class="rw" id="rwX">0,000</span>
+            <span class="ax">Y</span><span class="v" id="droY">0,000</span><span class="rw" id="rwY">0,000</span>
+            <span class="ax">Z</span><span class="v" id="droZ">0,000</span><span class="rw" id="rwZ">0,000</span>
+            <span class="mks"><span>Maschine</span><span id="droM"></span></span>
+          </div>
+          <div class="techw">
+            <div class="tsec" aria-hidden="true"><span>Technologie</span></div>
+            <div class="trow"><span class="lbl">T</span><span class="grow" id="techT" style="font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span></div>
+            <div class="trow"><span class="lbl">S</span><span class="val" id="techS"></span><span class="bar"><i id="barS"></i></span><span class="side" id="techSd"></span></div>
+            <div class="trow"><span class="lbl">F</span><span class="val" id="techF"></span><span class="bar"><i id="barF"></i></span><span class="side" id="techFd"></span></div>
+            <div class="satz" id="techVc"></div>
+            <div class="modal" id="modal"></div>
+            <div class="satz" id="techN"></div>
+          </div>
+        </div>
+        <div class="win" style="flex: 1">
+          <div class="wh"><span class="grow">Meldungen</span><span class="chip msgcount"></span></div>
+          <ul class="msglist" aria-live="polite"></ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== WERKZEUGE ========== -->
+  <section class="screen" id="scr-tools" aria-label="Werkzeugtabelle" hidden>
+    <div class="cols">
+      <div class="win" style="flex: 1">
+        <div class="wh"><span class="grow">Werkzeuge</span><span class="info" id="toolCount"></span></div>
+        <div class="scroll">
+          <table class="grid" id="toolTable">
+            <thead><tr><th class="l">T</th><th class="l">Bezeichnung</th><th>Ø D</th><th>r / ∠</th><th>Schneid.</th><th>Ausk.</th><th>z</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="wfoot">
+          <button class="btn" id="btnToolNew" type="button">+ Neues Werkzeug</button>
+          <button class="btn" id="btnToolCopy" type="button">Kopieren</button>
+          <button class="btn" id="btnToolDel" type="button">Löschen</button>
+          <span class="grow"></span>
+          <button class="btn" id="btnFactory" type="button">Werkseinstellungen</button>
+        </div>
+      </div>
+      <div class="rcol" style="width: clamp(440px, 40vw, 660px)">
+        <div class="win" style="flex: 1">
+          <div class="wh"><span class="grow" id="tdTitle">T1</span><span class="info hot" id="tdState"></span></div>
+          <div class="scroll">
+            <div style="display:flex; gap:14px; padding:12px 14px">
+              <div class="tdleft">
+                <div id="tdSketch"></div>
+                <div id="tdColor"></div>
+              </div>
+              <div style="flex:1; display:flex; flex-direction:column; gap:8px; min-width:0">
+                <span class="lbl">Typ</span>
+                <div class="typs" id="tdTypes"></div>
+                <div class="fgrid" id="tdFields" style="margin-top:4px"></div>
+              </div>
+            </div>
+            <div class="hintbox tdhint" id="tdHint"></div>
+          </div>
+        </div>
+        <div class="kp" id="kpTools"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== ROHTEIL / NULLPUNKT ========== -->
+  <section class="screen" id="scr-stock" aria-label="Rohteil und Nullpunkt" hidden>
+    <div class="cols">
+      <div class="rcol" style="width: clamp(300px, 23vw, 370px)">
+        <div class="win">
+          <div class="wh">Rohteil</div>
+          <div class="pad">
+            <div class="fgrid">
+              <label class="fld" style="grid-column:1/-1"><span class="lbl">Länge L (X)</span><span class="field"><input id="stL" type="number" step="any" inputmode="decimal" min="1"><em>mm</em></span></label>
+              <label class="fld"><span class="lbl">Breite B (Y)</span><span class="field"><input id="stB" type="number" step="any" inputmode="decimal" min="1"><em>mm</em></span></label>
+              <label class="fld"><span class="lbl">Höhe H (Z)</span><span class="field"><input id="stH" type="number" step="any" inputmode="decimal" min="0.5"><em>mm</em></span></label>
+              <label class="fld"><span class="lbl">Lage X (MKS)</span><span class="field"><input id="stX" type="number" step="any" inputmode="decimal"><em>mm</em><button class="rst" type="button" data-rst="stX" title="Lage X auf Standardwert zurücksetzen" aria-label="Lage X auf Standardwert zurücksetzen"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.5-3.6M3 2v3h3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span></label>
+              <label class="fld"><span class="lbl">Lage Y (MKS)</span><span class="field"><input id="stY" type="number" step="any" inputmode="decimal"><em>mm</em><button class="rst" type="button" data-rst="stY" title="Lage Y auf Standardwert zurücksetzen" aria-label="Lage Y auf Standardwert zurücksetzen"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.5-3.6M3 2v3h3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span></label>
+            </div>
+            <div class="fld"><span class="lbl">Werkstoff (Farbe)</span>
+              <div class="pills" id="matPills">
+                <button class="pill" type="button" data-mat="alu">Aluminium</button>
+                <button class="pill" type="button" data-mat="steel">Stahl</button>
+                <button class="pill" type="button" data-mat="pom">Kunststoff</button>
+              </div></div>
+            <div class="fld"><span class="lbl">Spannmittel</span>
+              <div class="pills" id="clampPills">
+                <button class="pill" type="button" data-vise="0">Parallelunterlagen</button>
+                <button class="pill" type="button" data-vise="1">Schraubstock</button>
+              </div></div>
+            <p class="note" id="stockNote"></p>
+          </div>
+        </div>
+        <div class="win" style="flex:1">
+          <div class="wh">Maschine</div>
+          <div class="scroll"><div class="pad">
+            <div class="fgrid">
+              <label class="fld"><span class="lbl">Eilgang</span><span class="field"><input id="mRapid" type="number" step="any" inputmode="decimal"><em>mm/min</em></span></label>
+              <label class="fld"><span class="lbl">max. Drehzahl</span><span class="field"><input id="mMaxRpm" type="number" step="any" inputmode="decimal"><em>1/min</em></span></label>
+            </div>
+            <span class="lbl">Startpunkt / Werkzeugwechsel (MKS)</span>
+            <div class="fgrid c3">
+              <label class="fld"><span class="lbl">X</span><span class="field"><input id="mTcpX" type="number" step="any" inputmode="decimal"></span></label>
+              <label class="fld"><span class="lbl">Y</span><span class="field"><input id="mTcpY" type="number" step="any" inputmode="decimal"></span></label>
+              <label class="fld"><span class="lbl">Z</span><span class="field"><input id="mTcpZ" type="number" step="any" inputmode="decimal"></span></label>
+            </div>
+          </div></div>
+        </div>
+      </div>
+      <div class="win" style="flex: 1">
+        <div class="wh"><span class="grow">Nullpunkt wählen</span><span class="info">Ecke antippen</span></div>
+        <div style="flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; padding:10px; min-height:0">
+          <div style="flex:1; width:100%; min-height:0; display:flex; justify-content:center"><svg class="cornerSvg" id="cornerSvg" role="group" aria-label="Rohteil mit wählbaren Bezugspunkten"></svg></div>
+          <div class="selbadge" id="selBadge"></div>
+          <p style="margin:0; font-size:14px; color:var(--muted); max-width:560px; text-align:center; line-height:1.45">Erst rechts in der Tabelle den Nullpunkt (G54–G57) anklicken, dann eine Ecke antippen. Die Maschinenkoordinaten der Ecke werden in die Tabelle eingetragen.</p>
+        </div>
+      </div>
+      <div class="win" style="width: clamp(330px, 28vw, 470px); flex: none">
+        <div class="wh"><span class="grow">Nullpunkttabelle</span><span class="info">Zeile wählen</span></div>
+        <table class="grid zpt" id="zpTable">
+          <thead><tr><th class="l">NP</th><th>X</th><th>Y</th><th>Z</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <div class="pad">
+          <span class="lbl">Weitere Bezugspunkte</span>
+          <div class="pills" id="extraPills">
+            <button class="pill" type="button" data-pt="ctop">Mitte oben</button>
+            <button class="pill" type="button" data-pt="cbot">Mitte unten</button>
+          </div>
+          <p class="note" id="zpNote"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== DATEIEN ========== -->
+  <section class="screen" id="scr-files" aria-label="Projekte" hidden>
+    <div class="cols">
+      <div class="win" style="flex: 1">
+        <div class="wh">Projekte</div>
+        <div class="exlist">
+          <span class="lbl">Im Browser gespeichert</span>
+          <div id="libList" style="display:flex;flex-direction:column;gap:8px"></div>
+          <span class="lbl" style="margin-top:10px">Beispielprojekte</span>
+          <div id="exList" style="display:flex;flex-direction:column;gap:8px"></div>
+        </div>
+      </div>
+      <div class="rcol" style="width: clamp(330px, 32vw, 520px)">
+        <div class="win">
+          <div class="wh">Aktuelles Projekt</div>
+          <div class="pad">
+            <label class="fld"><span class="lbl">Name</span><span class="field"><input id="nameIn" type="text" maxlength="80" autocomplete="off"></span></label>
+            <div class="pills" style="flex-wrap:nowrap;align-items:center">
+              <button class="btn go" id="btnLibSave" type="button" style="flex:2">Im Browser speichern</button>
+              <button class="btn" id="btnLibCopy" type="button" style="flex:1">Als Kopie</button>
+            </div>
+            <span id="libState" class="libstate"></span>
+            <dl class="kv" id="curProj"></dl>
+            <span class="lbl" style="margin-top:4px">Projektdatei</span>
+            <div class="pills" style="flex-wrap:nowrap">
+              <button class="btn" id="btnNew" type="button" style="flex:1;padding:8px 6px">Neu</button>
+              <button class="btn" id="btnOpenProj" type="button" style="flex:1;padding:8px 6px">Öffnen …</button>
+              <button class="btn" id="btnSaveProj" type="button" style="flex:1;padding:8px 6px">Speichern</button>
+            </div>
+            <input type="file" id="projIn" accept=".json,application/json" hidden>
+            <p class="note">Ein Projekt enthält Programm, Werkzeugtabelle, Rohteil, Nullpunkte und Maschinenwerte – geladen läuft es überall genauso. Strg+S speichert die Projektdatei.</p>
+            <p class="note" id="fileMsg" hidden></p>
+          </div>
+        </div>
+        <div class="win">
+          <div class="wh">NC-Programm</div>
+          <div class="pad">
+            <dl class="kv" id="curProg"></dl>
+            <div class="pills" style="flex-wrap:nowrap">
+              <button class="btn" id="btnOpen" type="button" style="flex:1;padding:8px 6px">Nur Programm öffnen …</button>
+              <button class="btn" id="btnSave" type="button" style="flex:1;padding:8px 6px">Nur Programm speichern (.nc)</button>
+            </div>
+            <input type="file" id="fileIn" accept=".nc,.txt,.pal,.mpf,.cnc,.h,text/plain" hidden>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<nav class="softkeys" aria-label="Bildschirme">
+  <button class="sk sk-home" type="button" data-go="start">Start</button>
+  <button class="sk" type="button" data-go="prog">Programm</button>
+  <button class="sk" type="button" data-go="sim">Simulation</button>
+  <button class="sk" type="button" data-go="tools">Werkzeuge</button>
+  <button class="sk" type="button" data-go="stock">Rohteil / Nullpunkt</button>
+  <button class="sk" type="button" data-go="files">Projekte</button>
+  <button class="sk ak ak-tutorial" type="button" id="kkPrev" title="Vorheriger Schritt">◀ Schritt</button>
+  <button class="sk ak ak-tutorial" type="button" id="kkNext" title="Nächster Schritt">Schritt ▶</button>
+  <button class="sk ak ak-tutorial" type="button" id="kkOpen" title="Zum ersten noch nicht erledigten Schritt">Offener Schritt</button>
+  <button class="sk ak ak-tutorial" type="button" id="kkClear" title="Eingabe dieses Schritts leeren">Eingabe leeren</button>
+  <button class="sk ak ak-tutorial sk-warn" type="button" id="kkReset" title="Fortschritt und alle Eingaben des Tutorials löschen">Alles zurücksetzen</button>
+  <span class="gap"><button class="sk go" type="button" id="skBack" hidden>← Zurück</button></span>
+  <button class="sk go" type="button" id="skApply" style="visibility:hidden">Übernehmen</button>
+  <button class="sk" type="button" id="skCancel" style="visibility:hidden">Abbrechen</button>
+  <span class="rbtns">
+  <button class="infobtn" id="btnFull" type="button" aria-label="Vollbild" aria-pressed="false" title="Vollbild" hidden>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="fs-on"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></g><g class="fs-off" style="display:none"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></g></svg>
+  </button>
+  <button class="infobtn" id="btnSet" type="button" aria-label="Einstellungen" aria-haspopup="dialog" title="Einstellungen">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+  </button>
+  <button class="infobtn" id="btnHelp" type="button" aria-label="Hilfe zur Bedienung" aria-haspopup="dialog" title="Hilfe zur Bedienung">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.4-2.7 4.1M12 17.4h.01"/></svg>
+  </button>
+  <button class="infobtn" id="btnInfo" type="button" aria-label="Über den PAL-Frässimulator" aria-haspopup="dialog" title="Über den PAL-Frässimulator">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.5h.01"/></svg>
+  </button>
+  </span>
+</nav>
+<div class="dlg-back" id="kResetBack" hidden>
+  <div class="win dlg" role="dialog" aria-modal="true" aria-labelledby="kResetT">
+    <div class="wh" id="kResetT">Tutorial zurücksetzen</div>
+    <p>Der Fortschritt aller Schritte und alle Eingaben im Tutorial werden gelöscht. Das Tutorial beginnt wieder bei Schritt 1. Befehlsübungen und Freies Fräsen bleiben unverändert.</p>
+    <div class="wfoot">
+      <button class="btn" type="button" id="kResetNo">Abbrechen</button>
+      <button class="btn stop" type="button" id="kResetYes">Alles zurücksetzen</button>
+    </div>
+  </div>
+</div>
+<div class="dlg-back" id="helpBack" hidden>
+  <div class="win helpdlg" role="dialog" aria-modal="true" aria-labelledby="helpT">
+    <div class="wh"><span class="grow" id="helpT">Hilfe zur Bedienung</span><button class="icon-btn" id="helpClose" type="button" aria-label="Hilfe schließen" style="color:#c7ced6">✕</button></div>
+    <div class="helpwrap"><div class="helpcols">
+<section class="hsec"><h3>Aufbau</h3><div class="hbody">
+  <p>Die <b>Startseite</b> führt zu vier Bereichen. Unten links bringt „Start“ jederzeit dorthin zurück. Unten rechts schaltet das <b>Pfeil-Symbol</b> auf Vollbild und zurück, das <b>Zahnrad</b> öffnet die Einstellungen (dunkle oder helle Darstellung, Auflösung des Werkstücks), <b>?</b> diese Hilfe und <b>i</b> die Programminformation.</p>
+  <table>
+    <tr><td>Tutorial</td><td>geführter Kurs: Schritt für Schritt zum eigenen Programm</td></tr>
+    <tr><td>Befehlsübersicht</td><td>jeden Befehl nachlesen, mit Beispiel in der Vorschau</td></tr>
+    <tr><td>Befehlsübungen</td><td>zu jedem Befehl eine Übung, automatisch geprüft</td></tr>
+    <tr><td>Freies Fräsen</td><td>eigene PAL-Programme schreiben, Maschine einrichten und in 2D und 3D simulieren</td></tr>
+  </table>
+  <p>Programm, Einrichtung, Übungseingaben und Fortschritt bleiben in diesem Browser gespeichert. In einem anderen Browser oder auf einem anderen Gerät beginnt man neu – Projekte lassen sich dafür als Datei speichern.</p>
+</div></section>
+
+<section class="hsec"><h3>Freies Fräsen: Programm</h3><div class="hbody">
+  <p>Das Programm kann direkt im Editor getippt oder über die <b>Eingabezeile</b> mit dem Tastenfeld aufgebaut werden.</p>
+  <table>
+    <tr><td>Eingabezeile</td><td>zeigt den Satz unter dem Cursor; Änderungen wirken sofort im Programm</td></tr>
+    <tr><td>Satz übernehmen</td><td>bzw. Enter: legt den nächsten Satz mit fortlaufender Satznummer an</td></tr>
+    <tr><td>Papierkorb (rot)</td><td>löscht den aktuellen Satz (die Zeile unter dem Cursor)</td></tr>
+    <tr><td>Tastenfeld</td><td>Tasten kurz tippen fügt ein, lange drücken zeigt die Hilfe zu Befehl oder Adresse; ▶ blättert weiter. Ein- und ausblenden mit „Tastenfeld“ im Fensterkopf</td></tr>
+    <tr><td>Befehlshilfe</td><td>rechts oben: Skizze und Adressen zum Befehl im aktuellen Satz, Pflichtangaben sind umrahmt</td></tr>
+    <tr><td>Meldungen</td><td>Fehler und Warnungen werden beim Tippen geprüft; Klick auf eine Meldung springt zum Satz</td></tr>
+  </table>
+  <p>Auf dem Tablet erscheint die Bildschirmtastatur nur, wenn das Tastenfeld ausgeblendet ist.</p>
+</div></section>
+
+<section class="hsec"><h3>Freies Fräsen: Simulation</h3><div class="hbody">
+  <table>
+    <tr><td>Zyklus-Start</td><td>startet bzw. hält das Programm an (Leertaste)</td></tr>
+    <tr><td>Automatik / Einzelsatz</td><td>durchlaufen oder Satz für Satz, jeweils weiter mit Zyklus-Start</td></tr>
+    <tr><td>Reset</td><td>Rohteil zurücksetzen, Programm an den Anfang</td></tr>
+    <tr><td>Bis Ende</td><td>sofort bis zum Programmende rechnen</td></tr>
+    <tr><td>Tempo, Zeitleiste</td><td>Geschwindigkeit wählen, vor- und zurückspulen</td></tr>
+    <tr><td>Programmliste</td><td>Klick auf einen Satz springt an dessen Anfang (Satzvorlauf)</td></tr>
+    <tr><td>Position</td><td>Istwert und Restweg im Werkstückkoordinatensystem, darunter die Maschinenkoordinaten</td></tr>
+    <tr><td>Technologie</td><td>Werkzeug, Drehzahl, Vorschub, aktive Wegbedingungen</td></tr>
+  </table>
+  <p>Kollisionen werden gemeldet bei Eilgang im Material, bei stehender Spindel und wenn die Zustellung die Schneidenlänge übersteigt.</p>
+</div></section>
+
+<section class="hsec"><h3>3D-Ansicht</h3><div class="hbody">
+  <table>
+    <tr><td>Linke Maustaste</td><td>Ansicht drehen</td></tr>
+    <tr><td>Rechte Taste / Shift</td><td>verschieben</td></tr>
+    <tr><td>Mausrad</td><td>zoomen (Touch: zwei Finger)</td></tr>
+    <tr><td>3D / 2D</td><td>oben rechts umschalten: 3D-Maschine oder 2D mit Draufsicht und Ansicht von vorn. Aus der Befehlsübersicht („Ausprobieren“) startet 2D, sonst 3D</td></tr>
+    <tr><td>Menü „Ansicht“</td><td>Blickrichtung Iso, Oben, Vorne, Rechts; Bahn, Kontur, Ton und Parallelprojektion ein- und ausschalten</td></tr>
+    <tr><td>Kontur (gelb)</td><td>bei Fräserradiuskorrektur G41/G42 die programmierte Werkstückkontur – auf der Oberseite und in Frästiefe. Der Fräser fährt um seinen Radius versetzt daneben</td></tr>
+  </table>
+  <p>Der Tisch fährt X und Y, der Spindelkopf Z – wie an der echten Maschine. Späne, Kühlmittelstrahl und Ton (Spindel, Zerspanen, Eilgang, Werkzeugwechsel) laufen mit.</p>
+</div></section>
+
+<section class="hsec"><h3>Freies Fräsen: Einrichten</h3><div class="hbody">
+  <table>
+    <tr><td>Werkzeuge</td><td>Werkzeugtabelle: Typ, Durchmesser, Schneidenlänge, Farbe. Neu, Kopieren, Löschen, Werkseinstellungen</td></tr>
+    <tr><td>Rohteil / Nullpunkt</td><td>Rohteilmaße und Lage, Werkstoff, Spannmittel, Eilgang, Höchstdrehzahl und Werkzeugwechselpunkt</td></tr>
+    <tr><td>Nullpunkt setzen</td><td>in der Nullpunkttabelle G54–G57 eine Zeile wählen, dann eine Ecke des Rohteils antippen – die Koordinaten werden eingetragen</td></tr>
+    <tr><td>Übernehmen / Abbrechen</td><td>Änderungen in diesen Bildschirmen gelten erst nach „Übernehmen“</td></tr>
+  </table>
+</div></section>
+
+<section class="hsec"><h3>Freies Fräsen: Projekte</h3><div class="hbody">
+  <p>Ein Projekt enthält Programm, Werkzeugtabelle, Rohteil, Nullpunkte und Maschinenwerte.</p>
+  <table>
+    <tr><td>Im Browser speichern</td><td>legt das Projekt in der Liste „Im Browser gespeichert“ ab; „Als Kopie“ speichert unter neuem Namen</td></tr>
+    <tr><td>Beispielprojekte</td><td>fertige Programme zum Ausprobieren</td></tr>
+    <tr><td>Projektdatei</td><td>Neu, Öffnen und Speichern als .json-Datei (Strg + S) – zum Weitergeben oder für ein anderes Gerät</td></tr>
+    <tr><td>NC-Programm</td><td>nur das Programm als .nc-Datei öffnen oder speichern</td></tr>
+  </table>
+</div></section>
+
+<section class="hsec"><h3>Befehlsübersicht</h3><div class="hbody">
+  <p>Links die Befehle nach Gruppen, darüber ein Suchfeld (z. B. „G41“ oder „Tasche“, Enter öffnet den ersten Treffer). In der Mitte Erklärung, Adressen, Merksatz und ein Beispielprogramm.</p>
+  <p>Die <b>Vorschau</b> rechts spielt das Beispiel ab: oben die Draufsicht, unten die Ansicht von vorn, die Bahn farbig nach G0/G1/G2/G3 und das zerspante Material dunkler. Bei G41/G42 ist die programmierte Kontur gelb, die türkisen Kreise zeigen den Fräser daneben. Gibt es mehrere Beispiele (z. B. G41 und G42), werden sie über die Knöpfe über dem Programm gewählt. Der laufende Satz wird im Beispiel markiert. „Ausprobieren“ öffnet das Beispiel in Freies Fräsen.</p>
+</div></section>
+
+<section class="hsec"><h3>Tutorial</h3><div class="hbody">
+  <p>Ein Kurs in Kapiteln, vom ersten Satz bis zum kompletten Programm. Jeder Schritt ist links markiert:</p>
+  <table>
+    <tr><td>Info</td><td>Erklärung, rechts läuft eine Vorführung; weiter mit „Verstanden – weiter“</td></tr>
+    <tr><td>Aufgabe</td><td>einen oder wenige Sätze ergänzen – geprüft wird die Werkzeugbahn</td></tr>
+    <tr><td>Projekt</td><td>ein ganzes Programm nach Zeichnung – geprüft wird das <b>fertige Werkstück</b>. Anfahrwege, Zustellungen und Reihenfolge sind frei; gemeldet wird, wo zu viel oder zu wenig gefräst wurde</td></tr>
+  </table>
+  <p>Der nächste Schritt wird frei, wenn der vorige gelöst ist. „Alle Schritte freigeben“ unten in der Liste hebt die Reihenfolge auf. Die untere Leiste bietet im Tutorial: ◀ Schritt / Schritt ▶, „Offener Schritt“ (zum ersten nicht erledigten Schritt), „Eingabe leeren“ und „Alles zurücksetzen“ (löscht Fortschritt und Eingaben des Tutorials nach einer Rückfrage). In der Vorschau ist das Ziel türkis (fertiges Werkstück) bzw. gestrichelt (Bahn). Unter „Nachschlagen“ öffnen sich die passenden Befehle; der grüne Balken führt zurück zum Schritt.</p>
+</div></section>
+
+<section class="hsec"><h3>Befehlsübungen</h3><div class="hbody">
+  <p>Zu jedem Befehl eine Übung. Das Programm ist vorgegeben, an der markierten Stelle fehlen deine Sätze.</p>
+  <table>
+    <tr><td>Prüfen</td><td>(Strg + Enter) vergleicht die Werkzeugbahn und die Einstellungen mit der Lösung – gleichwertige Schreibweisen zählen auch</td></tr>
+    <tr><td>Vorschau</td><td>das Ziel gestrichelt, nach dem Prüfen dein Programm darüber</td></tr>
+    <tr><td>Tipp, Lösung</td><td>Hinweis bzw. Musterlösung; gelöst ist die Übung erst, wenn sie selbst eingegeben und geprüft wurde</td></tr>
+    <tr><td>In 3D testen</td><td>dein Programm in der 3D-Simulation</td></tr>
+    <tr><td>Befehl nachschlagen</td><td>springt zum Befehl in der Befehlsübersicht; der grüne Balken dort führt zurück zur Übung</td></tr>
+  </table>
+</div></section>
+
+<section class="hsec"><h3>Programme aus den Lernbereichen in 3D</h3><div class="hbody">
+  <p>Das Programm wird in Freies Fräsen geladen, das eigene Programm dort wird so lange zurückgelegt. Mit dem grünen Zurück-Knopf unten (z. B. „← Tutorial“) oder mit „Start“ geht es zurück – das eigene Programm ist dann wieder da.</p>
+</div></section>
+
+<section class="hsec"><h3>Grenzen der Simulation</h3><div class="hbody">
+  <p>Nicht enthalten sind Schwenken G15/G16 (die Simulation bricht mit einer Meldung ab), Konturtaschen G34–G39, Außengewindefräsen G89, trochoidale Schruppbahnen und die Werkzeuglängenkorrektur TL. Der Simulator ist ein Lehr- und Übungswerkzeug und ersetzt keine Prüfung an der echten Maschine.</p>
+</div></section>
+    </div></div>
+  </div>
+</div>
+
+
+<div class="dlg-back" id="setBack" hidden>
+  <div class="win setdlg" role="dialog" aria-modal="true" aria-labelledby="setT">
+    <div class="wh"><span class="grow" id="setT">Einstellungen</span><button class="icon-btn" id="setClose" type="button" aria-label="Schließen">✕</button></div>
+    <div class="setbody">
+      <div class="setrow">
+        <div class="settxt"><b>Darstellung</b><span>Dunkle oder helle Oberfläche</span></div>
+        <div class="seg" id="setTheme" role="group" aria-label="Darstellung"><button type="button" data-th="dark" aria-pressed="true">Dunkel</button><button type="button" data-th="light" aria-pressed="false">Hell</button></div>
+      </div>
+      <div class="setrow">
+        <div class="settxt"><b>Auflösung Werkstück</b><span>Feiner zeigt Konturen genauer, rechnet aber langsamer.</span></div>
+        <select id="setRes" aria-label="Auflösung Werkstück"><option value="200">grob (schnell)</option><option value="360">mittel</option><option value="560">fein</option><option value="800">sehr fein (langsamer)</option></select>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="dlg-back" id="infoBack" hidden>
+  <div class="win about" role="dialog" aria-modal="true" aria-labelledby="aboutT">
+    <div class="wh"><span class="grow">Über</span><button class="icon-btn" id="infoClose" type="button" aria-label="Schließen">✕</button></div>
+    <div class="about-head"><svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="56" height="56" aria-hidden="true">
+  <rect width="64" height="64" rx="14" fill="#1d2328"/>
+  <path d="M14 0H32V64H14A14 14 0 0 1 0 50V14A14 14 0 0 1 14 0Z" fill="#262d34"/>
+  <rect x="0.5" y="0.5" width="63" height="63" rx="13.5" fill="none" stroke="#ffffff" stroke-opacity=".08"/>
+  <rect x="11.5" y="10" width="9" height="15" rx="2" fill="#4b545e"/>
+  <rect x="13" y="24" width="6" height="16" rx="1" fill="#aab2bb"/>
+  <path d="M13 29l6-2.4M13 34l6-2.4M13 39l6-2.4" stroke="#6b7580" stroke-width="1.4" stroke-linecap="round"/>
+  <rect x="6" y="40" width="20" height="14" rx="2.5" fill="#6f7984"/>
+  <rect x="12" y="40" width="8" height="4.5" fill="#058b8c"/>
+  <rect x="37" y="17" width="17" height="3.6" rx="1.8" fill="#058b8c"/>
+  <rect x="37" y="25" width="12" height="3.6" rx="1.8" fill="#5c6670"/>
+  <rect x="37" y="33" width="19" height="3.6" rx="1.8" fill="#058b8c"/>
+  <rect x="37" y="41" width="10" height="3.6" rx="1.8" fill="#5c6670"/>
+  <rect x="37" y="49" width="14" height="3.6" rx="1.8" fill="#058b8c" fill-opacity=".7"/>
+</svg>
+<div><h2 id="aboutT">PAL-Frässimulator</h2><p>Fräsen mit PAL im Browser simulieren</p></div></div>
+    <div class="about-body">
+      CNC-Fräsprogramme nach PAL (Prüfungsaufgaben- und Lehrmittelentwicklungsstelle der IHK) schreiben, prüfen und in 2D und 3D simulieren – ohne Installation, direkt im Browser.
+      Alle Daten bleiben in diesem Browser bzw. in den gespeicherten Projektdateien.
+    </div>
+    <dl class="about-meta">
+      <dt>Version</dt><dd>0.2.55</dd>
+      <dt>Entwicklung</dt><dd>Patrick Tschorn</dd>
+      <dt>Hinweis</dt><dd>Lehr- und Übungswerkzeug – ersetzt keine Prüfung an der echten Maschine.</dd>
+    </dl>
+  </div>
+</div>
+<div class="dlg-back" id="dlgBack" hidden>
+  <div class="win dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT">
+    <div class="wh" id="dlgT">Änderungen nicht übernommen</div>
+    <p id="dlgTxt"></p>
+    <div class="wfoot">
+      <button class="btn" type="button" id="dlgStay">Zurück</button>
+      <button class="btn" type="button" id="dlgDrop">Verwerfen</button>
+      <button class="btn go" type="button" id="dlgApply">Übernehmen</button>
+    </div>
+  </div>
+</div>
+<script src="js/pal-kern.js"></script>
+<script src="js/beispiele.js"></script>
+<script src="js/befehlshilfe.js"></script>
+<script src="js/fertigteil.js"></script>
+<script src="js/oberflaeche.js"></script>
+<script src="js/lernen/lektionen.js"></script>
+<script src="js/lernen/pruefung.js"></script>
+<script src="js/lernen/gemeinsam.js"></script>
+<script src="js/lernen/grafiken.js"></script>
+<script src="js/lernen/befehle.js"></script>
+<script src="js/lernen/uebungen.js"></script>
+<script src="js/lernen/tutorial-kurs.js"></script>
+<script src="js/lernen/tutorial.js"></script>
+<script src="js/start.js"></script>
+</body>
+</html>

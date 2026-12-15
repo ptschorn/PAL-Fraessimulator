@@ -6,7 +6,7 @@ const START = (() => {
     const p = SIMAPP.projectName;
     $('stProj').textContent = p && p !== 'Kein Projekt geladen' ? `Projekt: ${p}` : 'Neues Programm beginnen';
     $('stCmds').textContent = `${LESSONS.length} Befehle`;
-    $('stUeb').textContent = `${UEB.solved} von ${LESSONS.length} gelöst`;
+    $('stUeb').textContent = UEB.solved ? `${UEB.solved} Aufgaben gelöst` : '4 Bereiche · 3 Stufen';
     $('stTut').textContent = TUT.status;
   }
   if (!$('scr-start').hidden) enter();
