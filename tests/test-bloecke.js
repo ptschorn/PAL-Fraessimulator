@@ -23,7 +23,7 @@ for (const s of ALT.kapitel[0].steps) {
   ok(JSON.stringify(b.filter(x => x.type === 'befehl').map(x => x.id)) === JSON.stringify(s.cmds || []), s.id, 'Befehle falsch', types);
   ok(!s.cmds || !s.cmds.length || types.includes('ueberschrift'), s.id, 'Abschnittsüberschrift fehlt');
   const p = b.filter(x => x.type === 'programm');
-  ok(s.demo ? p.length === 1 && p[0].code === s.demo && p[0].auto && !p[0].zeigen : !p.length, s.id, 'Vorführprogramm falsch');
+  ok(s.demo ? p.length === 1 && p[0].code === s.demo && p[0].auto && !p[0].zeigen : !p.length, s.id, 'Programmbeispiel falsch');
   ok(BLOCKS.of(s).length === b.length, s.id, 'of() ≠ fromLegacy()');
 }
 // 2. jede Blockart anlegen und darstellen

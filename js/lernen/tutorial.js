@@ -19,6 +19,10 @@ const TUT = (() => {
     KAP.forEach((ch, ci) => (ch.steps || []).forEach(s => STEPS.push({ ...s, ch, ci })));
     done = PREVIEW ? {} : LERN.store.get(key('pal-kurs-fortschritt'), {});
     answers = PREVIEW ? {} : LERN.store.get(key('pal-kurs-eingaben'), {});
+    // Info-Seiten, die nachträglich vor bereits erledigten Schritten eingefügt wurden, sperren nichts:
+    // sie gelten als gelesen, sobald ein späterer Schritt erledigt ist.
+    let later = false;
+    for (let i = STEPS.length - 1; i >= 0; i--) { const s = STEPS[i]; if (done[s.id]) later = true; else if (later && s.type === 'info') done[s.id] = true; }
     cur = PREVIEW ? 0 : (LERN.store.get(key('pal-kurs-letzter'), 0) || 0);
     if (!(cur < STEPS.length)) cur = 0;
     for (const k of Object.keys(mapCache)) delete mapCache[k];
@@ -141,7 +145,7 @@ const TUT = (() => {
   function showStart() {
     const s = STEPS[cur];
     const ap = s.type === 'info' ? BLOCKS.autoProg(s) : null;
-    if (ap) preview.set({ code: ap.code, res: LERN.run(ap.code), title: ap.titel || 'Vorführung', play: true, hlBox: $('kText').querySelector(`.kprog[data-bi="${BLOCKS.of(s).indexOf(ap)}"] .lcode`) || undefined });
+    if (ap) preview.set({ code: ap.code, res: LERN.run(ap.code), title: ap.titel || 'Programmbeispiel', play: true, hlBox: $('kText').querySelector(`.kprog[data-bi="${BLOCKS.of(s).indexOf(ap)}"] .lcode`) || undefined });
     else if (s.type === 'projekt') preview.set({ ghost: solRun(s), ghostCut: true, title: 'Ziel: fertiges Werkstück', emptyText: 'Orange: so soll das Werkstück nach deinem Programm aussehen.' });
     else if (s.task) preview.set({ ghost: solRun(s), title: 'Ziel (gestrichelt)', emptyText: 'Gib deine Sätze ein und prüfe sie – das Ziel ist gestrichelt eingezeichnet.' });
     else preview.set({ title: 'Vorschau' });
@@ -235,6 +239,17 @@ const TUT = (() => {
       const tw = c.measureText(label).width; c.fillStyle = 'rgba(255,255,255,.85)'; c.fillRect(-tw / 2 - 3, -16, tw + 6, 14);
       c.fillStyle = '#1d4f86'; c.fillText(label, -tw / 2, -5); c.restore();
     }
+    // benannte Punkte (z. B. aus dem Aufgaben-Baukasten)
+    c.font = '600 11.5px IBM Plex Mono, monospace';
+    for (const [nm, x, y] of Z.pts || []) {
+      const [a, b] = T(x, y); c.fillStyle = '#c2410c'; c.beginPath(); c.arc(a, b, 3, 0, 7); c.fill();
+      const tw = c.measureText(nm).width; c.fillStyle = 'rgba(255,255,255,.85)'; c.fillRect(a + 4, b - 15, tw + 4, 13);
+      c.fillStyle = '#9a3412'; c.fillText(nm, a + 6, b - 5);
+    }
+    // Koordinatentabelle
+    let tab = $('kDrawTab'); if (!tab) { tab = document.createElement('div'); tab.id = 'kDrawTab'; tab.className = 'kdtab'; cv.after(tab); }
+    const fx = v => (Math.round(v * 1000) / 1000).toString().replace('.', ',');
+    tab.innerHTML = Z.table && Z.table.length ? `<table class="lpar"><tr><th>Punkt</th><th>X</th><th>Y</th><th></th></tr>${Z.table.map(r => `<tr><td>${esc(r[0])}</td><td>${fx(r[1])}</td><td>${fx(r[2])}</td><td>${esc(r[3] || '')}</td></tr>`).join('')}</table>` : '';
     $('kNotes').innerHTML = (Z.notes || []).map(n => `<li>${esc(n)}</li>`).join('');
   }
   new ResizeObserver(() => { if (!$('kDrawBox').hidden) drawZeichnung(); }).observe($('kDrawBox'));

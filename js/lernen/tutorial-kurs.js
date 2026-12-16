@@ -9,6 +9,56 @@ const KURS = [
   "t": "Erste Schritte",
   "steps": [
    {
+    "id": "k0",
+    "type": "info",
+    "t": "So funktioniert das Tutorial",
+    "blocks": [
+     {
+      "type": "text",
+      "html": "<p>In diesem Tutorial lernst du, <b>CNC-Fräsprogramme nach PAL</b> zu schreiben – vom ersten Satz bis zum kompletten Programm nach technischer Zeichnung. Jeder Befehl wird erklärt, du probierst ihn sofort selbst aus und siehst in der Simulation, was die Maschine daraus macht.</p>\n<p>Der Kurs hat <b>7 Kapitel</b>, die aufeinander aufbauen: Programmaufbau und Koordinaten, gerade Nuten mit G1, Absolut- und Kettenmaß, Kreisbögen, Konturen mit Fräserradiuskorrektur, Taschen mit Zyklen und zum Schluss Bohrzyklen mit einem Abschlussprojekt.</p>"
+     },
+     {
+      "type": "ueberschrift",
+      "text": "Drei Arten von Schritten",
+      "stil": "titel"
+     },
+     {
+      "type": "tabelle",
+      "rows": [
+       [
+        "Info",
+        "Erklärt einen Befehl oder ein Thema, oft mit Programmbeispiel in der Vorschau. Mit „Verstanden – weiter“ geht es zum nächsten Schritt."
+       ],
+       [
+        "Aufgabe",
+        "Du ergänzt einen oder wenige Sätze in einem vorgegebenen Programm. Geprüft wird, ob das Werkzeug genau den richtigen Weg fährt."
+       ],
+       [
+        "Projekt",
+        "Du schreibst ein ganzes Programm nach Zeichnung. Geprüft wird das fertige Werkstück – welchen Weg du wählst, ist dir überlassen."
+       ]
+      ]
+     },
+     {
+      "type": "ueberschrift",
+      "text": "So arbeitest du",
+      "stil": "titel"
+     },
+     {
+      "type": "text",
+      "html": "<ul>\n<li><b>Links</b> stehen alle Schritte. Ein Haken ✓ zeigt, was du schon erledigt hast. Die Schritte werden nacheinander freigeschaltet.</li>\n<li><b>In der Mitte</b> steht die Erklärung bzw. die Aufgabe. Bei Aufgaben schreibst du deine Sätze in das Eingabefeld und drückst <b>„Prüfen“</b>. Kommst du nicht weiter, hilft <b>„Tipp“</b> – und notfalls <b>„Lösung zeigen“</b>.</li>\n<li><b>Rechts</b> siehst du die Vorschau: Draufsicht und Schnitt. Bei Aufgaben ist das Ziel gestrichelt eingezeichnet, bei Projekten das fertige Werkstück. Mit „Abspielen“ läuft dein Programm ab.</li>\n<li><b>„In 3D testen“</b> bzw. <b>„Im Simulator öffnen“</b> öffnet das Programm in der großen 3D-Simulation. Mit dem grünen Knopf unten kommst du zurück.</li>\n<li><b>„Nachschlagen“</b> öffnet die Befehlsübersicht mit allen Adressen und Beispielen. Deine Eingabe bleibt dabei erhalten.</li>\n<li>Unten wechselst du mit <b>◀ Schritt</b> und <b>Schritt ▶</b>; <b>„Offener Schritt“</b> springt zum ersten noch nicht erledigten Schritt.</li>\n</ul>"
+     },
+     {
+      "type": "text",
+      "html": "<p>In allen Aufgaben ist das <b>Rohteil 100 × 80 × 20 mm</b> groß, der <b>Werkstücknullpunkt</b> liegt links vorne auf der Oberseite. Als Werkzeuge stehen unter anderem <b>T1</b> (Schaftfräser Ø10) und <b>T2</b> (Spiralbohrer Ø8) bereit.</p>\n<p>Dein Fortschritt und deine Eingaben werden automatisch gespeichert. Wenn du später weitermachst, geht es dort weiter, wo du aufgehört hast.</p>"
+     },
+     {
+      "type": "merke",
+      "text": "Fehler gehören dazu: Die Prüfung sagt dir, was nicht stimmt, und die Simulation zeigt, was dein Programm wirklich macht. Ändern, erneut prüfen – so lernst du am meisten."
+     }
+    ]
+   },
+   {
     "id": "k1a",
     "type": "info",
     "t": "Was ist ein CNC-Programm?",
@@ -34,7 +84,7 @@ const KURS = [
      },
      {
       "type": "programm",
-      "titel": "Vorführung",
+      "titel": "Programmbeispiel",
       "code": "%1 (ERSTES PROGRAMM)\nG17 G54 G90 G94 (GRUNDEINSTELLUNGEN)\nT1 M6 (WERKZEUG 1 EINWECHSELN)\nS3000 F300 M3 (SPINDEL AN)\nG0 X20 Y40 Z2 (UEBER DEN START)\nG1 Z-2 F150 (EINTAUCHEN)\nG1 X80 F300 (NUT FRAESEN)\nG0 Z50 (HOCHFAHREN)\nM30 (PROGRAMMENDE)",
       "zeigen": false,
       "auto": true
@@ -48,7 +98,7 @@ const KURS = [
     "blocks": [
      {
       "type": "text",
-      "html": "<p>Die Maschine hat drei Achsen, die senkrecht aufeinander stehen: <b>X</b> (links–rechts), <b>Y</b> (vorne–hinten) und <b>Z</b> (unten–oben). Die Richtungen kann man sich mit der <b>rechten Hand</b> merken: Daumen = X, Zeigefinger = Y, Mittelfinger = Z.</p>\n<p>Jede Maschine hat einen festen <b>Maschinennullpunkt M</b>. Für das Programmieren ist er unpraktisch – die Maße auf der Zeichnung beziehen sich auf das Werkstück. Deshalb wird beim Einrichten ein <b>Werkstücknullpunkt W</b> festgelegt und in die Nullpunkttabelle eingetragen. Mit <code>G54</code> wird er im Programm aktiviert; ab dann beziehen sich alle Koordinaten auf W.</p>\n<p>In diesem Tutorial liegt W immer <b>links vorne oben</b> auf dem Rohteil (100 × 80 × 20 mm). Die Oberseite liegt also bei <b>Z0</b>. <b>Im Material ist Z negativ</b> – Z-2 heißt „2 mm tief“. Über dem Werkstück ist Z positiv.</p>\n<p>Das Vorführprogramm fährt über dem Rohteil die vier Ecken ab. In der Draufsicht siehst du X und Y, unten in der Ansicht von vorn die Höhe Z.</p>"
+      "html": "<p>Die Maschine hat drei Achsen, die senkrecht aufeinander stehen: <b>X</b> (links–rechts), <b>Y</b> (vorne–hinten) und <b>Z</b> (unten–oben). Die Richtungen kann man sich mit der <b>rechten Hand</b> merken: Daumen = X, Zeigefinger = Y, Mittelfinger = Z.</p>\n<p>Jede Maschine hat einen festen <b>Maschinennullpunkt M</b>. Für das Programmieren ist er unpraktisch – die Maße auf der Zeichnung beziehen sich auf das Werkstück. Deshalb wird beim Einrichten ein <b>Werkstücknullpunkt W</b> festgelegt und in die Nullpunkttabelle eingetragen. Mit <code>G54</code> wird er im Programm aktiviert; ab dann beziehen sich alle Koordinaten auf W.</p>\n<p>In diesem Tutorial liegt W immer <b>links vorne oben</b> auf dem Rohteil (100 × 80 × 20 mm). Die Oberseite liegt also bei <b>Z0</b>. <b>Im Material ist Z negativ</b> – Z-2 heißt „2 mm tief“. Über dem Werkstück ist Z positiv.</p>\n<p>Das Programmbeispiel fährt über dem Rohteil die vier Ecken ab. In der Draufsicht siehst du X und Y, unten in der Ansicht von vorn die Höhe Z.</p>"
      },
      {
       "type": "erklaerung",
@@ -67,7 +117,7 @@ const KURS = [
      },
      {
       "type": "programm",
-      "titel": "Vorführung",
+      "titel": "Programmbeispiel",
       "code": "%1 (TUTORIAL)\nG17 G54 G90 G94\nT1 M6 (SCHAFTFRAESER D10)\nS3000 F300 M3\nG0 X0 Y0 Z10 (LINKS VORNE)\nG0 X100 (RECHTS VORNE)\nG0 Y80 (RECHTS HINTEN)\nG0 X0 (LINKS HINTEN)\nG0 Y0 Z2 (ZURUECK, TIEFER)\nG0 Z50\nM30",
       "zeigen": false,
       "auto": true
@@ -211,7 +261,7 @@ const KURS = [
      },
      {
       "type": "programm",
-      "titel": "Vorführung",
+      "titel": "Programmbeispiel",
       "code": "%1 (TUTORIAL)\nG17 G54 G90 G94\nT1 M6 (SCHAFTFRAESER D10)\nS3000 F300 M3\nG0 X20 Y20 Z50 (UEBER DEN START, HOCH)\nG0 Z2 (AUF SICHERHEITSABSTAND)\nG0 Z50 (WIEDER HOCH)\nG0 X80 Y60 (ZUM NAECHSTEN PUNKT)\nG0 Z2\nG0 Z50\nM30",
       "zeigen": false,
       "auto": true
@@ -276,7 +326,7 @@ const KURS = [
      },
      {
       "type": "programm",
-      "titel": "Vorführung",
+      "titel": "Programmbeispiel",
       "code": "%1 (TUTORIAL)\nG17 G54 G90 G94\nT1 M6 (SCHAFTFRAESER D10)\nS3000 F300 M3\nG0 X20 Y20 Z2\nG1 Z-2 F150 (EINTAUCHEN)\nG1 X80 F300\nY60 (G1 GILT WEITER)\nX20\nG0 Z50\nM30",
       "zeigen": false,
       "auto": true
@@ -474,7 +524,7 @@ const KURS = [
      },
      {
       "type": "programm",
-      "titel": "Vorführung",
+      "titel": "Programmbeispiel",
       "code": "%1 (TUTORIAL)\nG17 G54 G90 G94\nT1 M6 (SCHAFTFRAESER D10)\nS3000 F300 M3\nG0 X10 Y10 Z2\nG1 Z-2 F150\nG91 G1 X20 F300 (20 NACH RECHTS)\nY20 (20 NACH HINTEN)\nX20\nY20\nG90 G0 Z50\nM30",
       "zeigen": false,
       "auto": true
@@ -638,7 +688,7 @@ const KURS = [
      },
      {
       "type": "programm",
-      "titel": "Vorführung",
+      "titel": "Programmbeispiel",
       "code": "%1 (TUTORIAL)\nG17 G54 G90 G94\nT1 M6 (SCHAFTFRAESER D10)\nS3000 F300 M3\nG0 X30 Y40 Z2\nG1 Z-2 F150\nG2 X50 Y60 I20 J0 F300 (UHRZEIGERSINN, MITTELPUNKT X50 Y40)\nG3 X70 Y40 R20 (GEGEN DEN UHRZEIGERSINN, RADIUS 20)\nG0 Z50\nM30",
       "zeigen": false,
       "auto": true
@@ -813,7 +863,7 @@ const KURS = [
     "blocks": [
      {
       "type": "text",
-      "html": "<p>Bisher fuhr der <b>Fräsermittelpunkt</b> genau auf den programmierten Koordinaten – für Nuten ist das richtig. Bei einer <b>Kontur</b> aber soll die <b>Werkstückkante</b> auf Maß liegen, und die Kante entsteht am <b>Rand</b> des Fräsers. Der Mittelpunkt muss also um den Fräserradius neben der Kontur fahren.</p>\n<p>Diese Umrechnung übernimmt die Steuerung. Programmiert werden die <b>Maße aus der Zeichnung</b>, und mit einem Befehl wird festgelegt, auf welcher Seite der Fräser fährt – <b>in Fahrtrichtung gesehen</b>:</p>\n<table class=\"lpar\"><tr><td>G41</td><td>Fräser links der Kontur</td></tr><tr><td>G42</td><td>Fräser rechts der Kontur</td></tr><tr><td>G40</td><td>Korrektur aus – der Mittelpunkt fährt wieder auf den Koordinaten</td></tr></table>\n<p>Welche Seite richtig ist, hängt von der Umlaufrichtung ab. Mit Spindel M3 gilt: <b>G41 ergibt Gleichlauffräsen</b>, das bessere Oberflächen liefert. Eine Außenkontur wird dafür im Uhrzeigersinn umfahren, eine Innenkontur (Tasche) gegen den Uhrzeigersinn.</p>\n<p>Wichtig für den Ablauf: Die Korrektur wird <b>außerhalb</b> des Werkstücks eingeschaltet, im selben Satz wird der erste Konturpunkt angefahren. Am Ende fährt der Satz mit <code>G40</code> wieder von der Kontur weg.</p>\n<p>Im Vorführprogramm entsteht ein Zapfen 80 × 60 mm mit <b>G41</b>. In der Vorschau ist die <b>programmierte Kontur gelb</b> eingezeichnet, die türkisen Kreise zeigen, wo der Fräser gefahren ist: Er läuft <b>neben</b> der Kontur, 5 mm (sein Radius) nach außen versetzt. Unten in der Karte kannst du weitere Beispiele abspielen – auch eines mit der falschen Seite.</p>"
+      "html": "<p>Bisher fuhr der <b>Fräsermittelpunkt</b> genau auf den programmierten Koordinaten – für Nuten ist das richtig. Bei einer <b>Kontur</b> aber soll die <b>Werkstückkante</b> auf Maß liegen, und die Kante entsteht am <b>Rand</b> des Fräsers. Der Mittelpunkt muss also um den Fräserradius neben der Kontur fahren.</p>\n<p>Diese Umrechnung übernimmt die Steuerung. Programmiert werden die <b>Maße aus der Zeichnung</b>, und mit einem Befehl wird festgelegt, auf welcher Seite der Fräser fährt – <b>in Fahrtrichtung gesehen</b>:</p>\n<table class=\"lpar\"><tr><td>G41</td><td>Fräser links der Kontur</td></tr><tr><td>G42</td><td>Fräser rechts der Kontur</td></tr><tr><td>G40</td><td>Korrektur aus – der Mittelpunkt fährt wieder auf den Koordinaten</td></tr></table>\n<p>Welche Seite richtig ist, hängt von der Umlaufrichtung ab. Mit Spindel M3 gilt: <b>G41 ergibt Gleichlauffräsen</b>, das bessere Oberflächen liefert. Eine Außenkontur wird dafür im Uhrzeigersinn umfahren, eine Innenkontur (Tasche) gegen den Uhrzeigersinn.</p>\n<p>Wichtig für den Ablauf: Die Korrektur wird <b>außerhalb</b> des Werkstücks eingeschaltet, im selben Satz wird der erste Konturpunkt angefahren. Am Ende fährt der Satz mit <code>G40</code> wieder von der Kontur weg.</p>\n<p>Im Programmbeispiel entsteht ein Zapfen 80 × 60 mm mit <b>G41</b>. In der Vorschau ist die <b>programmierte Kontur gelb</b> eingezeichnet, die türkisen Kreise zeigen, wo der Fräser gefahren ist: Er läuft <b>neben</b> der Kontur, 5 mm (sein Radius) nach außen versetzt. Unten in der Karte kannst du weitere Beispiele abspielen – auch eines mit der falschen Seite.</p>"
      },
      {
       "type": "erklaerung",
@@ -842,7 +892,7 @@ const KURS = [
      },
      {
       "type": "programm",
-      "titel": "Vorführung",
+      "titel": "Programmbeispiel",
       "code": "%1 (TUTORIAL)\nG17 G54 G90 G94\nT1 M6 (SCHAFTFRAESER D10)\nS3000 F300 M3\nG0 X-10 Y-10 Z2\nG1 Z-3 F150\nG41 G1 X10 Y10 F300 (KORREKTUR LINKS, 1. KONTURPUNKT)\nG1 Y70\nG1 X90\nG1 Y10\nG1 X10\nG40 G1 X-10 Y-10 (KORREKTUR AUS)\nG0 Z50\nM30",
       "zeigen": false,
       "auto": true
@@ -881,11 +931,11 @@ const KURS = [
     "blocks": [
      {
       "type": "text",
-      "html": "<p>Mit <code>G42</code> fährt der Fräser <b>rechts</b> der Kontur. Welche Korrektur stimmt, entscheidet allein die <b>Fahrtrichtung</b> – stell dir vor, du gehst auf der Kontur entlang:</p>\n<table class=\"lpar\"><tr><td>Außenkontur im Uhrzeigersinn</td><td>Material des Werkstücks rechts, Fräser links → <b>G41</b></td></tr>\n<tr><td>Außenkontur gegen den Uhrzeigersinn</td><td>Werkstück links, Fräser rechts → <b>G42</b></td></tr>\n<tr><td>Innenkontur gegen den Uhrzeigersinn</td><td>Fräser links (innen) → <b>G41</b></td></tr>\n<tr><td>Innenkontur im Uhrzeigersinn</td><td>Fräser rechts (innen) → <b>G42</b></td></tr></table>\n<p>Die Vorführung zeigt dieselbe Kontur wie vorher, aber <b>gegen den Uhrzeigersinn</b> umfahren – deshalb mit G42. Das Ergebnis ist derselbe Zapfen. Der Unterschied liegt in der Schnittart: G41 mit M3 ist Gleichlauf, G42 Gegenlauf.</p>\n<p><b>Wird die falsche Seite gewählt</b>, fährt der Fräser auf der anderen Seite der Kontur: Ein Zapfen wird um den Fräserdurchmesser zu klein, eine Bohrung zu groß. Achte in der Vorschau darauf, auf welcher Seite der gelben Linie die Fräserkreise liegen.</p>"
+      "html": "<p>Mit <code>G42</code> fährt der Fräser <b>rechts</b> der Kontur. Welche Korrektur stimmt, entscheidet allein die <b>Fahrtrichtung</b> – stell dir vor, du gehst auf der Kontur entlang:</p>\n<table class=\"lpar\"><tr><td>Außenkontur im Uhrzeigersinn</td><td>Material des Werkstücks rechts, Fräser links → <b>G41</b></td></tr>\n<tr><td>Außenkontur gegen den Uhrzeigersinn</td><td>Werkstück links, Fräser rechts → <b>G42</b></td></tr>\n<tr><td>Innenkontur gegen den Uhrzeigersinn</td><td>Fräser links (innen) → <b>G41</b></td></tr>\n<tr><td>Innenkontur im Uhrzeigersinn</td><td>Fräser rechts (innen) → <b>G42</b></td></tr></table>\n<p>Das Programmbeispiel zeigt dieselbe Kontur wie vorher, aber <b>gegen den Uhrzeigersinn</b> umfahren – deshalb mit G42. Das Ergebnis ist derselbe Zapfen. Der Unterschied liegt in der Schnittart: G41 mit M3 ist Gleichlauf, G42 Gegenlauf.</p>\n<p><b>Wird die falsche Seite gewählt</b>, fährt der Fräser auf der anderen Seite der Kontur: Ein Zapfen wird um den Fräserdurchmesser zu klein, eine Bohrung zu groß. Achte in der Vorschau darauf, auf welcher Seite der gelben Linie die Fräserkreise liegen.</p>"
      },
      {
       "type": "programm",
-      "titel": "Vorführung",
+      "titel": "Programmbeispiel",
       "code": "%1 (TUTORIAL)\nG17 G54 G90 G94\nT1 M6 (SCHAFTFRAESER D10)\nS3000 F300 M3\nG0 X-10 Y-10 Z2\nG1 Z-3 F150\nG42 G1 X10 Y10 F300 (KORREKTUR RECHTS, 1. KONTURPUNKT)\nG1 X90 (GEGEN DEN UHRZEIGERSINN)\nG1 Y70\nG1 X10\nG1 Y10\nG40 G1 X-10 Y-10 (KORREKTUR AUS)\nG0 Z50\nM30",
       "zeigen": false,
       "auto": true
@@ -996,7 +1046,7 @@ const KURS = [
      },
      {
       "type": "programm",
-      "titel": "Vorführung",
+      "titel": "Programmbeispiel",
       "code": "%1 (TUTORIAL)\nG17 G54 G90 G94\nT1 M6 (SCHAFTFRAESER D10)\nS3000 F300 M3\nG0 X10 Y10 Z2\nG1 Z-2 F150\nG1 X80 Y10 RN10 F300 (ECKE GERUNDET)\nG1 X80 Y70 RN-8 (ECKE GEFAST)\nG1 X10 Y70\nG0 Z50\nM30",
       "zeigen": false,
       "auto": true
@@ -1113,7 +1163,7 @@ const KURS = [
      },
      {
       "type": "programm",
-      "titel": "Vorführung",
+      "titel": "Programmbeispiel",
       "code": "%1 (TUTORIAL)\nG17 G54 G90 G94\nT1 M6 (SCHAFTFRAESER D10)\nS3000 F300 M3\nG72 ZI-5 LP40 BP30 RN6 D2.5 V2 H1 (TASCHE DEFINIEREN)\nG79 X30 Y40 Z0 (AUFRUF 1)\nG79 X72 Y40 Z0 (AUFRUF 2)\nG0 Z50\nM30",
       "zeigen": false,
       "auto": true
@@ -1438,7 +1488,7 @@ const KURS = [
      },
      {
       "type": "programm",
-      "titel": "Vorführung",
+      "titel": "Programmbeispiel",
       "code": "%1 (TUTORIAL)\nG17 G54 G90 G94\nT2 M6 (SPIRALBOHRER D8)\nS2000 F150 M3\nG81 ZI-12 V2 W10 (BOHRZYKLUS)\nG79 X20 Y20 Z0\nG79 X80 Y20 Z0\nG0 Z50\nM30",
       "zeigen": false,
       "auto": true
@@ -1513,7 +1563,7 @@ const KURS = [
      },
      {
       "type": "programm",
-      "titel": "Vorführung",
+      "titel": "Programmbeispiel",
       "code": "%1 (TUTORIAL)\nG17 G54 G90 G94\nT2 M6 (SPIRALBOHRER D8)\nS2000 F150 M3\nG81 ZI-12 V2 W10\nG76 X15 Y12 Z0 AS0 D20 O4 (VIER BOHRUNGEN IN EINER REIHE)\nG77 IA60 JA50 R18 AN0 AI90 O4 Z0 (LOCHKREIS MIT 4 BOHRUNGEN)\nG0 Z50\nM30",
       "zeigen": false,
       "auto": true

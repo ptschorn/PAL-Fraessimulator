@@ -101,7 +101,7 @@ const LERN = (() => {
         <button class="btn" type="button" data-r="rew" title="An den Anfang"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.5-3.6M3 2v3h3" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Anfang</button>
         <select data-r="speed" aria-label="Tempo"><option value="0.5">langsam</option><option value="1" selected>normal</option><option value="2.5">schnell</option></select>
         <span class="grow"></span>
-        <button class="btn" type="button" data-r="d3" title="Dieses Programm im Freien Fräsen öffnen und in 3D ausprobieren">Ausprobieren</button>
+        <button class="btn" type="button" data-r="d3" title="Dieses Programm im Simulator (Freies Fräsen) öffnen – in 3D ansehen und verändern">Im Simulator öffnen</button>
       </div>`;
     const R = {}; for (const e of root.querySelectorAll('[data-r]')) R[e.dataset.r] = e;
     const cv = R.cv, ctx = cv.getContext('2d');

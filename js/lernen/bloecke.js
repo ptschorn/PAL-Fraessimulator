@@ -7,7 +7,7 @@
      tabelle       { rows: [[a, b], …] }
      erklaerung    { id, titel, html }  eigene, bearbeitbare Kopie der ausführlichen Erklärung eines Befehls
      befehl        { id }              Befehl genau wie in der Befehlsübersicht (wird immer aktuell eingebunden)
-     programm      { titel, code, zeigen, auto }  Vorführprogramm: zeigen = Code auf der Seite mit „Abspielen“,
+     programm      { titel, code, zeigen, auto }  Programmbeispiel: zeigen = Code auf der Seite mit „Abspielen“,
                                        auto = beim Öffnen einer Info-Seite in der Vorschau abspielen
    Ältere Schritte (d + cmds) werden mit fromLegacy() in Blöcke umgewandelt. */
 const BLOCKS = (() => {
@@ -20,7 +20,7 @@ const BLOCKS = (() => {
     tabelle: 'Tabelle',
     erklaerung: 'Ausführliche Erklärung',
     befehl: 'Befehl aus der Befehlsübersicht',
-    programm: 'Vorführprogramm'
+    programm: 'Programmbeispiel'
   };
   const lesson = id => LESSONS.find(l => l.id === id);
   const shortT = l => (l.t.includes(' – ') ? l.t.split(' – ').slice(1).join(' – ') : l.t);
@@ -38,7 +38,7 @@ const BLOCKS = (() => {
       case 'tabelle': return { type, rows: [['', ''], ['', '']] };
       case 'erklaerung': return { type, id: id || '', titel: l ? titleOf(l) : '', html: l ? detailOf(l) : '' };
       case 'befehl': return { type, id: id || '' };
-      case 'programm': return { type, titel: 'Vorführung', code: '', zeigen: true, auto: true };
+      case 'programm': return { type, titel: 'Programmbeispiel', code: '', zeigen: true, auto: true };
     }
     return null;
   }
@@ -58,7 +58,7 @@ const BLOCKS = (() => {
       out.push({ type: 'ueberschrift', stil: 'abschnitt', text: cmds.length > 1 ? 'Die Befehle im Einzelnen' : 'Der Befehl im Einzelnen' });
       for (const id of cmds) out.push({ type: 'befehl', id });
     }
-    if (s.demo && String(s.demo).trim()) out.push({ type: 'programm', titel: 'Vorführung', code: s.demo, zeigen: false, auto: true });
+    if (s.demo && String(s.demo).trim()) out.push({ type: 'programm', titel: 'Programmbeispiel', code: s.demo, zeigen: false, auto: true });
     return out;
   }
   const of = s => (Array.isArray(s.blocks) ? s.blocks : fromLegacy(s));
@@ -75,7 +75,7 @@ const BLOCKS = (() => {
         case 'formel': return b.text ? `<p class="kform">${b.text}</p>` : '';
         case 'tabelle': { const r = (b.rows || []).filter(x => x.some(c => String(c).trim())); return r.length ? `<table class="lpar">${r.map(x => `<tr><td>${esc(x[0])}</td><td>${esc(x[1])}</td></tr>`).join('')}</table>` : ''; }
         case 'erklaerung': return `${b.titel ? `<h4 class="kdet-h">${esc(b.titel)}</h4>` : ''}${b.html || ''}`;
-        case 'programm': return b.zeigen && String(b.code || '').trim() ? `<section class="kprog" data-bi="${bi}"><div class="kprog-h"><b>${esc(b.titel || 'Programm')}</b><button class="btn" type="button" data-progplay>▶ Abspielen</button></div><div class="lcode">${LERN.linesHtml(String(b.code).trim())}</div></section>` : '';
+        case 'programm': return b.zeigen && String(b.code || '').trim() ? `<section class="kprog" data-bi="${bi}"><div class="kprog-h"><b>${esc(b.titel || 'Programmbeispiel')}</b><button class="btn" type="button" data-progplay>▶ Abspielen</button></div><div class="lcode">${LERN.linesHtml(String(b.code).trim())}</div></section>` : '';
         case 'befehl': { const j = LESSONS.findIndex(l => l.id === b.id); return j < 0 ? '' : `<section class="kcmd" data-lj="${j}">${LERN.lessonHtml(LESSONS[j], { play: true })}</section>`; }
       }
       return '';

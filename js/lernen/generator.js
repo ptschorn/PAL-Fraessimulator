@@ -533,6 +533,8 @@ const GEN = (() => {
     return LCHECK.compareCut(task, a, run, o);
   }
 
-  return { CATS, LEVELS, make, check, newSeed, parseCode, polyOf, n, nd, ST };
+  // Bausteine für den Aufgaben-Baukasten (baukasten.js) – ändern nichts an den Befehlsübungen
+  const intern = { rng, buildContour, segCode, reverse, rotate, arcR, polyOf, inside, distPoly, area };
+  return { CATS, LEVELS, make, check, newSeed, parseCode, polyOf, n, nd, ST, intern };
 })();
 if (typeof module !== 'undefined') module.exports = GEN;

@@ -1,5 +1,5 @@
 /* Prüft den Tutorial-Kurs:  node tests/test-tutorial.js
-   – Vorführprogramme laufen ohne Fehler
+   – Programmbeispiele laufen ohne Fehler
    – Musterlösungen werden angenommen, eine falsche Antwort abgelehnt
    – gleichwertige andere Lösungen der Projekte werden angenommen (Werkstückvergleich)
    – alle verwiesenen Befehle (Befehls-/Erklärungsblöcke, ref) gibt es in der Befehlsübersicht
@@ -46,7 +46,7 @@ for (const ch of KURS) for (const s of ch.steps) {
   for (const b of s.blocks || []) {
     if (!BLOCKS.TYPES[b.type]) fail(s.id, 'unbekannte Blockart', b.type);
     if ((b.type === 'befehl' || (b.type === 'erklaerung' && b.id)) && !LESSONS.some(l => l.id === b.id)) fail(s.id, 'unbekannte Lektion im Block', b.id);
-    if (b.type === 'programm') { const r = run(b.code); const bad = r.msgs.filter(m => m.lvl === 'err' || m.lvl === 'warn'); if (bad.length || !r.moves.length) fail(s.id, 'Vorführung', JSON.stringify(bad)); }
+    if (b.type === 'programm') { const r = run(b.code); const bad = r.msgs.filter(m => m.lvl === 'err' || m.lvl === 'warn'); if (bad.length || !r.moves.length) fail(s.id, 'Programmbeispiel', JSON.stringify(bad)); }
   }
   if (!s.task) continue;
   const ok = check(s.task, s.task.sol); if (!ok.ok) fail(s.id, 'Lösung abgelehnt', ok.errs);

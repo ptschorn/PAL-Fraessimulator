@@ -59,7 +59,7 @@
   /* ---------- Speichern im Browser (Entwurf) und Vorschau ---------- */
   let tDraft = 0, tPrev = 0;
   function changed(opts = {}) {
-    dirty = true; $('edDirty').hidden = false;
+    dirty = true; setDirtyUI();
     clearTimeout(tDraft); tDraft = setTimeout(saveDraft, 400);
     if (!opts.noTree) renderTree();
     schedulePreview();
@@ -119,7 +119,7 @@
       });
     });
     $('edTree').innerHTML = h;
-    $('edFile').textContent = fileName || fileOf();
+    setDirtyUI();
   }
   $('edTree').addEventListener('click', e => {
     const b = e.target.closest('.et'); if (!b) return;
@@ -191,8 +191,51 @@
     return '<option value="">+ Befehl hinzufügen…</option>' + Object.entries(g).map(([n, ls]) => `<optgroup label="${esc(n)}">${ls.map(l => `<option value="${l.id}">${esc(l.k)} – ${esc(l.t.includes(' – ') ? l.t.split(' – ').slice(1).join(' – ') : l.t)}</option>`).join('')}</optgroup>`).join('');
   };
   const chips = (f, ids) => `<div class="ef-chips" data-chips="${f}">${(ids || []).map(id => { const l = LESSONS.find(x => x.id === id); return `<span class="chipx">${esc(l ? l.k : id + ' (unbekannt)')}<button type="button" data-rm="${id}" aria-label="entfernen">×</button></span>`; }).join('')}<select class="ef-sel" data-add-chip="${f}">${lessonOpts()}</select></div>`;
-  const TB = [['p', 'Absatz'], ['b', 'Fett'], ['i', 'Kursiv'], ['code', 'Code'], ['ul', 'Liste']];
-  const tbar = () => `<div class="ef-tb">${TB.map(([k, t]) => `<button type="button" class="ef-tbb" data-wrap="${k}">${t}</button>`).join('')}</div>`;
+  /* ---------- Texteditor (WYSIWYG): bearbeitet direkt das, was die Schüler sehen ---------- */
+  const TB = [['b', '<b>F</b>', 'Fett (Strg+B)'], ['i', '<i>K</i>', 'Kursiv (Strg+I)'], ['code', '<code>G1</code>', 'Befehl / Code'], ['sub', 'x<sub>2</sub>', 'tiefgestellt (z. B. v<sub>c</sub>)'], ['ul', '• Liste', 'Aufzählung'], ['ol', '1. Liste', 'nummerierte Liste'], ['clear', '⌫ Format', 'Formatierung entfernen']];
+  const tbar = (src = true) => `<div class="ef-tb">${TB.filter(([k]) => src || !['ul', 'ol'].includes(k)).map(([k, t, ti]) => `<button type="button" class="ef-tbb" data-wys="${k}" title="${ti}">${t}</button>`).join('')}${src ? '<button type="button" class="ef-tbb ef-src" data-wys="src" title="HTML-Quelltext anzeigen / bearbeiten" aria-pressed="false">&lt;/&gt;</button>' : ''}</div>`;
+  const wys = (f, html, cls = '', ph = '') => `<div class="ef-wys ${cls}" contenteditable="true" data-wys-f="${f}" data-ph="${esc(ph)}" spellcheck="true">${html || ''}</div>`;
+  // erlaubtes HTML: was die Tutorialseiten darstellen können; alles andere wird entfernt
+  const KEEP = new Set(['P', 'B', 'I', 'CODE', 'SUB', 'SUP', 'UL', 'OL', 'LI', 'BR', 'TABLE', 'TBODY', 'THEAD', 'TR', 'TD', 'TH', 'H4', 'DIV']);
+  const MAP = { STRONG: 'B', EM: 'I', H1: 'H4', H2: 'H4', H3: 'H4', H5: 'H4', H6: 'H4', TT: 'CODE' };
+  function cleanHtml(html, inline) {
+    const box = document.createElement('div'); box.innerHTML = html;
+    const walk = el => {
+      for (const n of [...el.childNodes]) {
+        if (n.nodeType === 8) { n.remove(); continue; }
+        if (n.nodeType !== 1) continue;
+        let t = MAP[n.tagName] || n.tagName;
+        if (inline && !['B', 'I', 'CODE', 'SUB', 'SUP', 'BR'].includes(t)) t = 'UNWRAP';
+        if (t === 'DIV' && !n.classList.contains('lmerk')) t = inline ? 'UNWRAP' : 'P';
+        if (!KEEP.has(t) || t === 'UNWRAP') { walk(n); n.replaceWith(...n.childNodes); continue; }
+        let m = n;
+        if (t !== n.tagName) { m = document.createElement(t); m.append(...n.childNodes); n.replaceWith(m); }
+        const cls = m.getAttribute('class');
+        for (const a of [...m.attributes]) m.removeAttribute(a.name);
+        if (cls && /^(lmerk|kform|lpar|kdet-h)$/.test(cls)) m.setAttribute('class', cls);
+        walk(m);
+      }
+    };
+    walk(box);
+    return box.innerHTML.replace(/<p><\/p>|<p><br><\/p>/g, '').replace(/(<br>)+$/, '').replace(/&nbsp;/g, ' ').trim();
+  }
+  function wysCmd(k, box) {
+    box.focus();
+    const sel = getSelection();
+    if (k === 'b') document.execCommand('bold');
+    else if (k === 'i') document.execCommand('italic');
+    else if (k === 'sub') document.execCommand('subscript');
+    else if (k === 'ul') document.execCommand('insertUnorderedList');
+    else if (k === 'ol') document.execCommand('insertOrderedList');
+    else if (k === 'clear') { document.execCommand('removeFormat'); const c = sel.anchorNode && (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement).closest('code'); if (c && box.contains(c)) c.replaceWith(...c.childNodes); }
+    else if (k === 'code') {
+      const n = sel.anchorNode, c = n && (n.nodeType === 1 ? n : n.parentElement).closest('code');
+      if (c && box.contains(c)) c.replaceWith(...c.childNodes);                     // Code wieder aufheben
+      else { const t = sel.toString() || 'G1'; document.execCommand('insertHTML', false, `<code>${esc(t)}</code>&#8203;`); }
+    }
+    box.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
   const lessonSel = (attr, cur, first) => `<select class="ef-sel" ${attr}>${first ? `<option value="">${first}</option>` : ''}${lessonOpts().replace(/^<option value="">[^<]*<\/option>/, '').replace(`value="${cur}"`, `value="${cur}" selected`)}</select>`;
 
   /* ---------- Seiteninhalt: Blöcke ---------- */
@@ -201,14 +244,14 @@
     const bf = (f, v, rows, cls = '', ph = '') => `<textarea class="ef-a ${cls}" data-bf="${f}" rows="${rows}" spellcheck="${cls ? 'false' : 'true'}" placeholder="${esc(ph)}">${esc(v)}</textarea>`;
     switch (b.type) {
       case 'ueberschrift': return `<div class="bk-row"><input class="ef-i" data-bf="text" value="${esc(b.text)}"><div class="seg seg-s">${[['titel', 'Zwischentitel'], ['abschnitt', 'Abschnitt']].map(([k, t]) => `<button type="button" data-bstil="${k}" aria-pressed="${(b.stil || 'titel') === k}">${t}</button>`).join('')}</div></div>`;
-      case 'text': return tbar() + bf('html', b.html, Math.min(14, Math.max(3, String(b.html || '').split('\n').length + 1)), 'ef-html');
-      case 'merke': return bf('text', b.text, 2, '', 'Merksatz – erscheint im Merke-Kasten');
-      case 'formel': return `<input class="ef-i ef-mono" data-bf="text" value="${esc(b.text)}" placeholder="z. B. n = v<sub>c</sub> · 1000 / (π · d)">`;
+      case 'text': return tbar() + wys('html', b.html, 'lbody', 'Text schreiben …') + bf('html', b.html, Math.min(14, Math.max(3, String(b.html || '').split('\n').length + 1)), 'ef-html ef-srcarea');
+      case 'merke': return tbar(false) + `<div class="lmerk ef-merke"><b>Merke:</b> ${wys('text', b.text, 'ef-inline', 'Merksatz schreiben …')}</div>`;
+      case 'formel': return tbar(false) + wys('text', b.text, 'kform ef-inline', 'z. B. n = vc · 1000 / (π · d)');
       case 'tabelle': return `<div class="bk-tab">${(b.rows || []).map((r, ri) => `<div class="bk-tr"><input class="ef-i ef-mono" data-brow="${ri}" data-bcol="0" value="${esc(r[0])}" placeholder="z. B. G1"><input class="ef-i" data-brow="${ri}" data-bcol="1" value="${esc(r[1])}" placeholder="Bedeutung"><button type="button" class="btn" data-brow-rm="${ri}" aria-label="Zeile entfernen">×</button></div>`).join('')}</div><button type="button" class="btn ef-add" data-brow-add>+ Zeile</button>`;
       case 'erklaerung': return `<div class="bk-row">${lessonSel('data-bles', b.id, '– Befehl wählen –')}<input class="ef-i" data-bf="titel" value="${esc(b.titel)}" placeholder="Überschrift"></div>
-        ${tbar()}${bf('html', b.html, Math.min(14, Math.max(4, String(b.html || '').split('\n').length + 2)), 'ef-html')}
+        ${tbar()}${wys('html', b.html, 'lbody')}${bf('html', b.html, Math.min(14, Math.max(4, String(b.html || '').split('\n').length + 2)), 'ef-html ef-srcarea')}
         <div class="ef-h">Eigene Kopie – Änderungen gelten nur für dieses Tutorial, nicht für die Befehlsübersicht.${b.id ? ' <button type="button" class="linkbtn" data-borig>Originaltext wiederherstellen</button>' : ''}</div>`;
-      case 'programm': return `<div class="bk-row"><input class="ef-i" data-bf="titel" value="${esc(b.titel)}" placeholder="Titel, z. B. Vorführung"></div>
+      case 'programm': return `<div class="bk-row"><input class="ef-i" data-bf="titel" value="${esc(b.titel)}" placeholder="Titel, z. B. Nut fräsen"></div>
         ${bf('code', b.code, Math.min(16, Math.max(6, String(b.code || '').split('\n').length + 1)), 'ef-code', 'Programm …')}
         <div class="ef-states"><label><input type="checkbox" data-bchk="zeigen" ${b.zeigen ? 'checked' : ''}> Code auf der Seite zeigen (mit „Abspielen“)</label><label><input type="checkbox" data-bchk="auto" ${b.auto ? 'checked' : ''}> beim Öffnen der Seite in der Vorschau abspielen</label></div>
         <div class="ef-h">Rohteil 100 × 80 × 20, G54 links vorne oben. Automatisch abgespielt wird nur auf Info-Seiten (bei Aufgaben zeigt die Vorschau das Ziel). <button type="button" class="linkbtn" data-bprogkopf>Programmkopf einfügen</button></div>`;
@@ -387,11 +430,14 @@
       const s = curStep(), t = s.task || {};
       head = `${TYPE[s.type]} · Kapitel ${sel.ci + 1}`; info = `Schritt ${sel.si + 1} von ${K.kapitel[sel.ci].steps.length}`;
       h += `<div class="ef"><label class="ef-l">Art</label><div class="seg" id="efType">${Object.entries(TYPE).map(([k, v]) => `<button type="button" data-type="${k}" aria-pressed="${s.type === k}">${v}</button>`).join('')}</div>
-        <div class="ef-h">${s.type === 'info' ? 'Erklärung, optional mit Vorführprogramm (Block „Programm“). Wird mit „Verstanden – weiter“ abgehakt.' : s.type === 'aufgabe' ? 'Einen oder wenige Sätze ergänzen. Geprüft wird die Werkzeugbahn – sie muss zur Musterlösung passen.' : 'Ganzes Programm nach Zeichnung. Geprüft wird das fertige Werkstück – der Weg ist frei.'}</div></div>`;
+        <div class="ef-h">${s.type === 'info' ? 'Erklärung, optional mit Programmbeispiel. Wird mit „Verstanden – weiter“ abgehakt.' : s.type === 'aufgabe' ? 'Einen oder wenige Sätze ergänzen. Geprüft wird die Werkzeugbahn – sie muss zur Musterlösung passen.' : 'Ganzes Programm nach Zeichnung. Geprüft wird das fertige Werkstück – der Weg ist frei.'}</div></div>`;
       h += field('Titel', inp('s.t', s.t));
       h += blocksHtml(s);
       if (s.type !== 'info') {
         h += `<h3 class="ef-sec">Aufgabe</h3>`;
+        h += `<div class="ef ef-gen"><label class="ef-l">Aufgabe aus Nummer (Aufgaben-Baukasten)</label>
+          <div class="bk-row"><input class="ef-i ef-mono" id="efGen" value="${esc(s.gen || '')}" placeholder="B1-XXXXX-1234" autocomplete="off"><button type="button" class="btn go" id="efGenGo">Übernehmen</button><a class="btn" href="baukasten.html${s.gen ? '?nummer=' + encodeURIComponent(s.gen) : ''}" target="_blank" rel="noopener">Baukasten öffnen</a></div>
+          <div class="ef-h" id="efGenMsg">${s.gen ? `Diese Aufgabe stammt aus dem Baukasten (Nummer ${esc(s.gen)}). Du kannst sie unten noch anpassen.` : 'Im Aufgaben-Baukasten Bestandteile wählen, Nummer kopieren und hier einfügen – Aufgabe, Musterlösung und Zeichnung werden automatisch ausgefüllt (als Projekt).'}</div></div>`;
         h += field('Aufgabenstellung', area('t.q', t.q || '', 2));
         h += field(s.type === 'projekt' ? 'Vorgegebener Programmanfang' : 'Programm vor der Lücke', area('t.ctx', t.ctx || '', 6, 'ef-code'), s.type === 'projekt' ? 'Kopf und Werkzeug sind vorgegeben, den Rest schreiben die Schüler. Leer = ganzes Programm.' : 'Steht grau über dem Eingabefeld.');
         h += field('Musterlösung', area('t.sol', t.sol || '', s.type === 'projekt' ? 10 : 3, 'ef-code'), 'Muss mit der Prüfung angenommen werden (siehe unten). Andere richtige Wege zählen ebenfalls.');
@@ -407,6 +453,7 @@
         }
         if (s.type === 'projekt') {
           const Z = s.zeichnung || (s.zeichnung = { dims: [], notes: [] });
+          if ((Z.pts && Z.pts.length) || (Z.table && Z.table.length)) h += `<div class="ef-box">Aus dem Baukasten: ${(Z.pts || []).length} benannte Punkte in der Zeichnung und eine Koordinatentabelle mit ${(Z.table || []).length} Zeilen.</div>`;
           h += `<h3 class="ef-sec">Zeichnung</h3><div class="ef-h ef-h2">Die Draufsicht zeigt automatisch das fertige Werkstück der Musterlösung. Dazu kommen Maßlinien (in mm ab W): von X1/Y1 nach X2/Y2, um „Abstand“ seitlich versetzt. „Text“ ersetzt die Zahl; beginnt er mit R, wird ein Radiuspfeil vom Mittelpunkt gezeichnet.</div>
             <table class="ef-dims"><thead><tr><th>X1</th><th>Y1</th><th>X2</th><th>Y2</th><th>Abstand</th><th>Text</th><th></th></tr></thead><tbody>${Z.dims.map((d, i) => `<tr>${[0, 1, 2, 3, 4].map(k => `<td><input class="ef-i ef-num" data-dim="${i}" data-dk="${k}" value="${esc(d[k] ?? '')}" inputmode="decimal"></td>`).join('')}<td><input class="ef-i" data-dim="${i}" data-dk="5" value="${esc(d[5] ?? '')}"></td><td><button type="button" class="btn" data-dim-rm="${i}" aria-label="entfernen">×</button></td></tr>`).join('')}</tbody></table>
             <button type="button" class="btn ef-add" id="efDimAdd">+ Maß</button>`;
@@ -439,10 +486,17 @@
       else if (o === 'z') curStep().zeichnung.notes = v.split('\n').map(x => x.trim()).filter(Boolean);
       if (o === 's' || o === 't' || o === 'z') delete results[curStep().id];
       changed({ noTree: !/^(k\.titel|k\.id|c\.t|s\.t)$/.test(f) });
-      if (f === 'k.id') $('edFile').textContent = fileName || fileOf();
+      if (f === 'k.id') setDirtyUI();
       return;
     }
     const bk = el.closest('.bk');
+    const wy = el.closest && el.closest('[data-wys-f]');
+    if (bk && wy) {
+      const b = curStep().blocks[+bk.dataset.bi], inline = wy.classList.contains('ef-inline');
+      b[wy.dataset.wysF] = cleanHtml(wy.innerHTML.replace(/\u200b/g, ''), inline);
+      const src = bk.querySelector('.ef-srcarea'); if (src) src.value = b[wy.dataset.wysF];
+      changed({ noTree: true }); return;
+    }
     if (bk && (el.dataset.bf || el.dataset.brow !== undefined)) {
       const b = curStep().blocks[+bk.dataset.bi];
       if (el.dataset.bf === 'code') { const u = el.value.toUpperCase().replace(/\r/g, ''); if (u !== el.value) { const p = el.selectionStart; el.value = u; el.setSelectionRange(p, p); } b.code = u; delete results[curStep().id]; }
@@ -461,6 +515,26 @@
       if (k < 5) { const n = parseFloat(el.value.replace(',', '.')); d[k] = Number.isFinite(n) ? n : 0; } else { if (el.value) d[5] = el.value; else d.length = 5; }
       changed({ noTree: true });
     }
+  });
+  // Texteditor: Auswahl beim Klick auf die Werkzeugleiste behalten, nur reinen Text einfügen, Absätze als <p>
+  try { document.execCommand('defaultParagraphSeparator', false, 'p'); } catch (e) { /* alter Browser */ }
+  $('edForm').addEventListener('mousedown', e => { if (e.target.closest('.ef-tbb[data-wys]:not([data-wys="src"])')) e.preventDefault(); });
+  $('edForm').addEventListener('paste', e => {
+    const w = e.target.closest && e.target.closest('[data-wys-f]'); if (!w) return;
+    e.preventDefault();
+    const t = (e.clipboardData || window.clipboardData).getData('text/plain') || '';
+    if (w.classList.contains('ef-inline')) document.execCommand('insertText', false, t.replace(/\s*\n\s*/g, ' '));
+    else document.execCommand('insertHTML', false, t.split(/\n{2,}/).map(p => `<p>${esc(p).replace(/\n/g, '<br>')}</p>`).join(''));
+  });
+  $('edForm').addEventListener('keydown', e => {
+    const w = e.target.closest && e.target.closest('[data-wys-f]'); if (!w) return;
+    if (e.key === 'Enter' && w.classList.contains('ef-inline')) e.preventDefault();
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'e') { e.preventDefault(); wysCmd('code', w); }
+  });
+  $('edForm').addEventListener('focusout', e => {
+    const w = e.target.closest && e.target.closest('[data-wys-f]'); if (!w) return;
+    const b = curStep() && curStep().blocks[+w.closest('.bk').dataset.bi];
+    if (b && w.innerHTML !== (b[w.dataset.wysF] || '')) w.innerHTML = b[w.dataset.wysF] || '';   // aufgeräumt anzeigen
   });
   $('edForm').addEventListener('change', async e => {
     const el = e.target;
@@ -512,11 +586,30 @@
       }
       delete results[s.id]; changed(); renderForm();
     }
+    else if (b.id === 'efGenGo') {
+      const code = $('efGen').value.trim();
+      let t; try { t = BAUKASTEN.make(code); } catch (er) { $('efGenMsg').innerHTML = `<span class="ef-bad">${esc(/Ungültig/.test(er.message) ? 'Diese Nummer gibt es nicht – bitte genau abtippen (Format B1-XXXXX-1234).' : er.message)}</span>`; return; }
+      if (s.task && s.task.sol && s.task.sol.trim() && s.gen !== t.code && !await confirmDlg('Aufgabe ersetzen', 'Aufgabenstellung, Musterlösung und Zeichnung dieses Schritts werden durch die Aufgabe aus dem Baukasten ersetzt.', 'Ersetzen')) return;
+      const st = BAUKASTEN.toStep(t);
+      s.type = 'projekt'; s.t = st.t; s.task = st.task; s.zeichnung = st.zeichnung; s.ref = st.ref; s.gen = st.gen;
+      if (s.blocks && s.blocks.length === 1 && s.blocks[0].type === 'text' && /^<p>(Text)?<\/p>$/.test(String(s.blocks[0].html).trim())) s.blocks = [];   // Platzhalter des neuen Schritts
+      delete results[s.id]; changed(); renderForm();
+    }
     else if (b.id === 'efNeedAdd') { (s.task.need = s.task.need || []).push(['\\bG1\\b', 'Benutze G1.']); changed({ noTree: true }); renderForm(); }
     else if (b.dataset.needRm !== undefined) { s.task.need.splice(+b.dataset.needRm, 1); if (!s.task.need.length) delete s.task.need; changed({ noTree: true }); renderForm(); }
     else if (b.id === 'efDimAdd') { s.zeichnung.dims.push([0, 0, 100, 0, -8]); changed({ noTree: true }); renderForm(); }
     else if (b.dataset.dimRm !== undefined) { s.zeichnung.dims.splice(+b.dataset.dimRm, 1); changed({ noTree: true }); renderForm(); }
-    else if (b.dataset.wrap) wrap(b.dataset.wrap, b.closest('.bk').querySelector('textarea[data-bf="html"]'));
+    else if (b.dataset.wys) {
+      const bk = b.closest('.bk'), box = bk.querySelector('[data-wys-f]'), ta = bk.querySelector('.ef-srcarea');
+      if (b.dataset.wys === 'src') {
+        const on = b.getAttribute('aria-pressed') !== 'true';
+        b.setAttribute('aria-pressed', String(on)); bk.classList.toggle('src-on', on);
+        if (!on) box.innerHTML = s.blocks[+bk.dataset.bi].html || '';
+        for (const x of bk.querySelectorAll('[data-wys]:not([data-wys="src"])')) x.disabled = on;
+        return;
+      }
+      wysCmd(b.dataset.wys, box);
+    }
     else if (b.dataset.badd) addBlock(b.dataset.badd);
     else if (b.closest('.bk')) {
       const bi = +b.closest('.bk').dataset.bi, B = s.blocks, bl = B[bi];
@@ -593,7 +686,7 @@
   }
   $('edCheckAll').addEventListener('click', () => {
     const { bad, n } = checkAll();
-    msgDlg('Alles prüfen', bad ? `<p>${bad} von ${n} Schritten haben Probleme. Sie sind links mit <b class="et-r bad">!</b> markiert – anklicken zeigt die Einzelheiten.</p>` : `<p>Alle ${n} Schritte sind in Ordnung: Vorführungen laufen, Musterlösungen werden angenommen.</p>`);
+    msgDlg('Alles prüfen', bad ? `<p>${bad} von ${n} Schritten haben Probleme. Sie sind links mit <b class="et-r bad">!</b> markiert – anklicken zeigt die Einzelheiten.</p>` : `<p>Alle ${n} Schritte sind in Ordnung: Programmbeispiele laufen, Musterlösungen werden angenommen.</p>`);
   });
 
   /* ---------- Dialoge ---------- */
@@ -614,7 +707,7 @@
   /* ---------- Neu, Öffnen, Vorlage ---------- */
   async function replace(k, name) {
     if (dirty && !await confirmDlg('Ungespeicherte Änderungen', 'Das aktuelle Tutorial wurde noch nicht gespeichert. Trotzdem fortfahren?', 'Fortfahren')) return;
-    K = normalize(k); fileName = name || ''; sel = { kind: 'kurs' }; results = {}; dirty = false; $('edDirty').hidden = true;
+    K = normalize(k); fileName = name || ''; sel = { kind: 'kurs' }; results = {}; dirty = false; setDirtyUI();
     saveDraft(); renderTree(); renderForm(); schedulePreview(true);
   }
   $('edNew').addEventListener('click', () => replace(empty(), ''));
@@ -652,7 +745,7 @@
     savedOk(`<p>Die Datei <b>${esc(name)}</b> wurde heruntergeladen.</p>`);
   }
   function savedOk(html) {
-    dirty = false; $('edDirty').hidden = true; saveDraft(); renderTree();
+    dirty = false; setDirtyUI(); saveDraft(); renderTree();
     msgDlg('Gespeichert', html + `<p>So kommt das Tutorial zu den Schülern: Datei in den Ordner <code>tutorials</code> neben <code>index.html</code> legen.</p>
       <ul><li><b>github.io:</b> Ablegen und hochladen genügt – der Simulator findet die Datei selbst (nach spätestens 10 Minuten).</li>
       <li><b>Andere Server und Moodle:</b> zusätzlich mit „Liste erstellen…“ die Datei <code>liste.json</code> aktualisieren.</li></ul>`);
@@ -692,17 +785,71 @@
   });
 
   /* ---------- Hilfe ---------- */
-  $('edHelp').addEventListener('click', () => msgDlg('So funktioniert der Editor', `
+  $('edInfo').addEventListener('click', () => msgDlg('Tutorial-Editor – so funktioniert er', `
     <p><b>Aufbau:</b> Links stehen die Kapitel und Schritte. „+ Kapitel“, „+ Info“, „+ Aufgabe“ und „+ Projekt“ fügen nach der Auswahl ein, ↑ ↓ verschieben (auch in ein anderes Kapitel).</p>
-    <p><b>Schrittarten:</b> <i>Info</i> erklärt, optional mit Vorführprogramm. <i>Aufgabe</i>: einen oder wenige Sätze ergänzen – geprüft wird die Werkzeugbahn gegen die Musterlösung. <i>Projekt</i>: ganzes Programm nach Zeichnung – geprüft wird das fertige Werkstück, der Weg ist frei.</p>
-    <p><b>Seiteninhalt:</b> Jede Seite besteht aus Blöcken, die du oben unter „Einfügen“ nacheinander hinzufügst: Überschrift, Text, Merke, Formel, Tabelle, <i>Ausführliche Erklärung</i> (über „★ Gespeicherte Blöcke“: eigene, bearbeitbare Kopie aus der Befehlsübersicht – wird im Tutorial gespeichert) und <i>Befehl aus der Befehlsübersicht</i> (erscheint genau wie dort, mit Beispielcode, und bleibt immer aktuell). Ein <i>Programm</i>-Block ist ein Vorführprogramm: wahlweise mit Code auf der Seite und/oder automatisch in der Vorschau. Mit ↑ ↓ ordnest du die Blöcke, ★ speichert einen Block (danach oben unter „Gespeicherte Blöcke“ wählbar; abgelegt als Datei <code>bausteine/bausteine.json</code> im Projektordner), ⧉ dupliziert, ✕ entfernt.</p>
+    <p><b>Schrittarten:</b> <i>Info</i> erklärt, optional mit Programmbeispiel. <i>Aufgabe</i>: einen oder wenige Sätze ergänzen – geprüft wird die Werkzeugbahn gegen die Musterlösung. <i>Projekt</i>: ganzes Programm nach Zeichnung – geprüft wird das fertige Werkstück, der Weg ist frei.</p>
+    <p><b>Seiteninhalt:</b> Jede Seite besteht aus Blöcken, die du oben unter „Einfügen“ nacheinander hinzufügst: Überschrift, Text, Merke, Formel, Tabelle, <i>Ausführliche Erklärung</i> (über „★ Gespeicherte Blöcke“: eigene, bearbeitbare Kopie aus der Befehlsübersicht – wird im Tutorial gespeichert) und <i>Befehl aus der Befehlsübersicht</i> (erscheint genau wie dort, mit Beispielcode, und bleibt immer aktuell). Ein <i>Programmbeispiel</i> wird wahlweise mit Code auf der Seite und/oder automatisch in der Vorschau. Mit ↑ ↓ ordnest du die Blöcke, ★ speichert einen Block (danach oben unter „Gespeicherte Blöcke“ wählbar; abgelegt als Datei <code>bausteine/bausteine.json</code> im Projektordner), ⧉ dupliziert, ✕ entfernt.</p>
+    <p><b>Aufgaben-Baukasten:</b> Unten „Baukasten“ öffnet eine eigene Seite. Dort wählst du die Bestandteile einer Projektaufgabe (Kontur, Taschen, Bohrungen, Aufrufarten, Stufe) und bekommst Aufgabe, Zeichnung, Musterlösung und eine Nummer. Die Nummer trägst du bei einem Projekt unter „Aufgabe aus Nummer“ ein.</p>
     <p><b>Vorschau:</b> rechts läuft der echte Simulator mit deinem Tutorial. Dort kannst du Aufgaben direkt ausprobieren – es wird nichts gespeichert.</p>
-    <p><b>Prüfen:</b> „Schritt prüfen“ bzw. „Alles prüfen“ kontrolliert, ob Vorführungen laufen und Musterlösungen angenommen werden.</p>
+    <p><b>Prüfen:</b> „Schritt prüfen“ bzw. „Alles prüfen“ kontrolliert, ob Programmbeispiele laufen und Musterlösungen angenommen werden.</p>
     <p><b>Speichern:</b> erzeugt <code>name.json</code>. Diese Datei in den Ordner <code>tutorials</code> legen. Auf github.io findet der Simulator sie selbst; sonst mit „Liste erstellen…“ die <code>liste.json</code> aktualisieren. Liegt nur ein Tutorial im Ordner, startet es direkt, bei mehreren wählen die Schüler.</p>
     <p><b>Zwischenstand:</b> Der Editor merkt sich deine Arbeit im Browser, auch ohne Speichern. Zum Weitergeben und Sichern aber immer „Speichern“.</p>`));
 
+  /* ---------- Untere Leiste: Speichern-Status, Vollbild, Einstellungen ---------- */
+  function setDirtyUI() {
+    const b = $('edSave'), name = fileName || fileOf();
+    b.classList.toggle('dirty', dirty);
+    b.title = dirty ? `Ungespeicherte Änderungen – als ${name} speichern (Strg+S)` : `Als ${name} speichern (Strg+S)`;
+    document.title = `${dirty ? '● ' : ''}${name} – Tutorial-Editor`;
+  }
+  {
+    const d = document, el = d.documentElement, b = $('edFull');
+    const cur = () => d.fullscreenElement || d.webkitFullscreenElement;
+    const sync = () => {
+      const on = !!cur();
+      b.setAttribute('aria-pressed', String(on)); b.title = on ? 'Vollbild beenden' : 'Vollbild'; b.setAttribute('aria-label', b.title);
+      b.querySelector('.fs-on').style.display = on ? 'none' : '';
+      b.querySelector('.fs-off').style.display = on ? '' : 'none';
+    };
+    if (d.fullscreenEnabled || d.webkitFullscreenEnabled) {
+      b.hidden = false;
+      b.addEventListener('click', () => {
+        try {
+          if (cur()) (d.exitFullscreen || d.webkitExitFullscreen).call(d);
+          else { const r = (el.requestFullscreen || el.webkitRequestFullscreen).call(el); if (r && r.catch) r.catch(() => {}); }
+        } catch (e) { /* vom Browser abgelehnt */ }
+      });
+      d.addEventListener('fullscreenchange', sync); d.addEventListener('webkitfullscreenchange', sync);
+      sync();
+    }
+  }
+  // Farbschema wie im Simulator (gemeinsame Einstellung „pal-theme“)
+  const themePref = () => { try { const t = localStorage.getItem('pal-theme'); return t === 'light' || t === 'system' ? t : 'dark'; } catch (e) { return 'dark'; } };
+  const mqLight = matchMedia('(prefers-color-scheme: light)');
+  const applyTheme = () => { const t = themePref(); if (t === 'light' || (t === 'system' && mqLight.matches)) document.documentElement.dataset.theme = 'light'; else delete document.documentElement.dataset.theme; };
+  try { mqLight.addEventListener('change', () => { if (themePref() === 'system') applyTheme(); }); } catch (e) { /* alter Browser */ }
+  $('edSet').addEventListener('click', () => {
+    const seg = (key, opts, cur) => `<div class="seg" data-set="${key}">${opts.map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="${v === cur}">${t}</button>`).join('')}</div>`;
+    const body = () => `<div class="edset">
+      <div class="edset-r"><div><b>Farbschema</b><span>gilt auch für den Simulator</span></div>${seg('theme', [['dark', 'Dunkel'], ['light', 'Hell'], ['system', 'System']], themePref())}</div>
+      <div class="edset-r"><div><b>Vorschau</b><span>rechts neben dem Formular oder in eigenem Fenster</span></div>${seg('prev', [['an', 'Anzeigen'], ['aus', 'Ausblenden'], ['fenster', 'Eigenes Fenster']], detached() ? 'fenster' : $('edPrevTog').getAttribute('aria-pressed') === 'true' ? 'an' : 'aus')}</div>
+      <div class="edset-r"><div><b>Gespeicherte Blöcke</b><span>${whereTxt()}</span></div><button type="button" class="btn" data-sv>Verwalten …</button></div>
+    </div>`;
+    const B = $('edDlgB');
+    const onClick = e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.sv !== undefined) { B.removeEventListener('click', onClick); manageSaved(); return; }
+      const k = b.parentElement.dataset.set; if (!k) return;
+      if (k === 'theme') { try { localStorage.setItem('pal-theme', b.dataset.v); } catch (er) { /* ohne Speicher */ } applyTheme(); if (!detached()) $('edFrame').src = PREVURL(); else POP.location.href = PREVURL(); }
+      if (k === 'prev') { if (b.dataset.v === 'fenster') detach(); else { if (detached()) { POP.close(); reattach(); } setInline(b.dataset.v === 'an'); } }
+      B.innerHTML = body();
+    };
+    B.addEventListener('click', onClick);
+    dlg('Einstellungen', body(), [{ t: 'Schließen', v: true, cls: 'go' }]).then(() => B.removeEventListener('click', onClick));
+  });
+
   window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
   renderTree(); renderForm();
-  if (dirty) $('edDirty').hidden = false;
+  if (dirty) setDirtyUI();
   svInit().then(() => { if (sel.kind === 'step') renderForm(); });
 })();

@@ -15,6 +15,7 @@ Mit allen Funktionen (mehrere Tutorials, Tutorial-Editor mit gespeicherten Blöc
 | Befehlsübungen | automatisch erzeugte Übungen (G1, G2/G3, G41/G42, Zyklen) |
 | Freies Fräsen | Programm, Simulation, Werkzeuge, Rohteil/Nullpunkt, Projekte |
 | Tutorial-Editor | `editor.html` – Tutorials erstellen und als Datei speichern (nur lokal) |
+| Aufgaben-Baukasten | `baukasten.html` – Projektaufgaben aus gewählten Bestandteilen, mit Aufgabennummer (z. B. `B1-1JJPG-4196`) für den Editor |
 
 Direkt aufrufbar über die Adresse: `index.html#start`, `#tutorial`, `#befehle`, `#uebungen`, `#fraesen`, `#hilfe`.
 
@@ -46,10 +47,12 @@ js/lernen/grafiken.js      technische Grafiken je Befehl
 js/lernen/generator.js     Aufgaben der Befehlsübungen, zeichnung.js: technische Zeichnungen dazu
 js/lernen/pruefung.js      Auswertung: Bahnvergleich und Werkstückvergleich (Tiefenkarte)
 js/lernen/gemeinsam.js     Vorschau, Syntaxfarben, Darstellung eines Befehls, Fortschritt
-js/lernen/bloecke.js       Seitenblöcke der Tutorials (Text, Merke, Befehl, Vorführprogramm …)
+js/lernen/bloecke.js       Seitenblöcke der Tutorials (Text, Merke, Befehl, Programmbeispiel …)
 js/lernen/tutorial.js      Bildschirm Tutorial; tutorials.js: Tutorial-Dateien finden und auswählen
 js/lernen/tutorial-kurs.js eingebauter Grundkurs – AUTOMATISCH ERZEUGT aus tutorials/grundkurs.json
 js/editor.js               Tutorial-Editor
+js/lernen/baukasten.js     Aufgaben-Baukasten: Aufgabe aus Auswahl + Zufallszahl, Aufgabennummern (Format B1)
+js/baukasten-seite.js      Seite des Aufgaben-Baukastens (baukasten.html)
 
 tutorials/                 Tutorial-Dateien (*.json) und liste.json
 bausteine/bausteine.json   gespeicherte Blöcke des Editors
@@ -71,9 +74,10 @@ tests/                     Tests (Node)
 
 ```
 node tests/test-lektionen.js   alle Lektionen und Übungen der Befehlsübersicht
-node tests/test-tutorial.js    Grundkurs: Lösungen, Alternativen, Vorführungen, Übereinstimmung mit grundkurs.json
+node tests/test-tutorial.js    Grundkurs: Lösungen, Alternativen, Programmbeispiele, Übereinstimmung mit grundkurs.json
 node tests/test-bloecke.js     Blockformat, Umwandlung älterer Tutorial-Dateien
 node tests/test-generator.js   automatisch erzeugte Befehlsübungen
+node tests/test-baukasten.js   Aufgaben-Baukasten: Musterlösungen, Nummern, feste Nummern bleiben gleich (--viel: alle Kombinationen)
 ```
 
 ## Grundkurs und Tutorials bearbeiten
