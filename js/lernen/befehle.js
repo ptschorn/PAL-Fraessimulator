@@ -59,46 +59,21 @@ const BEF = (() => {
     const toOv = `<button class="btn" type="button" data-go-l="-1">☰ Übersicht</button>`;
     $('bHead').textContent = l.k;
     $('bNum').textContent = `${cur + 1} / ${LESSONS.length}`;
-    const graf = typeof GRAF !== 'undefined' ? GRAF.get(l.id) : '';
-    $('bBody').innerHTML = `<div class="lgr">${esc(l.g)}</div><h2>${esc(l.t)}</h2><p class="lkurz">${esc(l.s || '')}</p>
-      <h3>Adressen</h3>${LERN.parHtml(l.p)}
-      ${graf ? `<h3>Grafik</h3><div class="lgraf">${graf}</div>` : ''}
-      ${l.m ? `<div class="lmerk"><b>Merke:</b> ${esc(l.m)}</div>` : ''}
-      <h3>${l.exs ? 'Beispiele' : 'Beispiel'}</h3>
-      ${l.exs ? `<div class="extabs" role="tablist">${l.exs.map((e, k) => `<button class="pill" type="button" role="tab" data-exk="${k}" aria-pressed="${k === 0}">${esc(e.t)}</button>`).join('')}</div><p class="exnote" id="bExNote">${esc(l.exs[0].note || '')}</p>` : ''}
-      <div class="lcode" id="bEx">${LERN.linesHtml(l.ex)}</div>
+    $('bBody').innerHTML = LERN.lessonHtml(l) + `
       <div class="lfoot">${prev ? `<button class="btn" type="button" data-go-l="${cur - 1}">← ${esc(prev.k)}</button>` : toOv}${next ? `<button class="btn go" type="button" data-go-l="${cur + 1}">${esc(next.k)} →</button>` : '<span></span>'}</div>`;
     $('bScroll').scrollTop = 0;
     const B = $('bBody');
-    exK = 0;
-    for (const b of B.querySelectorAll('[data-exk]')) b.addEventListener('click', () => {
-      exK = +b.dataset.exk;
-      for (const o of B.querySelectorAll('[data-exk]')) o.setAttribute('aria-pressed', String(o === b));
-      $('bExNote').textContent = l.exs[exK].note || '';
-      $('bEx').innerHTML = LERN.linesHtml(exCode());
-      showEx();
-    });
+    exSt = LERN.lessonWire(B, l, showEx);
     for (const b of B.querySelectorAll('[data-go-l]')) b.addEventListener('click', () => open(+b.dataset.goL));
-    // Adresse in der Tabelle zeigen → passende Beschriftung in der Grafik hervorheben
-    const toks = t => String(t).toUpperCase().replace(/[…+\-−]/g, ' ').split(/[\s/]+/).filter(Boolean);
-    const labels = [...B.querySelectorAll('.lgraf .gp')];
-    for (const tr of B.querySelectorAll('.lpar tr')) {
-      const mine = toks(tr.cells[0].textContent);
-      const hit = labels.filter(g => toks(g.dataset.p).some(t => mine.includes(t)));
-      if (!hit.length) continue;
-      tr.classList.add('has-g');
-      tr.addEventListener('mouseenter', () => hit.forEach(g => g.classList.add('hl')));
-      tr.addEventListener('mouseleave', () => hit.forEach(g => g.classList.remove('hl')));
-    }
     renderList();
     const act = $('bList').querySelector('[aria-current="true"]'); if (act) act.scrollIntoView({ block: 'nearest' });
     showEx();
   }
-  let exK = 0;
-  const exCode = () => { const l = LESSONS[cur]; return l.exs ? l.exs[exK].code : l.ex; };
+  let exSt = null;
   function showEx() {
-    const l = LESSONS[cur], code = exCode();
-    preview.set({ code, res: LERN.run(code), title: l.exs ? l.exs[exK].t : `Beispiel ${l.k}`, play: true, hlBox: $('bEx') });
+    if (!exSt) return;
+    const code = exSt.code();
+    preview.set({ code, res: LERN.run(code), title: exSt.title(), play: true, hlBox: exSt.box });
   }
   /* Rücksprung, wenn aus Befehlsübungen oder Tutorial nachgeschlagen wurde */
   let back = null;

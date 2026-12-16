@@ -9,7 +9,10 @@ const START = (() => {
     const L = r.list, n = L.length, x0 = 34, x1 = 226, cur = r.done ? -1 : r.step - 1;
     const X = i => (n > 1 ? x0 + (x1 - x0) * i / (n - 1) : (x0 + x1) / 2), y = 62;
     const rad = n > 7 ? 9 : 11;
-    let h = `<text x="22" y="28" class="pl" style="font-size:10.5px">${esc(r.done ? 'Alle Kapitel abgeschlossen' : `Kapitel ${r.ci + 1} von ${r.nCh} · ${cut(r.chap, 30)}`)}</text>`;
+    const multi = typeof TUTLIB !== 'undefined' && TUTLIB.list.length > 1;
+    if (multi && TUTLIB.needChoice()) { $('stTutPic').innerHTML = `<text x="130" y="58" text-anchor="middle" class="pl" style="font-size:12px;fill:#c7ced6">${TUTLIB.list.length} Tutorials zur Auswahl</text><text x="130" y="78" text-anchor="middle" class="pl" style="font-size:10.5px">${esc(cut(TUTLIB.list.map(k => k.titel).join(' · '), 44))}</text>`; return; }
+    if (!L.length) { $('stTutPic').innerHTML = `<text x="130" y="64" text-anchor="middle" class="pl" style="font-size:12px">${esc(TUT.title)}</text>`; return; }
+    let h = `<text x="22" y="28" class="pl" style="font-size:10.5px">${esc(r.done ? 'Alle Kapitel abgeschlossen' : (multi ? cut(TUT.title, 18) + ' · ' : '') + `Kapitel ${r.ci + 1}/${r.nCh} · ${cut(r.chap, multi ? 18 : 30)}`)}</text>`;
     const lastDone = L.reduce((a, q, i) => (q.done ? i : a), -1), fill = Math.max(lastDone, cur);
     h += `<line x1="${x0}" y1="${y}" x2="${x1}" y2="${y}" stroke="#3a424b" stroke-width="3" stroke-linecap="round"/>`;
     if (fill > 0) h += `<line x1="${x0}" y1="${y}" x2="${X(fill)}" y2="${y}" stroke="#058b8c" stroke-width="3" stroke-linecap="round"/>`;
@@ -28,10 +31,11 @@ const START = (() => {
     const r = TUT.resume, p = SIMAPP.projectName, hasProj = p && p !== 'Kein Projekt geladen';
     tutPic(r);
     // Einstiegspunkt nur bei Tutorial und Freiem Fräsen
-    $('stTut').textContent = r.done ? 'Abgeschlossen ✓' : `Weiter: Kapitel ${r.ci + 1} · ${r.type} ${r.step}`;
+    $('stTut').textContent = (typeof TUTLIB !== 'undefined' && TUTLIB.needChoice()) ? 'Tutorial auswählen' : !r.total ? '' : r.done ? 'Abgeschlossen ✓' : `Weiter: Kapitel ${r.ci + 1} · ${r.type} ${r.step}`;
     $('stProj').textContent = hasProj ? p : 'Neues Programm';
     $('stCmds').textContent = ''; $('stUeb').textContent = '';
   }
+  if (typeof TUTLIB !== 'undefined') TUTLIB.onChange(() => { if (!$('scr-start').hidden) enter(); });
   if (!$('scr-start').hidden) enter();
   return { enter };
 })();

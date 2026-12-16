@@ -2,13 +2,16 @@
    – Vorführprogramme laufen ohne Fehler
    – Musterlösungen werden angenommen, eine falsche Antwort abgelehnt
    – gleichwertige andere Lösungen der Projekte werden angenommen (Werkstückvergleich)
-   – alle verwiesenen Befehle (cmds, ref) gibt es in der Befehlsübersicht */
+   – alle verwiesenen Befehle (Befehls-/Erklärungsblöcke, ref) gibt es in der Befehlsübersicht
+   – der eingebaute Kurs (tutorial-kurs.js) stimmt mit tutorials/grundkurs.json überein */
 const path = require('path');
 const js = f => path.join(__dirname, '..', 'js', f);
 global.PAL = require(js('pal-kern.js'));
 const { EXAMPLES } = require(js('beispiele.js'));
 const KURS = require(js('lernen/tutorial-kurs.js'));
-const LESSONS = require(js('lernen/lektionen.js'));
+const LESSONS = global.LESSONS = require(js('lernen/lektionen.js'));
+const BLOCKS = require(js('lernen/bloecke.js'));
+const GRUNDKURS = require(path.join(__dirname, '..', 'tutorials', 'grundkurs.json'));
 const LCHECK = require(js('lernen/pruefung.js'));
 const MO = { x: -110, y: -45, z: -12 };
 const ti = p => ({ x: p.x + MO.x, y: p.y + MO.y, z: p.z + MO.z });
@@ -38,13 +41,19 @@ let fails = 0, n = 0;
 const fail = (...a) => { fails++; console.log('FEHLER', ...a); };
 for (const ch of KURS) for (const s of ch.steps) {
   n++;
-  for (const id of [...(s.cmds || []), ...(s.ref || [])]) if (!LESSONS.some(l => l.id === id)) fail(s.id, 'unbekannte Lektion', id);
-  if (s.demo) { const r = run(s.demo); const bad = r.msgs.filter(m => m.lvl === 'err' || m.lvl === 'warn'); if (bad.length || !r.moves.length) fail(s.id, 'Vorführung', JSON.stringify(bad)); }
+  if (!Array.isArray(s.blocks) || (s.type === 'info' && !s.blocks.length)) fail(s.id, 'keine Blöcke');
+  for (const id of s.ref || []) if (!LESSONS.some(l => l.id === id)) fail(s.id, 'unbekannte Lektion', id);
+  for (const b of s.blocks || []) {
+    if (!BLOCKS.TYPES[b.type]) fail(s.id, 'unbekannte Blockart', b.type);
+    if ((b.type === 'befehl' || (b.type === 'erklaerung' && b.id)) && !LESSONS.some(l => l.id === b.id)) fail(s.id, 'unbekannte Lektion im Block', b.id);
+    if (b.type === 'programm') { const r = run(b.code); const bad = r.msgs.filter(m => m.lvl === 'err' || m.lvl === 'warn'); if (bad.length || !r.moves.length) fail(s.id, 'Vorführung', JSON.stringify(bad)); }
+  }
   if (!s.task) continue;
   const ok = check(s.task, s.task.sol); if (!ok.ok) fail(s.id, 'Lösung abgelehnt', ok.errs);
   if (check(s.task, 'G4 U0.1').ok) fail(s.id, 'falsche Antwort angenommen');
   for (const a of (ALT[s.id] || {}).ok || []) { const r = check(s.task, a); if (!r.ok) fail(s.id, 'Alternative abgelehnt', r.errs); }
   for (const a of (ALT[s.id] || {}).bad || []) { const r = check(s.task, a); if (r.ok) fail(s.id, 'Fehler nicht erkannt:', a.split('\n').slice(0, 3).join(' | ')); else if (process.argv[2]) console.log('  ', s.id, 'erkannt:', r.errs.join(' / ')); }
 }
+if (JSON.stringify(KURS) !== JSON.stringify(GRUNDKURS.kapitel)) fail('tutorial-kurs.js', 'weicht von tutorials/grundkurs.json ab – python tools/grundkurs.py ausführen');
 console.log(`${n} Schritte in ${KURS.length} Kapiteln geprüft, ${fails} Fehler.`);
 process.exit(fails ? 1 : 0);

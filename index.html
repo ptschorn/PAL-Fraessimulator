@@ -367,7 +367,7 @@
   <section class="screen" id="scr-tutorial" aria-label="Tutorial" hidden>
     <div class="cols">
       <div class="win lnav">
-        <div class="wh"><span class="grow">Tutorial</span></div>
+        <div class="wh"><span class="grow" id="kName">Tutorial</span><button class="whbtn gnew" type="button" id="kSwitch" hidden title="Anderes Tutorial wählen">Wechseln</button></div>
         <div class="lprog"><span class="bar"><i id="kBar"></i></span><span id="kCount"></span></div>
         <div class="scroll" id="kList"></div>
         <label class="kfree"><input type="checkbox" id="kFree"> alle Schritte freigeben</label>
@@ -805,6 +805,14 @@
   </button>
   </span>
 </nav>
+<div class="dlg-back" id="tutChooseBack" hidden>
+  <div class="win dlg tchoose" role="dialog" aria-modal="true" aria-labelledby="tutChooseT">
+    <div class="sethead"><h2 id="tutChooseT">Tutorial wählen</h2><button class="setx" id="tutChooseClose" type="button" aria-label="Schließen">✕</button></div>
+    <p class="tchoose-p">Es gibt mehrere Tutorials. Wähle eines aus – dein Fortschritt wird für jedes Tutorial getrennt gespeichert, du kannst später wechseln.</p>
+    <div class="tchoose-list" id="tutChooseList"></div>
+  </div>
+</div>
+
 <div class="dlg-back" id="kResetBack" hidden>
   <div class="win dlg" role="dialog" aria-modal="true" aria-labelledby="kResetT">
     <div class="wh" id="kResetT">Tutorial zurücksetzen</div>
@@ -918,7 +926,7 @@
       Alle Daten bleiben in diesem Browser bzw. in den gespeicherten Projektdateien.
     </div>
     <dl class="about-meta">
-      <dt>Version</dt><dd>0.3.14</dd>
+      <dt>Version</dt><dd>0.3.22</dd>
       <dt>Entwicklung</dt><dd>Patrick Tschorn</dd>
       <dt>Hinweis</dt><dd>Lehr- und Übungswerkzeug – ersetzt keine Prüfung an der echten Maschine.</dd>
       <dt>Bibliotheken</dt><dd>Manifold (Fertigteil-Berechnung) – Apache License 2.0, siehe js/lib/manifold-LICENSE.txt</dd>
@@ -941,6 +949,13 @@
 <script src="js/beispiele.js"></script>
 <script src="js/befehlshilfe.js"></script>
 <script src="js/fertigteil.js"></script>
+<script src="js/sim/eingabe.js"></script>
+<script src="js/sim/werkzeuge.js"></script>
+<script src="js/sim/rohteil.js"></script>
+<script src="js/sim/dateien.js"></script>
+<script src="js/sim/ansicht2d.js"></script>
+<script src="js/sim/ansicht3d.js"></script>
+<script src="js/sim/ton.js"></script>
 <script src="js/oberflaeche.js"></script>
 <script src="js/lernen/lektionen.js"></script>
 <script src="js/lernen/pruefung.js"></script>
@@ -951,7 +966,10 @@
 <script src="js/lernen/zeichnung.js"></script>
 <script src="js/lernen/uebungen.js"></script>
 <script src="js/lernen/tutorial-kurs.js"></script>
+<script src="js/lernen/bloecke.js"></script>
 <script src="js/lernen/tutorial.js"></script>
+<script src="js/lernen/tutorials.js"></script>
+<script src="js/lernen/vorschau.js"></script>
 <script src="js/start.js"></script>
 <script src="js/hilfe.js"></script>
 </body>

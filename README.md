@@ -3,53 +3,83 @@
 CNC-Fräsprogramme nach PAL im Browser schreiben, prüfen und in 3D simulieren – mit Tutorial, Befehlsübersicht und Befehlsübungen.
 
 Starten: `index.html` im Browser öffnen (keine Installation, kein Server nötig).
+Mit allen Funktionen (mehrere Tutorials, Tutorial-Editor mit gespeicherten Blöcken): `Lokal-starten.bat` (Windows) bzw. `Lokal-starten.command` (Mac) – siehe `Lokal-testen.md`.
 
 ## Bereiche
 
 | Bereich | Inhalt |
 |---|---|
-| Startseite | Auswahl der vier Bereiche; unten rechts ? (Hilfe zur Bedienung) und i (Info) |
-| Tutorial | geführter Kurs in 7 Kapiteln: Info-Schritte, Aufgaben und Projekte nach Zeichnung |
-| Befehlsübersicht | jeder Befehl mit Erklärung, Adressen, Merksatz und animiertem Beispiel |
-| Befehlsübungen | eine Übung je Befehl, automatisch geprüft mit dem PAL-Interpreter |
+| Startseite | Auswahl der vier Bereiche, Anleitung, Einstellungen, Info |
+| Tutorial | geführter Kurs: Info-Seiten aus Blöcken, Aufgaben und Projekte nach Zeichnung; mehrere Tutorials möglich |
+| Befehlsübersicht | jeder Befehl mit Erklärung, Adressen, Grafik, Merksatz und animiertem Beispiel |
+| Befehlsübungen | automatisch erzeugte Übungen (G1, G2/G3, G41/G42, Zyklen) |
 | Freies Fräsen | Programm, Simulation, Werkzeuge, Rohteil/Nullpunkt, Projekte |
+| Tutorial-Editor | `editor.html` – Tutorials erstellen und als Datei speichern (nur lokal) |
 
-Aus allen Lernbereichen lassen sich Programme in der 3D-Simulation ausführen. Das eigene Programm aus „Freies Fräsen“ wird dabei zwischengespeichert und beim Zurückgehen wiederhergestellt.
+Direkt aufrufbar über die Adresse: `index.html#start`, `#tutorial`, `#befehle`, `#uebungen`, `#fraesen`, `#hilfe`.
 
-Direkt aufrufbar über die Adresse: `index.html#start`, `#tutorial`, `#befehle`, `#uebungen`, `#fraesen`.
+## Aufbau
 
-## Ordner
+Die Skripte sind normale `<script>`-Dateien (keine ES-Module, kein Build-Schritt), damit das Tool per Doppelklick, auf github.io und als SCORM-Paket gleich läuft. Jede Datei stellt ein globales Modul bereit (`PAL`, `LERN`, `TUT`, `BLOCKS` …); die Reihenfolge der `<script>`-Zeilen in `index.html` ist die Abhängigkeitsreihenfolge.
 
 ```
-index.html               Gerüst mit allen Bildschirmen
-css/simulator.css        Grundlayout, Bedienfeld, Simulator
-css/lernen.css           Befehlsübersicht und Tutorial
-css/start.css            Startseite, Softkeys je Bereich
-css/design.css           gemeinsame dunkle Designsprache (zuletzt geladen)
-js/pal-kern.js           Parser, Interpreter, Rohteilmodell (auch in Node nutzbar), inkl. Konturtaschenzyklus G34–G39
-js/beispiele.js          Voreinstellungen, Werkzeugtabelle, Beispielprojekte
-js/befehlshilfe.js       Befehlshilfe im Programmeditor
-js/oberflaeche.js        Bildschirme, Editor, 3D-Darstellung, Simulation
-js/lernen/lektionen.js   Inhalte je Befehl: Erklärung, Beispiel (Befehlsübersicht) und Übung (Befehlsübungen)
-js/lernen/tutorial-kurs.js  Inhalte des Tutorials: Kapitel mit Info-Schritten, Aufgaben und Projekten
-js/lernen/pruefung.js    Auswertung: Bahnvergleich (Aufgaben) und Werkstückvergleich per Tiefenkarte (Projekte)
-js/lernen/gemeinsam.js   Vorschau (Draufsicht/Vorderansicht), Syntaxfarben, Fortschritt
-js/lernen/befehle.js     Bildschirm Befehlsübersicht
-js/lernen/grafiken.js    technische Grafiken je Befehl (Maße und Adressen)
-js/lernen/uebungen.js    Bildschirm Befehlsübungen
-js/lernen/tutorial.js    Bildschirm Tutorial (Freischaltung, Zeichnung, Prüfung)
-js/start.js              Startseite
-tests/test-lektionen.js  prüft alle Lektionen: node tests/test-lektionen.js
-tests/test-tutorial.js   prüft den Kurs inkl. Alternativlösungen: node tests/test-tutorial.js
+index.html                 Gerüst mit allen Bildschirmen
+editor.html                Tutorial-Editor
+css/                       simulator.css (Grundlayout), lernen.css, start.css, editor.css, design.css (zuletzt)
+
+js/pal-kern.js             Parser, Interpreter, Rohteilmodell (auch in Node nutzbar)
+js/beispiele.js            Voreinstellungen, Werkzeugtabelle, Beispielprojekte
+js/befehlshilfe.js         Befehlshilfe im Programmeditor
+js/oberflaeche.js          Simulator-Oberfläche: Zustand, Interpretation, Bildschirme, Hauptschleife
+js/sim/                    Teile der Simulator-Oberfläche (bekommen gemeinsame Werte über UI):
+  eingabe.js               Programmeditor, Tastenfeld, Befehlshilfe
+  werkzeuge.js             Werkzeugtabelle
+  rohteil.js               Rohteil und Nullpunkte
+  dateien.js               Projekte und Programmbibliothek
+  ansicht2d.js             2D-Simulation (Draufsicht, Vorderansicht)
+  ansicht3d.js             3D-Darstellung (WebGPU), Umschalten 3D/2D
+  ton.js                   Geräusche
+js/hilfe.js, js/start.js   Anleitung, Startseite
+
+js/lernen/lektionen.js     Inhalte je Befehl (Befehlsübersicht)
+js/lernen/grafiken.js      technische Grafiken je Befehl
+js/lernen/generator.js     Aufgaben der Befehlsübungen, zeichnung.js: technische Zeichnungen dazu
+js/lernen/pruefung.js      Auswertung: Bahnvergleich und Werkstückvergleich (Tiefenkarte)
+js/lernen/gemeinsam.js     Vorschau, Syntaxfarben, Darstellung eines Befehls, Fortschritt
+js/lernen/bloecke.js       Seitenblöcke der Tutorials (Text, Merke, Befehl, Vorführprogramm …)
+js/lernen/tutorial.js      Bildschirm Tutorial; tutorials.js: Tutorial-Dateien finden und auswählen
+js/lernen/tutorial-kurs.js eingebauter Grundkurs – AUTOMATISCH ERZEUGT aus tutorials/grundkurs.json
+js/editor.js               Tutorial-Editor
+
+tutorials/                 Tutorial-Dateien (*.json) und liste.json
+bausteine/bausteine.json   gespeicherte Blöcke des Editors
+lokal-server.py            lokaler Server (darf nur bausteine/bausteine.json schreiben)
+tools/                     Hilfsskripte (Python), siehe unten
+tests/                     Tests (Node)
 ```
 
-Die Skripte sind normale `<script>`-Dateien (keine ES-Module), damit `index.html` auch direkt von der Festplatte läuft.
+## Hilfsskripte (Python 3)
+
+| Befehl | Zweck |
+|---|---|
+| `python tools/grundkurs.py` | `tutorial-kurs.js` aus `tutorials/grundkurs.json` erzeugen – nach jeder Änderung am Grundkurs |
+| `python tools/liste.py` | `tutorials/liste.json` aus allen Tutorial-Dateien erzeugen |
+| `python tools/version.py [x.y.z]` | Versionsnummer erhöhen bzw. setzen |
+| `python tools/scorm.py` | SCORM-Paket für Moodle bauen → `SCORM/PAL-Fraessimulator-SCORM-<Version>.zip` |
+
+## Tests (Node)
+
+```
+node tests/test-lektionen.js   alle Lektionen und Übungen der Befehlsübersicht
+node tests/test-tutorial.js    Grundkurs: Lösungen, Alternativen, Vorführungen, Übereinstimmung mit grundkurs.json
+node tests/test-bloecke.js     Blockformat, Umwandlung älterer Tutorial-Dateien
+node tests/test-generator.js   automatisch erzeugte Befehlsübungen
+```
+
+## Grundkurs und Tutorials bearbeiten
+
+Der Grundkurs wird nur in `tutorials/grundkurs.json` gepflegt (im Tutorial-Editor öffnen, speichern), danach `python tools/grundkurs.py` ausführen. Weitere Tutorials einfach als Datei in `tutorials/` legen; auf github.io werden sie automatisch gefunden, sonst `python tools/liste.py`.
 
 ## Neue Lektion anlegen
 
-In `js/lernen/lektionen.js` einen Eintrag mit `add('Gruppe', { … })` ergänzen: `id`, `k` (Kurzname), `t` (Titel), `d` (Erklärung als HTML), `p` (Adressen), `m` (Merksatz), `ex` (Beispielprogramm) und `task` (`q` Aufgabe, `ctx` Programm davor, `post` Programm danach, `sol` Lösung, optional `need`, `state`, `hint`). Danach `node tests/test-lektionen.js` ausführen.
-
-## Tutorial erweitern
-
-In `js/lernen/tutorial-kurs.js` je Kapitel `{ id, t, steps: [...] }`. Ein Schritt hat `id`, `type` (`info`, `aufgabe`, `projekt`), `t`, `d` (HTML), optional `demo` (Vorführprogramm), `ref` (Lektions-IDs zum Nachschlagen) und `task`.
-Projekte bekommen `task.mode: 'cut'` und eine `zeichnung` mit `dims` – je Maß `[x1, y1, x2, y2, Abstand, Text]` in mm (Text `R…` zeichnet einen Radiuspfeil) – und `notes`. Die Zeichnung selbst wird aus der Musterlösung berechnet. Danach `node tests/test-tutorial.js` ausführen.
+In `js/lernen/lektionen.js` einen Eintrag mit `add('Gruppe', { … })` ergänzen: `id`, `k` (Kurzname), `t` (Titel), `s` (Kurzbeschreibung), `d` (Erklärung als HTML), `p` (Adressen), `m` (Merksatz), `ex` bzw. `exs` (Beispielprogramme) und `task`. Danach `node tests/test-lektionen.js` ausführen.

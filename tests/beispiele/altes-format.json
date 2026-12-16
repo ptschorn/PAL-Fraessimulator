@@ -1,0 +1,60 @@
+{
+ "format": "pal-tutorial",
+ "version": 1,
+ "id": "altes-format",
+ "titel": "Altes Format (Test)",
+ "beschreibung": "Schritte im Format vor den Blöcken (d, cmds, demo) – für tests/test-bloecke.js",
+ "autor": "",
+ "kapitel": [
+  {
+   "id": "k1",
+   "t": "Test",
+   "steps": [
+    {
+     "id": "k1w",
+     "type": "info",
+     "t": "Werkzeug und Spindel",
+     "cmds": [
+      "tm6",
+      "m345"
+     ],
+     "d": "<p>Bevor gefräst werden kann, braucht die Spindel ein <b>Werkzeug</b>. Alle Werkzeuge stehen in der <b>Werkzeugtabelle</b> der Maschine – mit Nummer, Art, Durchmesser und Schneidenlänge. Im Programm wird nur die Nummer genannt. In diesem Tutorial ist <b>T1</b> ein Schaftfräser mit 10 mm Durchmesser, <b>T2</b> ein Spiralbohrer mit 8 mm.</p>\n<p>Danach muss die <b>Spindel</b> eingeschaltet werden. Dazu gehören die <b>Drehzahl S</b> und die Drehrichtung. Die Drehzahl hängt vom Werkzeugdurchmesser d und der Schnittgeschwindigkeit v<sub>c</sub> ab, die der Werkstoff verträgt:</p>\n<p class=\"kform\">n = v<sub>c</sub> · 1000 / (π · d)&nbsp;&nbsp;– z. B. v<sub>c</sub> = 94 m/min, d = 10 mm → n ≈ 3000 1/min</p>\n<p>Fräsen mit stehender Spindel zerstört das Werkzeug – der Simulator meldet das als Kollision.</p>\n<h4 class=\"kdet-h\">T M6 – Werkzeugwechsel</h4>\n<p>Mit <code>T</code> wird das Werkzeug aus der <b>Werkzeugtabelle</b> gewählt, mit <code>M6</code> wird es <b>eingewechselt</b>. Die Maschine fährt dazu zum Werkzeugwechselpunkt. Nach PAL 2020 steht der Werkzeugwechsel in einem eigenen Satz <code>T… M6</code>, die Schnittdaten folgen im nächsten Satz (z. B. <code>S2000 F150 M3</code>). <code>T</code> ohne M6 wählt das Werkzeug nur vor.</p>\n<p><code>T0 M6</code> legt das Werkzeug ab. Mit <code>TC</code> wird gewählt, aus welchem <b>Korrekturspeicher</b> Länge und Radius des Werkzeugs genommen werden (Standard TC1). Mit <code>TR</code> und <code>TL</code> können Korrekturwerte für Radius und Länge angegeben werden.</p>\n<p>Werkzeuge in den Übungen: T1 Schaftfräser Ø10, T2 Bohrer Ø8, T3 Radiusfräser Ø6, T4 Fasenfräser, T5 Planfräser Ø40, T7 NC-Anbohrer, T8 Gewindebohrer M8, T10 Gewindefräser.</p>\n<h4 class=\"kdet-h\">M3 M4 M5 – Spindel</h4>\n<p><code>M3</code> schaltet die Spindel im <b>Uhrzeigersinn</b> (rechts) ein, <code>M4</code> <b>gegen den Uhrzeigersinn</b> (links), <code>M5</code> hält sie an. Die Drehzahl S steht meist im selben Satz.</p>\n<p>Die üblichen rechtsschneidenden Fräser und Bohrer brauchen M3. Fräsen mit stehender Spindel meldet der Simulator als Kollision.</p>"
+    },
+    {
+     "id": "k1g",
+     "type": "info",
+     "t": "Positionieren im Eilgang",
+     "cmds": [
+      "g0"
+     ],
+     "d": "<p>Zwischen den Bearbeitungen muss das Werkzeug an die nächste Stelle gebracht werden. Das geschieht im <b>Eilgang</b> <code>G0</code> – mit der höchsten Geschwindigkeit der Maschine, ohne zu zerspanen.</p>\n<p>Weil der Eilgang so schnell ist, darf er <b>nur außerhalb des Materials</b> verwendet werden. Üblich ist: erst über die Startposition fahren und dabei knapp über dem Werkstück bleiben – dem <b>Sicherheitsabstand</b>, meist 2 mm (Z2). Erst von dort geht es mit Vorschub ins Material.</p>\n<p>Beim Wegfahren gilt die umgekehrte Reihenfolge: erst in Z nach oben, dann in X/Y – sonst streift das Werkzeug womöglich Spannmittel oder Werkstück.</p>\n<h4 class=\"kdet-h\">G0 – Eilgang</h4>\n<p><code>G0</code> verfährt mit der <b>höchsten Geschwindigkeit</b> der Maschine (Eilgang). Ein Vorschub F wird dabei nicht verwendet.</p>\n<p>Eilgang ist zum <b>Positionieren</b> da: zum Werkzeugwechsel, über den nächsten Bearbeitungspunkt, nach oben aus dem Material. Im Material darf nie im Eilgang gefahren werden – der Simulator meldet dann eine Kollision.</p>\n<p>Mit <code>X Y Z</code> wird der Zielpunkt angegeben. Fehlt eine Achse, bleibt sie stehen. In der Vorschau ist der Eilgang <b>rot gestrichelt</b>.</p>\n<p>Nach PAL 2020 gibt es bei G0 <b>keine Positionierlogik</b> mehr: Mit X, Y und Z in einem Satz fahren alle Achsen gleichzeitig auf einer Geraden. Deshalb in zwei Sätzen programmieren – beim Anfahren erst X/Y, dann Z, beim Wegfahren erst Z, dann X/Y.</p>",
+     "demo": "%1 (TUTORIAL)\nG17 G54 G90 G94\nT1 M6 (SCHAFTFRAESER D10)\nS3000 F300 M3\nG0 X20 Y20 Z50 (UEBER DEN START, HOCH)\nG0 Z2 (AUF SICHERHEITSABSTAND)\nG0 Z50 (WIEDER HOCH)\nG0 X80 Y60 (ZUM NAECHSTEN PUNKT)\nG0 Z2\nG0 Z50\nM30"
+    },
+    {
+     "id": "k5a",
+     "type": "info",
+     "t": "Fräserradiuskorrektur",
+     "cmds": [
+      "g4142",
+      "g40"
+     ],
+     "d": "<p>Bisher fuhr der <b>Fräsermittelpunkt</b> genau auf den programmierten Koordinaten – für Nuten ist das richtig. Bei einer <b>Kontur</b> aber soll die <b>Werkstückkante</b> auf Maß liegen, und die Kante entsteht am <b>Rand</b> des Fräsers. Der Mittelpunkt muss also um den Fräserradius neben der Kontur fahren.</p>\n<p>Diese Umrechnung übernimmt die Steuerung. Programmiert werden die <b>Maße aus der Zeichnung</b>, und mit einem Befehl wird festgelegt, auf welcher Seite der Fräser fährt – <b>in Fahrtrichtung gesehen</b>:</p>\n<table class=\"lpar\"><tr><td>G41</td><td>Fräser links der Kontur</td></tr><tr><td>G42</td><td>Fräser rechts der Kontur</td></tr><tr><td>G40</td><td>Korrektur aus – der Mittelpunkt fährt wieder auf den Koordinaten</td></tr></table>\n<p>Welche Seite richtig ist, hängt von der Umlaufrichtung ab. Mit Spindel M3 gilt: <b>G41 ergibt Gleichlauffräsen</b>, das bessere Oberflächen liefert. Eine Außenkontur wird dafür im Uhrzeigersinn umfahren, eine Innenkontur (Tasche) gegen den Uhrzeigersinn.</p>\n<p>Wichtig für den Ablauf: Die Korrektur wird <b>außerhalb</b> des Werkstücks eingeschaltet, im selben Satz wird der erste Konturpunkt angefahren. Am Ende fährt der Satz mit <code>G40</code> wieder von der Kontur weg.</p>\n<p>Im Vorführprogramm entsteht ein Zapfen 80 × 60 mm mit <b>G41</b>. In der Vorschau ist die <b>programmierte Kontur gelb</b> eingezeichnet, die türkisen Kreise zeigen, wo der Fräser gefahren ist: Er läuft <b>neben</b> der Kontur, 5 mm (sein Radius) nach außen versetzt. Unten in der Karte kannst du weitere Beispiele abspielen – auch eines mit der falschen Seite.</p>\n<h4 class=\"kdet-h\">G41 G42 – Fräserradiuskorrektur</h4>\n<p>Programmiert wird die <b>Kontur des Werkstücks</b>. Damit sie maßhaltig wird, muss der Fräsermittelpunkt um den Fräserradius versetzt fahren. Das übernimmt die Radiuskorrektur.</p>\n<p><code>G41</code>: Werkzeug fährt <b>links</b> der Kontur, <code>G42</code>: <b>rechts</b> der Kontur – jeweils <b>in Vorschubrichtung</b> gesehen. Mit M3 ergibt G41 Gleichlauffräsen: außen im Uhrzeigersinn umfahren, innen gegen den Uhrzeigersinn.</p>\n<p>Im Satz mit G41/G42 steht der <b>erste Konturpunkt</b>. Die Korrektur bleibt aktiv, bis sie mit <code>G40</code> abgewählt wird. Mit <code>TR</code> kann ein Korrekturwert zum Radius addiert werden (z. B. für ein Aufmaß).</p>\n<h4 class=\"kdet-h\">G40 – Radiuskorrektur aufheben</h4>\n<p><code>G40</code> schaltet die Fräserradiuskorrektur ab. Der Abwahlsatz fährt <b>vom letzten (korrigierten) Konturpunkt zum programmierten Punkt</b> – dieser Punkt sollte außerhalb des Werkstücks liegen.</p>\n<p>Ohne G40 rechnet die Steuerung jede weitere Bewegung versetzt – auch Positionierungen. Viele Befehle (z. B. Werkzeugwechsel, Zyklen) sind bei aktiver Korrektur nicht erlaubt.</p>",
+     "demo": "%1 (TUTORIAL)\nG17 G54 G90 G94\nT1 M6 (SCHAFTFRAESER D10)\nS3000 F300 M3\nG0 X-10 Y-10 Z2\nG1 Z-3 F150\nG41 G1 X10 Y10 F300 (KORREKTUR LINKS, 1. KONTURPUNKT)\nG1 Y70\nG1 X90\nG1 Y10\nG1 X10\nG40 G1 X-10 Y-10 (KORREKTUR AUS)\nG0 Z50\nM30"
+    },
+    {
+     "id": "k7a",
+     "type": "info",
+     "t": "Bohrzyklen",
+     "cmds": [
+      "g81",
+      "g82",
+      "g83",
+      "g84"
+     ],
+     "d": "<p>Bohrungen werden ebenfalls mit Zyklen hergestellt – nach demselben Muster wie Taschen: <b>definieren</b>, dann <b>aufrufen</b>. Auch die Höhen sind dieselben: Sicherheitsabstand <code>V</code>, Tiefe <code>ZI</code>/<code>ZA</code>, Rückzugsebene <code>W</code>. Die Bohrtiefe gilt bis zur <b>Bohrerspitze</b>.</p>\n<p>Welcher Bohrzyklus passt, hängt von der Bohrung ab:</p>\n<table class=\"lpar\"><tr><td>G81</td><td>einfache, kurze Bohrungen</td></tr>\n<tr><td>G82</td><td>tiefe Bohrungen in langspanendem Werkstoff – kurzes Zurückziehen bricht den Span</td></tr>\n<tr><td>G83</td><td>tiefe Bohrungen – ganz herausfahren, damit die Späne aus dem Loch kommen</td></tr>\n<tr><td>G84</td><td>Gewindebohren mit dem Gewindebohrer</td></tr>\n<tr><td>G85 / G86</td><td>Reiben / Ausdrehen für genaue Bohrungen</td></tr></table>\n<h4>Werkzeugwechsel im Programm</h4>\n<p>Für das Bohren wird ein anderes Werkzeug gebraucht. Ein Programm darf beliebig viele Werkzeugwechsel enthalten: <code>T2 M6</code> wechselt den Spiralbohrer Ø8 ein. Danach müssen <b>Drehzahl und Vorschub neu</b> gesetzt werden – ein Bohrer braucht andere Werte als ein Fräser – und die Spindel wird wieder mit M3 eingeschaltet.</p>\n<h4 class=\"kdet-h\">G81 – Bohren</h4>\n<p><code>G81</code> ist der einfache <b>Bohrzyklus</b>: Eilgang auf Sicherheitsabstand, mit Vorschub auf Tiefe, im Eilgang zurück.</p><p>Die Bohrtiefe <code>ZI</code> gilt bis zur <b>Bohrerspitze</b>.</p>\n<h4 class=\"kdet-h\">G82 – Tiefbohren mit Spanbruch</h4>\n<p><code>G82</code> bohrt in <b>Zustellungen D</b>. Nach jeder Zustellung fährt der Bohrer nur ein kleines Stück zurück, damit der <b>Span bricht</b>. Voreinstellung: Rückzug um 1 mm (<code>VB</code>) mit einer Verweildauer von 1 Umdrehung.</p>\n<p>Optional: <code>DA</code> ist die erste Anbohrtiefe, gebohrt mit dem Anbohrvorschub <code>E</code>.</p>\n<h4 class=\"kdet-h\">G83 – Tiefbohren mit Entspanen</h4>\n<p><code>G83</code> bohrt ebenfalls in Zustellungen <code>D</code>, fährt aber nach jeder Zustellung <b>ganz heraus</b> auf den Sicherheitsabstand V (Voreinstellung). So werden die Späne aus tiefen Bohrungen entfernt. Danach fährt der Bohrer im Eilgang wieder bis <code>VB</code> über den Bohrgrund und bohrt weiter.</p>\n<h4 class=\"kdet-h\">G84 – Gewindebohren</h4>\n<p><code>G84</code> schneidet ein Gewinde mit dem Gewindebohrer. Unter <code>F</code> steht hier die <b>Gewindesteigung in mm/U</b> (M8: 1,25), im Zyklussatz die Drehrichtung: <code>M3</code> Rechtsgewinde, <code>M4</code> Linksgewinde.</p>\n<p>Am Grund kehrt die Spindel um und der Gewindebohrer fährt heraus. Das Kernloch (bei M8: Ø 6,8) muss vorher gebohrt sein.</p>",
+     "demo": "%1 (TUTORIAL)\nG17 G54 G90 G94\nT2 M6 (SPIRALBOHRER D8)\nS2000 F150 M3\nG81 ZI-12 V2 W10 (BOHRZYKLUS)\nG79 X20 Y20 Z0\nG79 X80 Y20 Z0\nG0 Z50\nM30"
+    }
+   ]
+  }
+ ]
+}

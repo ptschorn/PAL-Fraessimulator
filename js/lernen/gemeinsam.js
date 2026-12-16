@@ -41,6 +41,40 @@ const LERN = (() => {
     const any = p.some(r => r[2]);
     return `<table class="lpar">${p.map(([a, b, r]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td>${any ? `<td class="rqc">${r ? `<span class="rq rq-${rqCls(r)}">${esc(r)}</span>` : ''}</td>` : ''}</tr>`).join('')}</table>`;
   };
+  /* Inhalt eines Befehls genau wie in der Befehlsübersicht – auch für die Befehlserklärungen im Tutorial */
+  const lessonHtml = (l, opt = {}) => {
+    const graf = typeof GRAF !== 'undefined' ? GRAF.get(l.id) : '';
+    return `<div class="lgr">${esc(l.g)}</div><h2>${esc(l.t)}</h2><p class="lkurz">${esc(l.s || '')}</p>
+      <h3>Adressen</h3>${parHtml(l.p)}
+      ${graf ? `<h3>Grafik</h3><div class="lgraf">${graf}</div>` : ''}
+      ${l.m ? `<div class="lmerk"><b>Merke:</b> ${esc(l.m)}</div>` : ''}
+      <h3>${l.exs ? 'Beispiele' : 'Beispiel'}</h3>
+      ${l.exs ? `<div class="extabs" role="tablist">${l.exs.map((e, k) => `<button class="pill" type="button" role="tab" data-exk="${k}" aria-pressed="${k === 0}">${esc(e.t)}</button>`).join('')}</div><p class="exnote">${esc(l.exs[0].note || '')}</p>` : ''}
+      <div class="lcode lexcode">${linesHtml(l.ex)}</div>
+      ${opt.play ? '<div class="lexplay"><button class="btn" type="button" data-explay>▶ Beispiel abspielen</button></div>' : ''}`;
+  };
+  /* Beispiel-Reiter und Hervorhebung Adresse ↔ Grafik verdrahten; onEx(k) bei Reiterwechsel */
+  const lessonWire = (B, l, onEx) => {
+    const st = { k: 0, code: () => (l.exs ? l.exs[st.k].code : l.ex), title: () => (l.exs ? l.exs[st.k].t : `Beispiel ${l.k}`), box: B.querySelector('.lexcode') };
+    for (const b of B.querySelectorAll('[data-exk]')) b.addEventListener('click', () => {
+      st.k = +b.dataset.exk;
+      for (const o of B.querySelectorAll('[data-exk]')) o.setAttribute('aria-pressed', String(o === b));
+      B.querySelector('.exnote').textContent = l.exs[st.k].note || '';
+      st.box.innerHTML = linesHtml(st.code());
+      if (onEx) onEx(st);
+    });
+    const toks = t => String(t).toUpperCase().replace(/[…+\-−]/g, ' ').split(/[\s/]+/).filter(Boolean);
+    const labels = [...B.querySelectorAll('.lgraf .gp')];
+    for (const tr of B.querySelectorAll('.lpar tr')) {
+      const mine = toks(tr.cells[0].textContent);
+      const hit = labels.filter(g => toks(g.dataset.p).some(t => mine.includes(t)));
+      if (!hit.length) continue;
+      tr.classList.add('has-g');
+      tr.addEventListener('mouseenter', () => hit.forEach(g => g.classList.add('hl')));
+      tr.addEventListener('mouseleave', () => hit.forEach(g => g.classList.remove('hl')));
+    }
+    return st;
+  };
   const linesHtml = (code, from = 0) => code.split('\n').map((l, i) => `<div class="cl" data-l="${i + from}"><span class="cn">${i + from + 1}</span>${hl(l) || ' '}</div>`).join('');
 
   /* ---------- Lektionsliste ---------- */
@@ -395,5 +429,5 @@ const LERN = (() => {
   }
 
   const cutOpt = { tools: SETUP.tools, toW, L: ST.L, B: ST.B, H: ST.H };
-  return { esc, run, fmtP, cutOpt, ST, hl, linesHtml, parHtml, listHtml, short, done, answers, saveProgress, makePreview, store };
+  return { esc, run, fmtP, cutOpt, ST, hl, linesHtml, parHtml, lessonHtml, lessonWire, listHtml, short, done, answers, saveProgress, makePreview, store };
 })();

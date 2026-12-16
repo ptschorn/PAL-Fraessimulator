@@ -113,19 +113,13 @@ textarea.ans:focus { box-shadow: 0 0 0 3px var(--accent-line); }
 .lfoot .btn:disabled { opacity: .5; cursor: not-allowed; }
 
 /* Tutorial: eingebettete Befehlserklärungen */
-.kcmds-h { margin-top: 26px !important; }
-.kcmd { border: 1px solid var(--line-2); border-radius: 8px; margin: 10px 0 14px; overflow: hidden; background: #fff; }
-.kcmd-h { display: flex; align-items: center; gap: 12px; padding: 8px 12px; background: var(--blue-soft); border-bottom: 1px solid var(--blue-line); flex-wrap: wrap; }
-.kcmd-h .lk { font: 600 15px var(--f-mono); color: var(--blue); }
-.kcmd-h b { flex: 1; font-size: 16px; }
-.kcmd-h .btn { padding: 5px 10px; font-size: 13px; }
-.kcmd-b { padding: 4px 14px 12px; font-size: 15px; }
-.kcmd-b::after { content: ""; display: block; clear: both; }
-.kcmd-sk { float: right; margin: 8px 0 6px 14px; background: var(--win-2); border-radius: 6px; padding: 4px; }
-.kcmd .zk { display: none; }
+.kcmds-h, .kblk-abs { margin-top: 26px !important; }
+.kcmd { border: 1px solid var(--line-2); border-radius: 10px; margin: 10px 0 16px; padding: 12px 18px 16px; background: var(--win); }
+.kcmd h2 { font-size: 21px; }
+.kcmd .lexplay { margin-top: 8px; }
+.kdet-h { margin: 22px 0 4px !important; }
 .lbody h4 { font-size: 16px; margin: 18px 0 4px; }
 .kform { font: 500 15px var(--f-mono); background: var(--win-2); border-radius: 6px; padding: 8px 12px; }
-@media (max-width: 699px) { .kcmd-sk { float: none; margin: 8px 0; display: inline-block; } }
 
 .extabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
 .extabs .pill { font-size: 13.5px; padding: 6px 10px; }
@@ -220,3 +214,24 @@ textarea.ans:focus { box-shadow: 0 0 0 3px var(--accent-line); }
 .hrow .hfig { margin-top: 4px; }
 @media (max-width: 900px) { .hrow { grid-template-columns: minmax(0, 1fr); } .htab td:first-child { width: auto; white-space: normal; } .hart { padding: 14px 16px 40px; } }
 .hfig.hsmall img { width: auto; max-width: 100%; }
+
+/* ===== Tutorial-Auswahl ===== */
+.tchoose { width: min(620px, 94vw); padding-bottom: 20px; }
+.tchoose-p { margin: 4px 26px 14px; color: var(--ink-2); font-size: 14.5px; }
+.tchoose-list { display: grid; gap: 10px; padding: 0 26px; max-height: 60vh; overflow: auto; }
+.tchoice { display: grid; gap: 3px; text-align: left; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--win-2); color: var(--ink); cursor: pointer; font: inherit; }
+.tchoice:hover, .tchoice:focus-visible { border-color: var(--accent-line); outline: none; }
+.tchoice[aria-current="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.tchoice b { font: 600 16px var(--f-ui); }
+.tcd { font-size: 14px; color: var(--ink-2); }
+.tcm { font: 500 12.5px var(--f-mono); color: var(--muted); }
+.tcs { font-size: 13px; color: var(--accent-2); font-weight: 600; }
+#kSwitch { margin: -4px -6px -4px 8px; }
+/* Vorschau im Editor: keine Navigation zu anderen Bereichen */
+html.vorschau .softkeys .sk-home, html.vorschau .softkeys .sk-help, html.vorschau #kkReset { visibility: hidden; }
+html.vorschau #scr-tutorial .lnav { display: none; }
+html.vorschau #scr-tutorial .cols { grid-template-columns: minmax(0, 1fr) !important; }
+.kprog { margin: 14px 0; }
+.kprog-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+.kprog-h b { font-size: 15.5px; }
+.kprog-h .btn { padding: 5px 11px; font-size: 13.5px; }

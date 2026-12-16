@@ -2,17 +2,33 @@
 const TUT = (() => {
   const $ = id => document.getElementById(id);
   const { esc } = LERN;
+  /* Der Kurs kann gewechselt werden (Tutorialdateien im Ordner „tutorials“, siehe tutorials.js).
+     Fortschritt und Eingaben werden je Tutorial getrennt gespeichert; der eingebaute Grundkurs
+     behält die bisherigen Schlüssel. Im Vorschaumodus des Editors wird nichts gespeichert. */
+  let KAP = KURS, KID = 'grundkurs', META = { titel: 'Grundkurs' }, PREVIEW = false;
   const STEPS = [];
-  KURS.forEach((ch, ci) => ch.steps.forEach(s => STEPS.push({ ...s, ch, ci })));
   const TYPE = { info: 'Info', aufgabe: 'Aufgabe', projekt: 'Projekt' };
-  const done = LERN.store.get('pal-kurs-fortschritt', {});
-  const answers = LERN.store.get('pal-kurs-eingaben', {});
+  const key = k => (KID === 'grundkurs' ? k : `${k}:${KID}`);
+  let done = {}, answers = {};
   let free = !!LERN.store.get('pal-kurs-frei', false);
-  const save = () => { LERN.store.set('pal-kurs-fortschritt', done); LERN.store.set('pal-kurs-eingaben', answers); };
+  const save = () => { if (PREVIEW) return; LERN.store.set(key('pal-kurs-fortschritt'), done); LERN.store.set(key('pal-kurs-eingaben'), answers); };
+  let cur = 0, started = false;
+  function build(kap, id, meta) {
+    KAP = kap; KID = id; META = meta || {};
+    STEPS.length = 0;
+    KAP.forEach((ch, ci) => (ch.steps || []).forEach(s => STEPS.push({ ...s, ch, ci })));
+    done = PREVIEW ? {} : LERN.store.get(key('pal-kurs-fortschritt'), {});
+    answers = PREVIEW ? {} : LERN.store.get(key('pal-kurs-eingaben'), {});
+    cur = PREVIEW ? 0 : (LERN.store.get(key('pal-kurs-letzter'), 0) || 0);
+    if (!(cur < STEPS.length)) cur = 0;
+    for (const k of Object.keys(mapCache)) delete mapCache[k];
+    started = false;
+  }
   const lessonIdx = id => LESSONS.findIndex(l => l.id === id);
   const firstOpen = () => { const i = STEPS.findIndex(s => !done[s.id]); return i < 0 ? STEPS.length - 1 : i; };
   const open_ = i => free || i <= firstOpen();
-  let cur = LERN.store.get('pal-kurs-letzter', 0) || 0, started = false;
+  const mapCache = {};
+  build(KURS, 'grundkurs', { titel: 'Grundkurs' });
   const preview = LERN.makePreview($('kPrev'), code => SIMAPP.open(code, `Tutorial – ${STEPS[cur].t}`, 'tutorial'));
   $('kFree').checked = free;
   $('kFree').addEventListener('change', () => { free = $('kFree').checked; LERN.store.set('pal-kurs-frei', free); renderList(); if (started) updKeys(); });
@@ -20,7 +36,7 @@ const TUT = (() => {
   /* ---------- Liste ---------- */
   function renderList() {
     let h = '';
-    KURS.forEach((ch, ci) => {
+    KAP.forEach((ch, ci) => {
       const steps = STEPS.map((s, i) => [s, i]).filter(([s]) => s.ci === ci);
       const nd = steps.filter(([s]) => done[s.id]).length;
       h += `<div class="lgrp kgrp"><span>${ci + 1}. ${esc(ch.t)}</span><span>${nd}/${steps.length}</span></div>`;
@@ -33,34 +49,29 @@ const TUT = (() => {
     $('kList').innerHTML = h;
     const n = STEPS.filter(s => done[s.id]).length;
     $('kCount').textContent = `${n} / ${STEPS.length}`;
-    $('kBar').style.width = (100 * n / STEPS.length) + '%';
+    $('kBar').style.width = (STEPS.length ? 100 * n / STEPS.length : 0) + '%';
   }
   $('kList').addEventListener('click', e => { const b = e.target.closest('.ls'); if (b && !b.disabled) open(+b.dataset.i); });
 
   /* ---------- Befehlserklärungen aus der Befehlsübersicht ---------- */
-  function sketchOf(l) {
-    if (typeof CMDHELP === 'undefined') return '';
-    const h = CMDHELP.H[l.k.split(/\s+/)[0]];
-    return h && h.sk && CMDHELP.SK[h.sk] ? `<div class="kcmd-sk">${CMDHELP.SK[h.sk]}</div>` : '';
+  /* Seiteninhalt aus Blöcken (bloecke.js); Befehls-Blöcke erscheinen genau wie in der Befehlsübersicht */
+  function wireCmds() {
+    for (const sec of $('kText').querySelectorAll('.kprog[data-bi]')) {
+      sec.querySelector('[data-progplay]').addEventListener('click', () => {
+        const b = BLOCKS.of(STEPS[cur])[+sec.dataset.bi], code = String(b.code).trim();
+        for (const c of $('kText').querySelectorAll('.lcode .cl.act')) c.classList.remove('act');
+        preview.set({ code, res: LERN.run(code), title: b.titel || 'Programm', play: true, hlBox: sec.querySelector('.lcode') });
+      });
+    }
+    for (const sec of $('kText').querySelectorAll('.kcmd[data-lj]')) {
+      const st = LERN.lessonWire(sec, LESSONS[+sec.dataset.lj]);
+      sec.querySelector('[data-explay]').addEventListener('click', () => {
+        for (const c of $('kText').querySelectorAll('.lexcode .cl.act')) c.classList.remove('act');
+        const code = st.code();
+        preview.set({ code, res: LERN.run(code), title: st.title(), play: true, hlBox: st.box });
+      });
+    }
   }
-  function cmdsHtml(s) {
-    const ls = (s.cmds || []).map(lessonIdx).filter(j => j >= 0);
-    if (!ls.length) return '';
-    return `<h3 class="kcmds-h">${ls.length > 1 ? 'Die Befehle im Einzelnen' : 'Der Befehl im Einzelnen'}</h3>` + ls.map(j => {
-      const l = LESSONS[j];
-      return `<section class="kcmd"><div class="kcmd-h"><span class="lk">${esc(l.k)}</span><b>${esc(l.t.includes(' – ') ? l.t.split(' – ').slice(1).join(' – ') : l.t)}</b>
-        ${l.exs ? '' : `<button class="btn" type="button" data-ex="${j}">Beispiel abspielen</button>`}</div>
-        <div class="kcmd-b">${sketchOf(l)}${l.d}
-          ${LERN.parHtml(l.p)}
-          ${l.m ? `<div class="lmerk"><b>Merke:</b> ${esc(l.m)}</div>` : ''}
-          ${l.exs ? `<div class="kexs"><span>Beispiele abspielen:</span>${l.exs.map((e, k) => `<button class="btn" type="button" data-ex="${j}" data-exk="${k}" title="${esc(e.note || '')}">${esc(e.t)}</button>`).join('')}</div>` : ''}</div></section>`;
-    }).join('');
-  }
-  $('kText').addEventListener('click', e => {
-    const b = e.target.closest('[data-ex]'); if (!b) return;
-    const l = LESSONS[+b.dataset.ex], ex = l.exs ? l.exs[+b.dataset.exk || 0] : null, code = ex ? ex.code : l.ex;
-    preview.set({ code, res: LERN.run(code), title: ex ? ex.t : `Beispiel ${l.k}`, play: true });
-  });
 
   /* ---------- Schritt öffnen ---------- */
   const ctxOf = t => LCHECK.trimNl(t.ctx);
@@ -71,16 +82,18 @@ const TUT = (() => {
     $('kCtxB').innerHTML = t.post ? LERN.linesHtml(LCHECK.trimNl(t.post), ctxLines(t) + n) : '';
   }
   function open(i) {
+    if (!STEPS.length) { renderEmpty(); return; }
     started = true;
     cur = Math.max(0, Math.min(STEPS.length - 1, i));
     if (!open_(cur)) cur = firstOpen();
-    LERN.store.set('pal-kurs-letzter', cur);
+    if (!PREVIEW) LERN.store.set(key('pal-kurs-letzter'), cur);
     const s = STEPS[cur], t = s.task;
     $('kHead').textContent = `${s.ci + 1}. ${s.ch.t}`;
     $('kNum').textContent = done[s.id] ? (s.type === 'info' ? 'gelesen ✓' : 'gelöst ✓') : `Schritt ${cur + 1} von ${STEPS.length}`;
     $('kChap').innerHTML = `${TYPE[s.type]} · Kapitel ${s.ci + 1}`;
     $('kTitle').textContent = s.t;
-    $('kText').innerHTML = (s.d || '') + cmdsHtml(s);
+    $('kText').innerHTML = BLOCKS.html(BLOCKS.of(s));
+    wireCmds();
     $('kTask').hidden = !t;
     $('kFb').hidden = true;
     // Zeichnung bei Projekten
@@ -127,7 +140,8 @@ const TUT = (() => {
   const solRun = s => LERN.run(LCHECK.assemble(s.task, s.task.sol));
   function showStart() {
     const s = STEPS[cur];
-    if (s.demo) preview.set({ code: s.demo, res: LERN.run(s.demo), title: 'Vorführung', play: true });
+    const ap = s.type === 'info' ? BLOCKS.autoProg(s) : null;
+    if (ap) preview.set({ code: ap.code, res: LERN.run(ap.code), title: ap.titel || 'Vorführung', play: true, hlBox: $('kText').querySelector(`.kprog[data-bi="${BLOCKS.of(s).indexOf(ap)}"] .lcode`) || undefined });
     else if (s.type === 'projekt') preview.set({ ghost: solRun(s), ghostCut: true, title: 'Ziel: fertiges Werkstück', emptyText: 'Orange: so soll das Werkstück nach deinem Programm aussehen.' });
     else if (s.task) preview.set({ ghost: solRun(s), title: 'Ziel (gestrichelt)', emptyText: 'Gib deine Sätze ein und prüfe sie – das Ziel ist gestrichelt eingezeichnet.' });
     else preview.set({ title: 'Vorschau' });
@@ -175,7 +189,6 @@ const TUT = (() => {
   });
 
   /* ---------- Zeichnung (Draufsicht des fertigen Werkstücks mit Maßen) ---------- */
-  const mapCache = {};
   function drawZeichnung() {
     const s = STEPS[cur], Z = s.zeichnung; if (!Z) return;
     const cv = $('kDraw'), box = $('kDrawBox');
@@ -253,26 +266,63 @@ const TUT = (() => {
   $('kResetYes').addEventListener('click', () => {
     for (const k of Object.keys(done)) delete done[k];
     for (const k of Object.keys(answers)) delete answers[k];
-    save(); LERN.store.set('pal-kurs-letzter', 0);
+    save(); if (!PREVIEW) LERN.store.set(key('pal-kurs-letzter'), 0);
     rb.hidden = true; open(0);
   });
 
-  function enter() { BEF.clearBack(); if (!started) open(cur); preview.redraw(); updKeys(); }
+  function renderEmpty() {
+    $('kList').innerHTML = ''; $('kCount').textContent = '0 / 0';
+    $('kHead').textContent = META.titel || 'Tutorial'; $('kNum').textContent = '';
+    $('kChap').textContent = ''; $('kTitle').textContent = 'Dieses Tutorial ist noch leer';
+    $('kText').innerHTML = '<p>Lege im Tutorial-Editor ein Kapitel und einen Schritt an.</p>';
+    $('kTask').hidden = true; $('kDrawBox').hidden = true; $('kRefs').innerHTML = ''; $('kFoot').innerHTML = ''; $('kFb').hidden = true;
+  }
+  function enter() {
+    BEF.clearBack();
+    if (typeof TUTLIB !== 'undefined' && !PREVIEW && TUTLIB.needChoice()) { TUTLIB.choose(); }
+    if (!STEPS.length) { renderEmpty(); return; }
+    if (!started) open(cur); preview.redraw(); updKeys();
+  }
+  /* anderes Tutorial verwenden (aus tutorials.js) */
+  function setKurs(kurs) {
+    build(kurs.kapitel, kurs.id, kurs);
+    $('kSwitch').hidden = PREVIEW || !(typeof TUTLIB !== 'undefined' && TUTLIB.list.length > 1);
+    $('kName').textContent = kurs.titel || 'Tutorial';
+    if (!$('scr-tutorial').hidden) { if (STEPS.length) open(cur); else renderEmpty(); } else renderList();
+  }
+  /* Vorschau im Editor: alles frei, nichts speichern, Schritt i zeigen */
+  function previewKurs(kurs, i) {
+    PREVIEW = true; free = true; $('kFree').checked = true;
+    const same = KID === '__vorschau';
+    build(kurs.kapitel || [], '__vorschau', kurs);
+    $('kName').textContent = kurs.titel || 'Tutorial';
+    if (!STEPS.length) { renderEmpty(); return; }
+    open(Math.max(0, Math.min(STEPS.length - 1, i || 0)));
+    void same;
+  }
   if (!$('scr-tutorial').hidden) enter();
   return {
-    enter, open,
+    enter, open, setKurs, previewKurs,
+    get id() { return KID; }, get title() { return META.titel || 'Tutorial'; },
     get progress() { return { n: STEPS.filter(s => done[s.id]).length, total: STEPS.length }; },
+    /* Fortschritt eines (nicht aktiven) Tutorials für die Auswahl */
+    progressOf(k) {
+      const kk = n => (k.id === 'grundkurs' ? n : `${n}:${k.id}`), d = LERN.store.get(kk('pal-kurs-fortschritt'), {});
+      const ids = []; (k.kapitel || []).forEach(c => (c.steps || []).forEach(s => ids.push(s.id)));
+      return { n: ids.filter(id => d[id]).length, total: ids.length };
+    },
     /* für „Weitermachen“ auf der Startseite: der zuletzt geöffnete Schritt */
     get resume() {
+      if (!STEPS.length) return { n: 0, total: 0, done: false, started: false, ci: 0, nCh: KAP.length, chap: '', step: 0, steps: 0, title: '', type: '', list: [] };
       const n = STEPS.filter(s => done[s.id]).length, i = open_(cur) ? cur : firstOpen(), s = STEPS[i];
       const inCh = STEPS.filter(q => q.ci === s.ci);
-      return { n, total: STEPS.length, done: n === STEPS.length, started: n > 0, ci: s.ci, nCh: KURS.length, chap: s.ch.t,
+      return { n, total: STEPS.length, done: n === STEPS.length, started: n > 0, ci: s.ci, nCh: KAP.length, chap: s.ch.t,
         step: inCh.indexOf(s) + 1, steps: inCh.length, title: s.t, type: TYPE[s.type],
         list: inCh.map(q => ({ t: q.t, type: q.type, done: !!done[q.id] })) };
     },
     get status() {
       const n = STEPS.filter(s => done[s.id]).length;
-      return n === 0 ? `${KURS.length} Kapitel, ${STEPS.length} Schritte` : n === STEPS.length ? 'abgeschlossen ✓' : `${n} von ${STEPS.length} Schritten · weiter in Kapitel ${STEPS[firstOpen()].ci + 1}`;
+      return n === 0 ? `${KAP.length} Kapitel, ${STEPS.length} Schritte` : n === STEPS.length ? 'abgeschlossen ✓' : `${n} von ${STEPS.length} Schritten · weiter in Kapitel ${STEPS[firstOpen()].ci + 1}`;
     }
   };
 })();

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tutorial-Editor – PAL-Frässimulator</title>
+<script>try { const t = localStorage.getItem('pal-theme'); if (t === 'light' || (t === 'system' && matchMedia('(prefers-color-scheme: light)').matches)) document.documentElement.dataset.theme = 'light'; } catch (e) { /* ohne Speicher */ }</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/simulator.css">
+<link rel="stylesheet" href="css/design.css">
+<link rel="stylesheet" href="css/lernen.css">
+<link rel="stylesheet" href="css/editor.css">
+</head>
+<body class="ed">
+
+<header class="ed-top">
+  <div class="ed-brand"><b>Tutorial-Editor</b><span id="edFile">–</span><span class="ed-dirty" id="edDirty" hidden>ungespeichert</span></div>
+  <div class="ed-tools">
+    <button class="btn" type="button" id="edNew">Neu</button>
+    <button class="btn" type="button" id="edOpen">Öffnen…</button>
+    <button class="btn" type="button" id="edBase">Grundkurs als Vorlage</button>
+    <span class="ed-sep"></span>
+    <button class="btn" type="button" id="edCheckAll">Alles prüfen</button>
+    <button class="btn" type="button" id="edList">Liste erstellen…</button>
+    <button class="btn go" type="button" id="edSave">Speichern</button>
+    <span class="ed-sep"></span>
+    <button class="btn" type="button" id="edPrevTog" aria-pressed="true" title="Vorschau ein-/ausblenden">Vorschau</button>
+    <a class="btn" href="index.html" target="_blank" rel="noopener">Simulator öffnen</a>
+    <button class="btn" type="button" id="edHelp">?</button>
+  </div>
+  <input type="file" id="edFileIn" accept=".json,application/json" hidden>
+</header>
+
+<main class="ed-main" id="edMain">
+  <aside class="ed-tree win">
+    <div class="wh"><span class="grow">Aufbau</span></div>
+    <div class="ed-tbar">
+      <button class="btn" type="button" id="edAddCh" title="Neues Kapitel">+ Kapitel</button>
+      <button class="btn" type="button" data-add="info" title="Neuer Info-Schritt">+ Info</button>
+      <button class="btn" type="button" data-add="aufgabe" title="Neue Aufgabe">+ Aufgabe</button>
+      <button class="btn" type="button" data-add="projekt" title="Neues Projekt">+ Projekt</button>
+    </div>
+    <div class="scroll" id="edTree"></div>
+    <div class="ed-tbar ed-tbar2">
+      <button class="btn" type="button" id="edUp" title="Nach oben">↑</button>
+      <button class="btn" type="button" id="edDown" title="Nach unten">↓</button>
+      <button class="btn" type="button" id="edDup" title="Duplizieren">Duplizieren</button>
+      <button class="btn stop" type="button" id="edDel" title="Löschen">Löschen</button>
+    </div>
+  </aside>
+
+  <section class="ed-form win">
+    <div class="wh"><span class="grow" id="edFormH">Tutorial</span><span class="info" id="edFormInfo"></span></div>
+    <div class="scroll" id="edFormScroll"><div class="ed-fbody" id="edForm"></div></div>
+  </section>
+
+  <section class="ed-prev win" id="edPrev">
+    <div class="wh"><span class="grow">Vorschau – so sehen es die Schüler</span><button class="whbtn gnew" type="button" id="edReload" title="Vorschau neu laden">Neu laden</button><button class="whbtn gnew" type="button" id="edDetach" title="Vorschau in eigenem Fenster öffnen – z.&nbsp;B. auf einen zweiten Bildschirm ziehen">Abtrennen ⧉</button></div>
+    <iframe id="edFrame" title="Vorschau des Tutorials" src="index.html?vorschau#tutorial"></iframe>
+  </section>
+</main>
+
+<div class="dlg-back" id="edDlgBack" hidden>
+  <div class="win dlg ed-dlg" role="dialog" aria-modal="true" aria-labelledby="edDlgT">
+    <div class="sethead"><h2 id="edDlgT"></h2><button class="setx" id="edDlgX" type="button" aria-label="Schließen">✕</button></div>
+    <div class="ed-dlgb" id="edDlgB"></div>
+    <div class="wfoot" id="edDlgF"></div>
+  </div>
+</div>
+
+<script src="js/pal-kern.js"></script>
+<script src="js/beispiele.js"></script>
+<script src="js/lernen/lektionen.js"></script>
+<script src="js/lernen/pruefung.js"></script>
+<script src="js/lernen/tutorial-kurs.js"></script>
+<script src="js/lernen/bloecke.js"></script>
+<script src="js/editor.js"></script>
+</body>
+</html>

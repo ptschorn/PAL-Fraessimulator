@@ -1,0 +1,708 @@
+/* ===== Tutorial-Editor =====
+   Bearbeitet eine Tutorialdatei (Format „pal-tutorial“) und speichert sie als JSON.
+   Die Vorschau rechts ist der echte Simulator (index.html?vorschau), der das Tutorial per postMessage bekommt.
+   Geprüft wird mit denselben Funktionen wie im Simulator: Musterlösungen müssen angenommen werden. */
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const DRAFT = 'pal-editor-entwurf';
+  const TYPE = { info: 'Info', aufgabe: 'Aufgabe', projekt: 'Projekt' };
+  const KOPF = '%1 (TUTORIAL)\nG17 G54 G90 G94\n', KOPF_T1 = KOPF + 'T1 M6 (SCHAFTFRAESER D10)\nS3000 F300 M3\n';
+  const STATES = { tool: 'Werkzeug', spindle: 'Spindel', n: 'Drehzahl', F: 'Vorschub F', coolant: 'Kühlmittel', feedMode: 'Vorschubart G94/G95', spMode: 'Drehzahlart G96/G97', dwell: 'Verweilzeit', stops: 'Programmierter Halt' };
+  const uid = p => p + Math.random().toString(36).slice(2, 8);
+  const clone = o => JSON.parse(JSON.stringify(o));
+
+  /* ---------- Prüfumgebung wie im Simulator (Vorlage: Rohteil 100 × 80 × 20, G54 links vorne oben) ---------- */
+  const MO = { x: -110, y: -45, z: -12 };
+  const ti = p => ({ x: p.x + MO.x, y: p.y + MO.y, z: p.z + MO.z });
+  const setup = EXAMPLES.find(e => e.id === 'vorlage').setup;
+  const zero = {}; for (const k in setup.zero) zero[k] = ti(setup.zero[k]);
+  const cfg = { tools: setup.tools, zero, rapid: setup.machine.rapid, tcp: ti(setup.machine.tcp), maxRpm: setup.machine.maxRpm, mo: MO };
+  const run = c => PAL.run(c, cfg);
+  const W0 = zero.G54;
+  const opt = { tools: setup.tools, toW: p => ({ x: p.x - W0.x, y: p.y - W0.y, z: p.z - W0.z }), L: setup.stock.L, B: setup.stock.B, H: setup.stock.H };
+  const fmtP = (m, p) => { const w = PAL.toWks(m.frame, p); return `X${w.x.toFixed(2)} Y${w.y.toFixed(2)} Z${w.z.toFixed(2)}`; };
+  const check = (t, a) => (t.mode === 'cut' ? LCHECK.compareCut(t, a, run, opt) : LCHECK.compare(t, a, run, fmtP));
+
+  /* ---------- Zustand ---------- */
+  const empty = () => ({ format: 'pal-tutorial', version: 1, id: 'neues-tutorial', titel: 'Neues Tutorial', beschreibung: '', autor: '', kapitel: [{ id: uid('k'), t: 'Kapitel 1', steps: [] }] });
+  let K = null, sel = { kind: 'kurs' }, dirty = false, fileName = '', results = {};
+  try { const d = JSON.parse(localStorage.getItem(DRAFT) || 'null'); if (d && d.kurs) { K = d.kurs; fileName = d.file || ''; dirty = !!d.dirty; } } catch (e) { /* ohne Speicher */ }
+  if (!K) K = empty();
+  /* Seiteninhalt immer als Blöcke bearbeiten (ältere Dateien: d + cmds) */
+  function normalize(k) {
+    for (const c of k.kapitel || []) for (const st of c.steps || []) {
+      if (!Array.isArray(st.blocks)) st.blocks = BLOCKS.fromLegacy(st);
+      delete st.d; delete st.cmds; delete st.demo;
+    }
+    return k;
+  }
+  normalize(K);
+
+  const slug = s => String(s || '').toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '') || 'tutorial';
+  const fileOf = () => `${slug(K.id)}.json`;
+  const curStep = () => (sel.kind === 'step' ? K.kapitel[sel.ci].steps[sel.si] : null);
+  const curCh = () => (sel.kind === 'kurs' ? null : K.kapitel[sel.ci]);
+  function flatIndex() {
+    let n = 0;
+    for (let ci = 0; ci < K.kapitel.length; ci++) {
+      for (let si = 0; si < K.kapitel[ci].steps.length; si++) {
+        if (sel.kind === 'step' && sel.ci === ci && sel.si === si) return n;
+        if (sel.kind === 'kap' && sel.ci === ci) return n;
+        n++;
+      }
+    }
+    return 0;
+  }
+
+  /* ---------- Speichern im Browser (Entwurf) und Vorschau ---------- */
+  let tDraft = 0, tPrev = 0;
+  function changed(opts = {}) {
+    dirty = true; $('edDirty').hidden = false;
+    clearTimeout(tDraft); tDraft = setTimeout(saveDraft, 400);
+    if (!opts.noTree) renderTree();
+    schedulePreview();
+  }
+  function saveDraft() { try { localStorage.setItem(DRAFT, JSON.stringify({ kurs: K, file: fileName, dirty })); } catch (e) { /* ohne Speicher */ } }
+  function schedulePreview(now) { clearTimeout(tPrev); tPrev = setTimeout(sendPreview, now ? 0 : 500); }
+  /* Vorschau: eingebettet (iframe) oder abgetrennt (eigenes Fenster, z. B. auf dem zweiten Bildschirm) */
+  const PREVURL = () => 'index.html?vorschau&t=' + Date.now() + '#tutorial';
+  const WINKEY = 'pal-editor-vorschaufenster';
+  let POP = null, popTimer = 0;
+  const detached = () => !!(POP && !POP.closed);
+  function sendPreview() {
+    const msg = { type: 'pal-tutorial-vorschau', kurs: K, i: flatIndex() };
+    try { if (detached()) POP.postMessage(msg, '*'); else $('edFrame').contentWindow.postMessage(msg, '*'); } catch (e) { /* Vorschau nicht bereit */ }
+  }
+  window.addEventListener('message', e => { if (e.data && e.data.type === 'pal-vorschau-bereit') sendPreview(); });
+  function setInline(on) {
+    $('edPrevTog').setAttribute('aria-pressed', String(on)); $('edMain').classList.toggle('noprev', !on);
+  }
+  function rememberPos() {
+    try { localStorage.setItem(WINKEY, JSON.stringify({ x: POP.screenX, y: POP.screenY, w: POP.outerWidth, h: POP.outerHeight })); } catch (e) { /* fremder Ursprung (file://) */ }
+  }
+  function detach() {
+    if (detached()) { POP.focus(); return; }
+    let g = null; try { g = JSON.parse(localStorage.getItem(WINKEY)); } catch (e) { /* keine Position */ }
+    const f = g && g.w ? `popup,left=${g.x},top=${g.y},width=${g.w},height=${g.h}` : `popup,width=${Math.min(1100, screen.availWidth)},height=${screen.availHeight}`;
+    POP = window.open(PREVURL(), 'pal-tutorial-vorschau', f);
+    if (!POP) { msgDlg('Vorschau abtrennen', '<p>Der Browser hat das Fenster blockiert. Erlaube Pop-ups für diese Seite und klicke noch einmal auf „Abtrennen“.</p>'); return; }
+    $('edFrame').src = 'about:blank';
+    setInline(false); $('edPrevTog').textContent = 'Vorschau ⧉'; $('edPrevTog').title = 'Vorschau ist abgetrennt – Klick holt das Fenster nach vorn';
+    clearInterval(popTimer);
+    popTimer = setInterval(() => { if (!detached()) reattach(); else rememberPos(); }, 1000);
+  }
+  function reattach() {
+    clearInterval(popTimer); POP = null;
+    $('edPrevTog').textContent = 'Vorschau'; $('edPrevTog').title = 'Vorschau ein-/ausblenden';
+    $('edFrame').src = PREVURL(); setInline(true);
+  }
+  $('edDetach').addEventListener('click', detach);
+  $('edReload').addEventListener('click', () => { if (detached()) POP.location.href = PREVURL(); else $('edFrame').src = PREVURL(); });
+  $('edPrevTog').addEventListener('click', e => {
+    if (detached()) { POP.focus(); return; }
+    setInline(e.currentTarget.getAttribute('aria-pressed') !== 'true');
+  });
+  window.addEventListener('pagehide', () => { if (detached()) POP.close(); });
+
+  /* ---------- Baum ---------- */
+  function renderTree() {
+    const r = id => results[id];
+    let h = `<button class="et et-kurs" type="button" data-k="kurs" aria-current="${sel.kind === 'kurs'}"><span class="et-t">${esc(K.titel || 'Tutorial')}</span><span class="et-m">${esc(fileOf())}</span></button>`;
+    K.kapitel.forEach((ch, ci) => {
+      h += `<button class="et et-ch" type="button" data-k="kap" data-ci="${ci}" aria-current="${sel.kind === 'kap' && sel.ci === ci}"><span class="et-n">${ci + 1}.</span><span class="et-t">${esc(ch.t || 'Kapitel')}</span><span class="et-m">${ch.steps.length}</span></button>`;
+      ch.steps.forEach((s, si) => {
+        const st = r(s.id);
+        h += `<button class="et et-st" type="button" data-k="step" data-ci="${ci}" data-si="${si}" aria-current="${sel.kind === 'step' && sel.ci === ci && sel.si === si}">
+          <span class="kt kt-${s.type}">${TYPE[s.type]}</span><span class="et-t">${esc(s.t || '(ohne Titel)')}</span>${st ? `<span class="et-r ${st.ok ? 'ok' : 'bad'}" title="${esc(st.ok ? 'geprüft' : st.errs.join(' / '))}">${st.ok ? '✓' : '!'}</span>` : ''}</button>`;
+      });
+    });
+    $('edTree').innerHTML = h;
+    $('edFile').textContent = fileName || fileOf();
+  }
+  $('edTree').addEventListener('click', e => {
+    const b = e.target.closest('.et'); if (!b) return;
+    sel = { kind: b.dataset.k, ci: +b.dataset.ci, si: +b.dataset.si };
+    renderTree(); renderForm(); schedulePreview(true);
+  });
+
+  /* ---------- Hinzufügen, verschieben, löschen ---------- */
+  function newStep(type) {
+    const s = { id: uid('s'), type, t: type === 'info' ? 'Neue Erklärung' : type === 'aufgabe' ? 'Neue Aufgabe' : 'Projekt: Neues Werkstück', blocks: [BLOCKS.make('text')] };
+    if (type === 'aufgabe') { s.ref = []; s.task = { q: 'Fräse mit G1 eine Nut nach rechts bis X80.', ctx: KOPF_T1 + 'G0 X20 Y40 Z2\nG1 Z-2 F150\nF300', sol: 'G1 X80', post: 'G0 Z50\nM30', hint: '', need: [] }; }
+    if (type === 'projekt') { s.ref = []; s.zeichnung = { dims: [], notes: [] }; s.task = { mode: 'cut', q: 'Schreibe das Programm nach der Zeichnung.', ctx: KOPF_T1, sol: 'G0 X20 Y40 Z2\nG1 Z-2 F150\nG1 X80 F300\nG0 Z50\nM30', hint: '', need: [['\\bM30\\b', 'Das Programm muss mit M30 enden.']] }; }
+    return s;
+  }
+  $('edAddCh').addEventListener('click', () => {
+    const at = sel.kind === 'kurs' ? K.kapitel.length : sel.ci + 1;
+    K.kapitel.splice(at, 0, { id: uid('k'), t: `Kapitel ${at + 1}`, steps: [] });
+    sel = { kind: 'kap', ci: at }; changed(); renderForm();
+  });
+  for (const b of document.querySelectorAll('[data-add]')) b.addEventListener('click', () => {
+    if (!K.kapitel.length) K.kapitel.push({ id: uid('k'), t: 'Kapitel 1', steps: [] });
+    const ci = sel.kind === 'kurs' ? K.kapitel.length - 1 : sel.ci;
+    const si = sel.kind === 'step' ? sel.si + 1 : K.kapitel[ci].steps.length;
+    K.kapitel[ci].steps.splice(si, 0, newStep(b.dataset.add));
+    sel = { kind: 'step', ci, si }; changed(); renderForm();
+    const f = $('edForm').querySelector('[data-f="t"]'); if (f) { f.focus(); f.select(); }
+  });
+  function move(d) {
+    if (sel.kind === 'kap') {
+      const j = sel.ci + d; if (j < 0 || j >= K.kapitel.length) return;
+      const [c] = K.kapitel.splice(sel.ci, 1); K.kapitel.splice(j, 0, c); sel.ci = j;
+    } else if (sel.kind === 'step') {
+      const ch = K.kapitel[sel.ci], j = sel.si + d;
+      if (j >= 0 && j < ch.steps.length) { const [s] = ch.steps.splice(sel.si, 1); ch.steps.splice(j, 0, s); sel.si = j; }
+      else if (j < 0 && sel.ci > 0) { const [s] = ch.steps.splice(sel.si, 1); K.kapitel[sel.ci - 1].steps.push(s); sel.ci--; sel.si = K.kapitel[sel.ci].steps.length - 1; }
+      else if (j >= ch.steps.length && sel.ci < K.kapitel.length - 1) { const [s] = ch.steps.splice(sel.si, 1); K.kapitel[sel.ci + 1].steps.unshift(s); sel.ci++; sel.si = 0; }
+      else return;
+    } else return;
+    changed(); renderForm();
+  }
+  $('edUp').addEventListener('click', () => move(-1));
+  $('edDown').addEventListener('click', () => move(1));
+  $('edDup').addEventListener('click', () => {
+    if (sel.kind === 'step') { const s = clone(curStep()); s.id = uid('s'); s.t += ' (Kopie)'; K.kapitel[sel.ci].steps.splice(sel.si + 1, 0, s); sel.si++; }
+    else if (sel.kind === 'kap') { const c = clone(curCh()); c.id = uid('k'); c.t += ' (Kopie)'; c.steps.forEach(s => { s.id = uid('s'); }); K.kapitel.splice(sel.ci + 1, 0, c); sel.ci++; }
+    else return;
+    changed(); renderForm();
+  });
+  $('edDel').addEventListener('click', async () => {
+    if (sel.kind === 'step') {
+      if (!await confirmDlg('Schritt löschen', `„${esc(curStep().t)}“ wird gelöscht.`, 'Löschen')) return;
+      K.kapitel[sel.ci].steps.splice(sel.si, 1);
+      sel = K.kapitel[sel.ci].steps.length ? { kind: 'step', ci: sel.ci, si: Math.max(0, sel.si - 1) } : { kind: 'kap', ci: sel.ci };
+    } else if (sel.kind === 'kap') {
+      const c = curCh();
+      if (!await confirmDlg('Kapitel löschen', `Das Kapitel „${esc(c.t)}“ mit ${c.steps.length} Schritten wird gelöscht.`, 'Löschen')) return;
+      K.kapitel.splice(sel.ci, 1);
+      sel = K.kapitel.length ? { kind: 'kap', ci: Math.max(0, sel.ci - 1) } : { kind: 'kurs' };
+    } else return;
+    changed(); renderForm();
+  });
+
+  /* ---------- Formular ---------- */
+  const field = (label, html, hint = '') => `<div class="ef"><label class="ef-l">${label}</label>${html}${hint ? `<div class="ef-h">${hint}</div>` : ''}</div>`;
+  const inp = (f, v, ph = '') => `<input class="ef-i" type="text" data-f="${f}" value="${esc(v)}" placeholder="${esc(ph)}">`;
+  const area = (f, v, rows, cls = '', ph = '') => `<textarea class="ef-a ${cls}" data-f="${f}" rows="${rows}" spellcheck="${cls ? 'false' : 'true'}" placeholder="${esc(ph)}">${esc(v)}</textarea>`;
+  const lessonOpts = () => {
+    const g = {}; LESSONS.forEach(l => { (g[l.g] = g[l.g] || []).push(l); });
+    return '<option value="">+ Befehl hinzufügen…</option>' + Object.entries(g).map(([n, ls]) => `<optgroup label="${esc(n)}">${ls.map(l => `<option value="${l.id}">${esc(l.k)} – ${esc(l.t.includes(' – ') ? l.t.split(' – ').slice(1).join(' – ') : l.t)}</option>`).join('')}</optgroup>`).join('');
+  };
+  const chips = (f, ids) => `<div class="ef-chips" data-chips="${f}">${(ids || []).map(id => { const l = LESSONS.find(x => x.id === id); return `<span class="chipx">${esc(l ? l.k : id + ' (unbekannt)')}<button type="button" data-rm="${id}" aria-label="entfernen">×</button></span>`; }).join('')}<select class="ef-sel" data-add-chip="${f}">${lessonOpts()}</select></div>`;
+  const TB = [['p', 'Absatz'], ['b', 'Fett'], ['i', 'Kursiv'], ['code', 'Code'], ['ul', 'Liste']];
+  const tbar = () => `<div class="ef-tb">${TB.map(([k, t]) => `<button type="button" class="ef-tbb" data-wrap="${k}">${t}</button>`).join('')}</div>`;
+  const lessonSel = (attr, cur, first) => `<select class="ef-sel" ${attr}>${first ? `<option value="">${first}</option>` : ''}${lessonOpts().replace(/^<option value="">[^<]*<\/option>/, '').replace(`value="${cur}"`, `value="${cur}" selected`)}</select>`;
+
+  /* ---------- Seiteninhalt: Blöcke ---------- */
+  const BICON = { ueberschrift: 'H', text: '¶', merke: '!', formel: 'ƒ', tabelle: '▦', erklaerung: '≡', befehl: '⌘', programm: '▶', gespeichert: '★' };
+  function blockBody(b, i) {
+    const bf = (f, v, rows, cls = '', ph = '') => `<textarea class="ef-a ${cls}" data-bf="${f}" rows="${rows}" spellcheck="${cls ? 'false' : 'true'}" placeholder="${esc(ph)}">${esc(v)}</textarea>`;
+    switch (b.type) {
+      case 'ueberschrift': return `<div class="bk-row"><input class="ef-i" data-bf="text" value="${esc(b.text)}"><div class="seg seg-s">${[['titel', 'Zwischentitel'], ['abschnitt', 'Abschnitt']].map(([k, t]) => `<button type="button" data-bstil="${k}" aria-pressed="${(b.stil || 'titel') === k}">${t}</button>`).join('')}</div></div>`;
+      case 'text': return tbar() + bf('html', b.html, Math.min(14, Math.max(3, String(b.html || '').split('\n').length + 1)), 'ef-html');
+      case 'merke': return bf('text', b.text, 2, '', 'Merksatz – erscheint im Merke-Kasten');
+      case 'formel': return `<input class="ef-i ef-mono" data-bf="text" value="${esc(b.text)}" placeholder="z. B. n = v<sub>c</sub> · 1000 / (π · d)">`;
+      case 'tabelle': return `<div class="bk-tab">${(b.rows || []).map((r, ri) => `<div class="bk-tr"><input class="ef-i ef-mono" data-brow="${ri}" data-bcol="0" value="${esc(r[0])}" placeholder="z. B. G1"><input class="ef-i" data-brow="${ri}" data-bcol="1" value="${esc(r[1])}" placeholder="Bedeutung"><button type="button" class="btn" data-brow-rm="${ri}" aria-label="Zeile entfernen">×</button></div>`).join('')}</div><button type="button" class="btn ef-add" data-brow-add>+ Zeile</button>`;
+      case 'erklaerung': return `<div class="bk-row">${lessonSel('data-bles', b.id, '– Befehl wählen –')}<input class="ef-i" data-bf="titel" value="${esc(b.titel)}" placeholder="Überschrift"></div>
+        ${tbar()}${bf('html', b.html, Math.min(14, Math.max(4, String(b.html || '').split('\n').length + 2)), 'ef-html')}
+        <div class="ef-h">Eigene Kopie – Änderungen gelten nur für dieses Tutorial, nicht für die Befehlsübersicht.${b.id ? ' <button type="button" class="linkbtn" data-borig>Originaltext wiederherstellen</button>' : ''}</div>`;
+      case 'programm': return `<div class="bk-row"><input class="ef-i" data-bf="titel" value="${esc(b.titel)}" placeholder="Titel, z. B. Vorführung"></div>
+        ${bf('code', b.code, Math.min(16, Math.max(6, String(b.code || '').split('\n').length + 1)), 'ef-code', 'Programm …')}
+        <div class="ef-states"><label><input type="checkbox" data-bchk="zeigen" ${b.zeigen ? 'checked' : ''}> Code auf der Seite zeigen (mit „Abspielen“)</label><label><input type="checkbox" data-bchk="auto" ${b.auto ? 'checked' : ''}> beim Öffnen der Seite in der Vorschau abspielen</label></div>
+        <div class="ef-h">Rohteil 100 × 80 × 20, G54 links vorne oben. Automatisch abgespielt wird nur auf Info-Seiten (bei Aufgaben zeigt die Vorschau das Ziel). <button type="button" class="linkbtn" data-bprogkopf>Programmkopf einfügen</button></div>`;
+      case 'befehl': return `${lessonSel('data-bles', b.id, '– Befehl wählen –')}<div class="ef-h">Erscheint genau wie in der Befehlsübersicht: Kurzbeschreibung, Adressen, Grafik, Merke und Beispielcode zum Abspielen. Wird immer aktuell aus der Befehlsübersicht übernommen.</div>`;
+    }
+    return '';
+  }
+  function blocksHtml(s) {
+    const B = s.blocks || (s.blocks = []);
+    const sub = b => (b.type === 'befehl' || b.type === 'erklaerung') && b.id ? (LESSONS.find(l => l.id === b.id) || {}).k || b.id : '';
+    return `<h3 class="ef-sec">Seiteninhalt</h3><div class="bk-sec">
+      <div class="bk-pal" role="toolbar" aria-label="Block einfügen"><span class="bk-pal-l">Einfügen:</span>
+        ${['ueberschrift', 'text', 'merke', 'formel', 'tabelle', 'programm'].map(t => `<button type="button" class="bk-add" data-badd="${t}"><span>${BICON[t]}</span>${BLOCKS.TYPES[t]}</button>`).join('')}
+        <select class="ef-sel bk-addsel" data-badd-sel="befehl">${lessonOpts().replace('+ Befehl hinzufügen…', '⌘ Befehl aus der Befehlsübersicht…')}</select>
+        <select class="ef-sel bk-addsel bk-savedsel" data-bsaved>${savedOpts()}</select>
+      </div>
+      <div class="bk-list">${B.length ? B.map((b, i) => `<div class="bk bk-${b.type}" data-bi="${i}">
+        <div class="bk-h"><span class="bk-ic">${BICON[b.type] || '?'}</span><span class="bk-t">${esc(BLOCKS.TYPES[b.type] || b.type)}</span><span class="bk-sub">${esc(sub(b))}</span>
+          <button type="button" class="bk-b" data-bmv="-1" ${i ? '' : 'disabled'} title="nach oben" aria-label="nach oben">↑</button><button type="button" class="bk-b" data-bmv="1" ${i < B.length - 1 ? '' : 'disabled'} title="nach unten" aria-label="nach unten">↓</button><button type="button" class="bk-b" data-bsave title="Block speichern – danach oben unter „Gespeicherte Blöcke“ wählbar" aria-label="Block speichern">★</button><button type="button" class="bk-b" data-bdup title="duplizieren" aria-label="duplizieren">⧉</button><button type="button" class="bk-b bk-del" data-brm title="entfernen" aria-label="entfernen">✕</button></div>
+        <div class="bk-body">${blockBody(b, i)}</div></div>`).join('') : '<div class="bk-empty">Noch kein Inhalt. Füge oben Blöcke ein – sie erscheinen auf der Seite in dieser Reihenfolge.</div>'}</div></div>`;
+  }
+  /* ---------- Gespeicherte Blöcke (Bausteine) als Datei bausteine/bausteine.json im Projektordner ----------
+     Ablage, je nachdem wie der Editor geöffnet ist:
+       server  – über Lokal-starten (lokal-server.py): Lesen und Schreiben automatisch
+       ordner  – per Doppelklick in Chrome/Edge: Projektordner einmal verbinden, danach automatisch
+       browser – sonst (oder bis der Ordner verbunden ist): im Browser */
+  const SAVED = 'pal-editor-bausteine', BDIR = 'bausteine', BNAME = 'bausteine.json', BFILE = `${BDIR}/${BNAME}`;
+  let SV = [], svMode = 'browser', dirH = null, svErr = '';
+  const valid = a => (Array.isArray(a) ? a : []).filter(e => e && e.name && e.block && BLOCKS.TYPES[e.block.type]);
+  const parseSV = t => { try { const d = JSON.parse(t); return valid(Array.isArray(d) ? d : d.bausteine); } catch (e) { return []; } };
+  const fileText = () => JSON.stringify({ format: 'pal-bausteine', version: 1, bausteine: SV }, null, 1) + '\n';
+  const localSV = () => { try { return parseSV(localStorage.getItem(SAVED) || '[]'); } catch (e) { return []; } };
+  const canFS = 'showDirectoryPicker' in window;
+  // Ordner-Zugriff im Browser merken (IndexedDB)
+  const idb = (mode, fn) => new Promise((res, rej) => {
+    const o = indexedDB.open('pal-editor', 1);
+    o.onupgradeneeded = () => o.result.createObjectStore('kv');
+    o.onsuccess = () => { const tx = o.result.transaction('kv', mode), r = fn(tx.objectStore('kv')); tx.oncomplete = () => res(r && r.result); tx.onerror = () => rej(tx.error); };
+    o.onerror = () => rej(o.error);
+  });
+  const idbGet = k => idb('readonly', st => st.get(k)).catch(() => null);
+  const idbSet = (k, v) => idb('readwrite', st => st.put(v, k)).catch(() => null);
+  async function bdir(create) {
+    if (dirH.name === BDIR) return dirH;
+    return dirH.getDirectoryHandle(BDIR, { create });
+  }
+  async function readFolder() {
+    try { const f = await (await (await bdir(false)).getFileHandle(BNAME)).getFile(); return parseSV(await f.text()); } catch (e) { return []; }
+  }
+  async function writeSV() {
+    svErr = '';
+    try {
+      if (svMode === 'server') {
+        const r = await fetch(BFILE, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: fileText() });
+        if (!r.ok) throw new Error(`Server antwortet ${r.status}`);
+      } else if (svMode === 'ordner') {
+        const w = await (await (await bdir(true)).getFileHandle(BNAME, { create: true })).createWritable();
+        await w.write(fileText()); await w.close();
+      } else localStorage.setItem(SAVED, JSON.stringify(SV));
+      return true;
+    } catch (e) { svErr = String(e.message || e); return false; }
+  }
+  // Blöcke, die früher nur im Browser lagen, in die Datei übernehmen
+  async function mergeLocal() {
+    const old = localSV(); if (!old.length) return;
+    for (const x of old) if (!SV.some(y => y.name === x.name)) SV.push(x);
+    if (await writeSV()) try { localStorage.removeItem(SAVED); } catch (e) { /* egal */ }
+  }
+  async function svInit() {
+    if (/^https?:$/.test(location.protocol)) {
+      try {
+        const r = await fetch('__pal/ping', { cache: 'no-store' });
+        if (r.ok && (await r.json()).pal) {
+          svMode = 'server';
+          const f = await fetch(BFILE, { cache: 'no-store' });
+          SV = f.ok ? parseSV(await f.text()) : [];
+          await mergeLocal(); return;
+        }
+      } catch (e) { /* kein lokaler Server */ }
+    }
+    if (canFS) {
+      const h = await idbGet('ordner');
+      if (h) {
+        dirH = h;
+        if (await h.queryPermission({ mode: 'readwrite' }) === 'granted') { svMode = 'ordner'; SV = await readFolder(); await mergeLocal(); return; }
+        svMode = 'wartet';
+      }
+    }
+    SV = localSV();
+  }
+  async function connectFolder() {
+    try {
+      if (!dirH || svMode !== 'wartet') {
+        dirH = await window.showDirectoryPicker({ id: 'pal-projekt', mode: 'readwrite' });
+        if (dirH.name !== BDIR) {
+          let ok = false; try { await dirH.getFileHandle('editor.html'); ok = true; } catch (e) { /* anderer Ordner */ }
+          if (!ok && !await confirmDlg('Ordner prüfen', `Im Ordner „${esc(dirH.name)}“ liegt kein <code>editor.html</code>. Gemeint ist der Projektordner <b>PAL-Fraessimulator</b>. Trotzdem diesen Ordner verwenden?`, 'Verwenden')) return;
+        }
+        await idbSet('ordner', dirH);
+      } else if (await dirH.requestPermission({ mode: 'readwrite' }) !== 'granted') return;
+      svMode = 'ordner';
+      const fromFile = await readFolder();
+      for (const x of SV) if (!fromFile.some(y => y.name === x.name)) fromFile.push(x);
+      SV = fromFile;
+      if (await writeSV()) try { localStorage.removeItem(SAVED); } catch (e) { /* egal */ }
+    } catch (e) { if (e.name !== 'AbortError') msgDlg('Ordner verbinden', `<p>Das hat nicht geklappt: ${esc(e.message || e)}</p>`); }
+    if (sel.kind === 'step') renderForm();
+  }
+  const whereTxt = () => svMode === 'server' ? `Datei <code>${BFILE}</code> im Projektordner (wird automatisch gespeichert)`
+    : svMode === 'ordner' ? `Datei <code>${BFILE}</code> im Ordner „${esc(dirH.name)}“ (wird automatisch gespeichert)`
+    : svMode === 'wartet' ? `Ordner „${esc(dirH.name)}“ – der Browser braucht noch einmal deine Erlaubnis`
+    : 'nur in diesem Browser – starte den Editor über <code>Lokal-starten</code> oder verbinde den Projektordner, dann landen sie als Datei im Ordner';
+  const loadSaved = () => SV;
+  async function storeSaved(a) {
+    SV = a;
+    if (!await writeSV()) { msgDlg('Speichern nicht möglich', `<p>Die gespeicherten Blöcke konnten nicht geschrieben werden: ${esc(svErr)}</p>`); return false; }
+    return true;
+  }
+  function savedOpts() {
+    const a = loadSaved();
+    const link = svMode === 'wartet' ? '<option value="__ordner">📁 Zugriff auf den Ordner erlauben …</option>'
+      : svMode === 'browser' && canFS && location.protocol === 'file:' ? '<option value="__ordner">📁 Projektordner verbinden (als Datei speichern) …</option>' : '';
+    if (!a.length) return `<option value="">★ Gespeicherte Blöcke (noch keine)</option>${link}`;
+    const g = {}; a.forEach((e, i) => { (g[e.block.type] = g[e.block.type] || []).push([e, i]); });
+    return '<option value="">★ Gespeicherte Blöcke…</option>' + Object.entries(g).map(([t, es]) => `<optgroup label="${esc(BLOCKS.TYPES[t])}">${es.map(([e, i]) => `<option value="${i}">${esc(e.name)}</option>`).join('')}</optgroup>`).join('') + '<option value="__verwalten">Verwalten …</option>' + link;
+  }
+  const blockLabel = b => {
+    const l = b.id ? LESSONS.find(x => x.id === b.id) : null;
+    const txt = b.titel || b.text || (l && l.k) || String(b.html || b.code || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    return `${BLOCKS.TYPES[b.type]}${txt ? ': ' + txt.slice(0, 40) : ''}`;
+  };
+  async function saveBlock(bl) {
+    const v = await dlg('Block speichern', `<p>Unter diesem Namen erscheint der Block oben bei „★ Gespeicherte Blöcke“ und kann in jede Seite eingefügt werden.</p><input class="ef-i" id="edSaveName" value="${esc(blockLabel(bl))}"><p class="ef-h">Ablage: ${whereTxt()}.</p>`, [{ t: 'Abbrechen', v: false }, { t: 'Speichern', v: true, cls: 'go' }]);
+    const name = ($('edSaveName') || {}).value; if (!v || !name || !name.trim()) return;
+    const a = loadSaved().slice(), i = a.findIndex(e => e.name === name.trim());
+    if (i >= 0 && !await confirmDlg('Name schon vergeben', `Ein gespeicherter Block „${esc(name.trim())}“ existiert schon. Ersetzen?`, 'Ersetzen')) return;
+    const e = { name: name.trim(), block: clone(bl), t: Date.now() };
+    if (i >= 0) a[i] = e; else a.push(e);
+    await storeSaved(a);
+    renderForm();
+  }
+  function manageSaved() {
+    const body = () => { const a = loadSaved(); return `<p>Ablage: ${whereTxt()}.</p>
+      ${a.length ? `<div class="sv-list">${a.map((e, i) => `<div class="sv-row"><span class="bk-ic">${BICON[e.block.type] || '?'}</span><span class="sv-n">${esc(e.name)}</span><span class="sv-t">${esc(BLOCKS.TYPES[e.block.type])}</span><button type="button" class="bk-b bk-del" data-sdel="${i}" title="löschen" aria-label="löschen">✕</button></div>`).join('')}</div>` : '<p><i>Keine gespeicherten Blöcke.</i></p>'}`; };
+    const B = $('edDlgB');
+    const onClick = async e => {
+      const b = e.target.closest('[data-sdel]'); if (!b) return;
+      const a = loadSaved().slice(); a.splice(+b.dataset.sdel, 1); await storeSaved(a); B.innerHTML = body();
+    };
+    B.addEventListener('click', onClick);
+    dlg('Gespeicherte Blöcke', body(), [{ t: 'Schließen', v: true, cls: 'go' }]).then(() => { B.removeEventListener('click', onClick); if (sel.kind === 'step') renderForm(); });
+  }
+  let focusBlock = -1;
+  function addBlock(type, id) {
+    const s = curStep(), b = BLOCKS.make(type, id); if (!b) return;
+    s.blocks.push(b); focusBlock = s.blocks.length - 1;
+    changed({ noTree: true }); renderForm();
+  }
+  const needOf = re => { const m = /^\\b([A-Z0-9.]+)\\b$/.exec(re); return m ? m[1] : null; };
+
+  function renderForm() {
+    let h = '', head = '', info = '';
+    if (sel.kind === 'kurs') {
+      head = 'Tutorial';
+      h += field('Titel', inp('k.titel', K.titel), 'So erscheint das Tutorial in der Auswahl der Schüler.');
+      h += field('Dateiname / Kennung', inp('k.id', K.id), `Gespeichert wird als <code>${esc(fileOf())}</code>. Der Fortschritt der Schüler hängt an dieser Kennung – später nicht mehr ändern.`);
+      h += field('Beschreibung', area('k.beschreibung', K.beschreibung, 3, '', 'Kurz: Worum geht es, für wen?'));
+      h += field('Autor', inp('k.autor', K.autor));
+      const n = K.kapitel.reduce((a, c) => a + c.steps.length, 0);
+      h += `<div class="ef-box">${K.kapitel.length} Kapitel · ${n} Schritte. Rohteil in allen Schritten: 100 × 80 × 20 mm, Werkstücknullpunkt G54 links vorne oben. Werkzeuge wie in der Vorlage (T1 Schaftfräser Ø10, T2 Spiralbohrer Ø8 …).</div>`;
+    } else if (sel.kind === 'kap') {
+      const c = curCh(); head = `Kapitel ${sel.ci + 1}`; info = `${c.steps.length} Schritte`;
+      h += field('Titel des Kapitels', inp('c.t', c.t));
+      h += `<div class="ef-box">Neue Schritte legst du links mit „+ Info“, „+ Aufgabe“ oder „+ Projekt“ an.</div>`;
+    } else {
+      const s = curStep(), t = s.task || {};
+      head = `${TYPE[s.type]} · Kapitel ${sel.ci + 1}`; info = `Schritt ${sel.si + 1} von ${K.kapitel[sel.ci].steps.length}`;
+      h += `<div class="ef"><label class="ef-l">Art</label><div class="seg" id="efType">${Object.entries(TYPE).map(([k, v]) => `<button type="button" data-type="${k}" aria-pressed="${s.type === k}">${v}</button>`).join('')}</div>
+        <div class="ef-h">${s.type === 'info' ? 'Erklärung, optional mit Vorführprogramm (Block „Programm“). Wird mit „Verstanden – weiter“ abgehakt.' : s.type === 'aufgabe' ? 'Einen oder wenige Sätze ergänzen. Geprüft wird die Werkzeugbahn – sie muss zur Musterlösung passen.' : 'Ganzes Programm nach Zeichnung. Geprüft wird das fertige Werkstück – der Weg ist frei.'}</div></div>`;
+      h += field('Titel', inp('s.t', s.t));
+      h += blocksHtml(s);
+      if (s.type !== 'info') {
+        h += `<h3 class="ef-sec">Aufgabe</h3>`;
+        h += field('Aufgabenstellung', area('t.q', t.q || '', 2));
+        h += field(s.type === 'projekt' ? 'Vorgegebener Programmanfang' : 'Programm vor der Lücke', area('t.ctx', t.ctx || '', 6, 'ef-code'), s.type === 'projekt' ? 'Kopf und Werkzeug sind vorgegeben, den Rest schreiben die Schüler. Leer = ganzes Programm.' : 'Steht grau über dem Eingabefeld.');
+        h += field('Musterlösung', area('t.sol', t.sol || '', s.type === 'projekt' ? 10 : 3, 'ef-code'), 'Muss mit der Prüfung angenommen werden (siehe unten). Andere richtige Wege zählen ebenfalls.');
+        if (s.type === 'aufgabe') h += field('Programm nach der Lücke', area('t.post', t.post || '', 3, 'ef-code'), 'Steht grau unter dem Eingabefeld, z. B. <code>G0 Z50</code> und <code>M30</code>.');
+        h += field('Tipp', area('t.hint', t.hint || '', 2));
+        // Pflichtbefehle
+        h += `<div class="ef"><label class="ef-l">Pflichtbefehle</label><div class="ef-need" id="efNeed">${(t.need || []).map(([re, msg], i) => {
+          const w = needOf(re);
+          return `<div class="ef-nr"><input class="ef-i ef-mono" data-need="${i}" data-nf="w" value="${esc(w !== null ? w : re)}" title="${w !== null ? 'Befehl' : 'Muster (regulärer Ausdruck)'}"><input class="ef-i" data-need="${i}" data-nf="m" value="${esc(msg)}" placeholder="Meldung, wenn er fehlt"><button type="button" class="btn" data-need-rm="${i}" aria-label="entfernen">×</button></div>`;
+        }).join('')}</div><button type="button" class="btn ef-add" id="efNeedAdd">+ Pflichtbefehl</button><div class="ef-h">Muss in der Antwort vorkommen, z. B. <code>G91</code> oder <code>M30</code>. Sonst erscheint die Meldung.</div></div>`;
+        if (s.type === 'aufgabe') {
+          h += `<div class="ef"><label class="ef-l">Zusätzlich vergleichen</label><div class="ef-states">${Object.entries(STATES).map(([k, v]) => `<label><input type="checkbox" data-state="${k}" ${(t.state || []).includes(k) ? 'checked' : ''}> ${v}</label>`).join('')}</div><div class="ef-h">Für Aufgaben ohne Bewegung (z. B. Werkzeugwechsel, Spindel) wird zusätzlich der Zustand am Ende verglichen.</div></div>`;
+        }
+        if (s.type === 'projekt') {
+          const Z = s.zeichnung || (s.zeichnung = { dims: [], notes: [] });
+          h += `<h3 class="ef-sec">Zeichnung</h3><div class="ef-h ef-h2">Die Draufsicht zeigt automatisch das fertige Werkstück der Musterlösung. Dazu kommen Maßlinien (in mm ab W): von X1/Y1 nach X2/Y2, um „Abstand“ seitlich versetzt. „Text“ ersetzt die Zahl; beginnt er mit R, wird ein Radiuspfeil vom Mittelpunkt gezeichnet.</div>
+            <table class="ef-dims"><thead><tr><th>X1</th><th>Y1</th><th>X2</th><th>Y2</th><th>Abstand</th><th>Text</th><th></th></tr></thead><tbody>${Z.dims.map((d, i) => `<tr>${[0, 1, 2, 3, 4].map(k => `<td><input class="ef-i ef-num" data-dim="${i}" data-dk="${k}" value="${esc(d[k] ?? '')}" inputmode="decimal"></td>`).join('')}<td><input class="ef-i" data-dim="${i}" data-dk="5" value="${esc(d[5] ?? '')}"></td><td><button type="button" class="btn" data-dim-rm="${i}" aria-label="entfernen">×</button></td></tr>`).join('')}</tbody></table>
+            <button type="button" class="btn ef-add" id="efDimAdd">+ Maß</button>`;
+          h += field('Hinweise unter der Zeichnung', area('z.notes', (Z.notes || []).join('\n'), 3, '', 'eine Zeile je Hinweis'));
+        }
+        h += field('Nachschlagen', chips('ref', s.ref), 'Knöpfe unter der Aufgabe, die den Befehl in der Befehlsübersicht öffnen.');
+      }
+      h += `<div class="ef-check"><button type="button" class="btn go" id="efCheck">Schritt prüfen</button><div id="efRes">${resHtml(results[s.id])}</div></div>`;
+    }
+    $('edFormH').textContent = head; $('edFormInfo').textContent = info;
+    $('edForm').innerHTML = h;
+    for (const ta of $('edForm').querySelectorAll('textarea.ef-code')) ta.addEventListener('keydown', codeKeys);
+    if (focusBlock >= 0) {
+      const el = $('edForm').querySelector(`.bk[data-bi="${focusBlock}"]`); focusBlock = -1;
+      if (el) { el.scrollIntoView({ block: 'center' }); el.classList.add('bk-new'); const f = el.querySelector('input, textarea'); if (f) f.focus({ preventScroll: true }); }
+    }
+  }
+  const resHtml = r => (!r ? '' : r.ok ? '<div class="ef-ok">✓ Alles in Ordnung.</div>' : `<div class="ef-bad"><b>Probleme:</b><ul>${r.errs.map(e => `<li>${esc(e)}</li>`).join('')}</ul></div>`);
+  function codeKeys(e) { if (e.key === 'Tab') { e.preventDefault(); const t = e.target, a = t.selectionStart; t.setRangeText('  ', a, t.selectionEnd, 'end'); t.dispatchEvent(new Event('input', { bubbles: true })); } }
+
+  // Eingaben übernehmen
+  $('edForm').addEventListener('input', e => {
+    const el = e.target, f = el.dataset.f;
+    if (f) {
+      const [o, k] = f.split('.'), v = el.value;
+      if (o === 'k') { K[k] = v; if (k === 'titel' && (K.id === 'neues-tutorial' || !K.id)) { /* Kennung erst beim Speichern festlegen */ } }
+      else if (o === 'c') curCh()[k] = v;
+      else if (o === 's') curStep()[k] = v;
+      else if (o === 't') { const s = curStep(); (s.task = s.task || {})[k] = /^(ctx|sol|post)$/.test(k) ? v.toUpperCase().replace(/\r/g, '') : v; if (/^(ctx|sol|post)$/.test(k) && el.value !== s.task[k]) { const p = el.selectionStart; el.value = s.task[k]; el.setSelectionRange(p, p); } }
+      else if (o === 'z') curStep().zeichnung.notes = v.split('\n').map(x => x.trim()).filter(Boolean);
+      if (o === 's' || o === 't' || o === 'z') delete results[curStep().id];
+      changed({ noTree: !/^(k\.titel|k\.id|c\.t|s\.t)$/.test(f) });
+      if (f === 'k.id') $('edFile').textContent = fileName || fileOf();
+      return;
+    }
+    const bk = el.closest('.bk');
+    if (bk && (el.dataset.bf || el.dataset.brow !== undefined)) {
+      const b = curStep().blocks[+bk.dataset.bi];
+      if (el.dataset.bf === 'code') { const u = el.value.toUpperCase().replace(/\r/g, ''); if (u !== el.value) { const p = el.selectionStart; el.value = u; el.setSelectionRange(p, p); } b.code = u; delete results[curStep().id]; }
+      else if (el.dataset.bf) b[el.dataset.bf] = el.value;
+      else b.rows[+el.dataset.brow][+el.dataset.bcol] = el.value;
+      changed({ noTree: true }); return;
+    }
+    if (el.dataset.need !== undefined) {
+      const t = curStep().task, i = +el.dataset.need, row = t.need[i];
+      if (el.dataset.nf === 'w') { const w = el.value.trim().toUpperCase(); row[0] = /^[A-Z0-9.]+$/.test(w) ? `\\b${w}\\b` : el.value; }
+      else row[1] = el.value;
+      delete results[curStep().id]; changed({ noTree: true }); return;
+    }
+    if (el.dataset.dim !== undefined) {
+      const d = curStep().zeichnung.dims[+el.dataset.dim], k = +el.dataset.dk;
+      if (k < 5) { const n = parseFloat(el.value.replace(',', '.')); d[k] = Number.isFinite(n) ? n : 0; } else { if (el.value) d[5] = el.value; else d.length = 5; }
+      changed({ noTree: true });
+    }
+  });
+  $('edForm').addEventListener('change', async e => {
+    const el = e.target;
+    if (el.dataset.bchk) { curStep().blocks[+el.closest('.bk').dataset.bi][el.dataset.bchk] = el.checked; changed({ noTree: true }); return; }
+    if (el.dataset.bsaved !== undefined && el.value) {
+      const v = el.value; el.value = '';
+      if (v === '__verwalten') { manageSaved(); return; }
+      if (v === '__ordner') { await connectFolder(); return; }
+      const e = loadSaved()[+v]; if (!e) return;
+      curStep().blocks.push(clone(e.block)); focusBlock = curStep().blocks.length - 1;
+      delete results[curStep().id]; changed({ noTree: true }); renderForm(); return;
+    }
+    if (el.dataset.baddSel && el.value) { const id = el.value; el.value = ''; addBlock(el.dataset.baddSel, id); return; }
+    if (el.dataset.bles !== undefined) {
+      const bi = +el.closest('.bk').dataset.bi, b = curStep().blocks[bi], l = LESSONS.find(x => x.id === el.value);
+      if (b.type === 'erklaerung' && l) {
+        const old = LESSONS.find(x => x.id === b.id);
+        const edited = b.html && (!old || b.html.trim() !== BLOCKS.detailOf(old));
+        if (edited && !await confirmDlg('Text ersetzen', 'Der bearbeitete Text dieses Blocks wird durch die Erklärung des gewählten Befehls ersetzt.', 'Ersetzen')) { renderForm(); return; }
+        b.titel = BLOCKS.titleOf(l); b.html = BLOCKS.detailOf(l);
+      }
+      b.id = el.value; delete results[curStep().id]; changed({ noTree: true }); renderForm(); return;
+    }
+    if (el.dataset.addChip && el.value) {
+      const s = curStep(), f = el.dataset.addChip; s[f] = s[f] || [];
+      if (!s[f].includes(el.value)) s[f].push(el.value);
+      changed({ noTree: true }); renderForm();
+    }
+    if (el.dataset.state) {
+      const t = curStep().task; t.state = Object.keys(STATES).filter(k => $('edForm').querySelector(`[data-state="${k}"]`).checked);
+      if (!t.state.length) delete t.state;
+      delete results[curStep().id]; changed({ noTree: true });
+    }
+  });
+  $('edForm').addEventListener('click', async e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const s = curStep();
+    if (b.dataset.rm) { const f = b.closest('[data-chips]').dataset.chips; s[f] = s[f].filter(x => x !== b.dataset.rm); changed({ noTree: true }); renderForm(); }
+    else if (b.dataset.type) {
+      const nt = b.dataset.type; if (nt === s.type) return;
+      const fresh = newStep(nt);
+      s.type = nt;
+      if (nt === 'info') { delete s.task; delete s.zeichnung; delete s.ref; }
+      else {
+        s.ref = s.ref || [];
+        s.task = s.task || fresh.task;
+        if (nt === 'projekt') { s.task.mode = 'cut'; delete s.task.post; delete s.task.state; s.zeichnung = s.zeichnung || { dims: [], notes: [] }; }
+        else { delete s.task.mode; delete s.zeichnung; s.task.post = s.task.post ?? 'G0 Z50\nM30'; }
+      }
+      delete results[s.id]; changed(); renderForm();
+    }
+    else if (b.id === 'efNeedAdd') { (s.task.need = s.task.need || []).push(['\\bG1\\b', 'Benutze G1.']); changed({ noTree: true }); renderForm(); }
+    else if (b.dataset.needRm !== undefined) { s.task.need.splice(+b.dataset.needRm, 1); if (!s.task.need.length) delete s.task.need; changed({ noTree: true }); renderForm(); }
+    else if (b.id === 'efDimAdd') { s.zeichnung.dims.push([0, 0, 100, 0, -8]); changed({ noTree: true }); renderForm(); }
+    else if (b.dataset.dimRm !== undefined) { s.zeichnung.dims.splice(+b.dataset.dimRm, 1); changed({ noTree: true }); renderForm(); }
+    else if (b.dataset.wrap) wrap(b.dataset.wrap, b.closest('.bk').querySelector('textarea[data-bf="html"]'));
+    else if (b.dataset.badd) addBlock(b.dataset.badd);
+    else if (b.closest('.bk')) {
+      const bi = +b.closest('.bk').dataset.bi, B = s.blocks, bl = B[bi];
+      if (b.dataset.bmv) { const j = bi + +b.dataset.bmv; if (j < 0 || j >= B.length) return; [B[bi], B[j]] = [B[j], B[bi]]; focusBlock = j; }
+      else if (b.dataset.bdup !== undefined) { B.splice(bi + 1, 0, clone(bl)); focusBlock = bi + 1; }
+      else if (b.dataset.brm !== undefined) {
+        const has = bl.type === 'befehl' ? false : JSON.stringify(bl).replace(/"type":"[a-z]+"/, '').replace(/[^A-Za-z0-9äöüÄÖÜ]/g, '').length > 30;
+        if (has && !await confirmDlg('Block entfernen', `Der Block „${esc(BLOCKS.TYPES[bl.type])}“ wird mit seinem Inhalt entfernt.`, 'Entfernen')) return;
+        B.splice(bi, 1);
+      }
+      else if (b.dataset.bstil) bl.stil = b.dataset.bstil;
+      else if (b.dataset.bsave !== undefined) { await saveBlock(bl); return; }
+      else if (b.dataset.bprogkopf !== undefined) { bl.code = KOPF_T1 + (String(bl.code || '').replace(/^%[^\n]*\n(G17[^\n]*\n)?(T\d[^\n]*\n)?(S\d[^\n]*\n)?/, '') || 'G0 X20 Y40 Z2\nG1 Z-2 F150\nG1 X80 F300\nG0 Z50\nM30'); focusBlock = bi; }
+      else if (b.dataset.browAdd !== undefined) { bl.rows.push(['', '']); focusBlock = bi; }
+      else if (b.dataset.browRm !== undefined) bl.rows.splice(+b.dataset.browRm, 1);
+      else if (b.dataset.borig !== undefined) {
+        const l = LESSONS.find(x => x.id === bl.id); if (!l) return;
+        if (!await confirmDlg('Originaltext wiederherstellen', 'Deine Änderungen an diesem Text werden durch den Originaltext ersetzt.', 'Wiederherstellen')) return;
+        bl.titel = BLOCKS.titleOf(l); bl.html = BLOCKS.detailOf(l);
+      }
+      else return;
+      delete results[s.id]; changed({ noTree: true }); renderForm();
+    }
+    else if (b.id === 'efCheck') { results[s.id] = checkStep(s); renderTree(); $('efRes').innerHTML = resHtml(results[s.id]); }
+  });
+  function wrap(k, ta) {
+    const a = ta.selectionStart, z = ta.selectionEnd, t = ta.value.slice(a, z) || 'Text';
+    const W = {
+      p: `<p>${t}</p>`, b: `<b>${t}</b>`, i: `<i>${t}</i>`, code: `<code>${t}</code>`,
+      ul: `<ul>\n<li>${t}</li>\n<li>…</li>\n</ul>`,
+      tab: `<table class="lpar"><tr><td>G1</td><td>${t}</td></tr>\n<tr><td>G2</td><td>…</td></tr></table>`,
+      merke: `<div class="lmerk"><b>Merke:</b> ${t}</div>`,
+      formel: `<p class="kform">${t}</p>`
+    }[k];
+    ta.focus(); ta.setRangeText(W, a, z, 'end'); ta.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
+  /* ---------- Prüfen ---------- */
+  function checkStep(s) {
+    const errs = [];
+    if (!s.t || !s.t.trim()) errs.push('Der Schritt hat keinen Titel.');
+    for (const id of s.ref || []) if (!LESSONS.some(l => l.id === id)) errs.push(`Unbekannter Befehl in der Befehlsübersicht: ${id}`);
+    (s.blocks || []).forEach((b, i) => {
+      if (b.type === 'befehl' && !LESSONS.some(l => l.id === b.id)) errs.push(`Block ${i + 1}: Kein Befehl aus der Befehlsübersicht gewählt${b.id ? ` (unbekannt: ${b.id})` : ''}.`);
+      if (b.type === 'erklaerung' && !String(b.html || '').trim()) errs.push(`Block ${i + 1}: Die ausführliche Erklärung ist leer.`);
+      if (b.type === 'programm') {
+        if (!String(b.code || '').trim()) { errs.push(`Block ${i + 1}: Das Programm ist leer.`); return; }
+        const r = run(b.code), bad = r.msgs.filter(m => m.lvl === 'err' || m.lvl === 'warn');
+        for (const m of bad.slice(0, 3)) errs.push(`Block ${i + 1} (${b.titel || 'Programm'}), Zeile ${m.line + 1}: ${m.text}`);
+        if (!r.moves.length) errs.push(`Block ${i + 1}: Das Programm bewegt nichts.`);
+      }
+    });
+    if (s.type === 'info' && !(s.blocks || []).length) errs.push('Die Seite hat noch keinen Inhalt (Blöcke).');
+    if (s.type === 'info') {
+      return { ok: !errs.length, errs };
+    }
+    const t = s.task;
+    if (!t || !t.q || !t.q.trim()) errs.push('Die Aufgabenstellung fehlt.');
+    if (!t || !t.sol || !t.sol.trim()) { errs.push('Die Musterlösung fehlt.'); return { ok: false, errs }; }
+    for (const [re] of t.need || []) { try { new RegExp(re); } catch (e) { errs.push(`Pflichtbefehl ist kein gültiges Muster: ${re}`); } }
+    let r;
+    try { r = check(t, t.sol.toUpperCase()); } catch (e) { errs.push('Prüfung fehlgeschlagen: ' + e.message); return { ok: false, errs }; }
+    if (!r.ok) for (const e of r.errs) errs.push('Musterlösung wird nicht angenommen: ' + e);
+    try { const w = check(t, 'G4 U0.1'); if (w.ok) errs.push('Eine falsche Antwort würde angenommen – die Aufgabe prüft nichts. Fehlt die Bewegung in der Lösung?'); } catch (e) { /* egal */ }
+    const full = run(LCHECK.assemble(t, t.sol));
+    for (const m of full.msgs.filter(m => m.lvl === 'err' || m.lvl === 'warn').slice(0, 3)) errs.push(`Programm mit Musterlösung, Zeile ${m.line + 1}: ${m.text}`);
+    return { ok: !errs.length, errs };
+  }
+  function checkAll() {
+    results = {}; let bad = 0, n = 0;
+    for (const c of K.kapitel) for (const s of c.steps) { n++; results[s.id] = checkStep(s); if (!results[s.id].ok) bad++; }
+    renderTree(); if (sel.kind === 'step') $('efRes').innerHTML = resHtml(results[curStep().id]);
+    return { bad, n };
+  }
+  $('edCheckAll').addEventListener('click', () => {
+    const { bad, n } = checkAll();
+    msgDlg('Alles prüfen', bad ? `<p>${bad} von ${n} Schritten haben Probleme. Sie sind links mit <b class="et-r bad">!</b> markiert – anklicken zeigt die Einzelheiten.</p>` : `<p>Alle ${n} Schritte sind in Ordnung: Vorführungen laufen, Musterlösungen werden angenommen.</p>`);
+  });
+
+  /* ---------- Dialoge ---------- */
+  function dlg(title, body, buttons) {
+    return new Promise(res => {
+      $('edDlgT').textContent = title; $('edDlgB').innerHTML = body;
+      $('edDlgF').innerHTML = buttons.map((b, i) => `<button class="btn ${b.cls || ''}" type="button" data-i="${i}">${b.t}</button>`).join('');
+      const back = $('edDlgBack'); back.hidden = false;
+      const done = v => { back.hidden = true; $('edDlgF').onclick = null; $('edDlgX').onclick = null; res(v); };
+      $('edDlgF').onclick = e => { const b = e.target.closest('[data-i]'); if (b) done(buttons[+b.dataset.i].v); };
+      $('edDlgX').onclick = () => done(null);
+      const f = $('edDlgF').lastElementChild; if (f) f.focus();
+    });
+  }
+  const confirmDlg = (t, b, ok) => dlg(t, `<p>${b}</p>`, [{ t: 'Abbrechen', v: false }, { t: ok, v: true, cls: 'stop' }]);
+  const msgDlg = (t, b) => dlg(t, b, [{ t: 'OK', v: true, cls: 'go' }]);
+
+  /* ---------- Neu, Öffnen, Vorlage ---------- */
+  async function replace(k, name) {
+    if (dirty && !await confirmDlg('Ungespeicherte Änderungen', 'Das aktuelle Tutorial wurde noch nicht gespeichert. Trotzdem fortfahren?', 'Fortfahren')) return;
+    K = normalize(k); fileName = name || ''; sel = { kind: 'kurs' }; results = {}; dirty = false; $('edDirty').hidden = true;
+    saveDraft(); renderTree(); renderForm(); schedulePreview(true);
+  }
+  $('edNew').addEventListener('click', () => replace(empty(), ''));
+  $('edBase').addEventListener('click', () => {
+    const k = { format: 'pal-tutorial', version: 1, id: 'mein-kurs', titel: 'Mein Kurs', beschreibung: 'Auf Grundlage des Grundkurses.', autor: '', kapitel: clone(KURS) };
+    replace(k, '');
+  });
+  $('edOpen').addEventListener('click', () => $('edFileIn').click());
+  $('edFileIn').addEventListener('change', async e => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    try {
+      const k = JSON.parse(await f.text());
+      if (k.format !== 'pal-tutorial' || !Array.isArray(k.kapitel)) throw new Error('keine Tutorialdatei');
+      for (const c of k.kapitel) { c.id = c.id || uid('k'); c.steps = c.steps || []; for (const s of c.steps) s.id = s.id || uid('s'); }
+      replace(k, f.name);
+    } catch (er) { msgDlg('Öffnen nicht möglich', `<p>„${esc(f.name)}“ ist keine gültige Tutorialdatei (${esc(er.message)}).</p>`); }
+  });
+
+  /* ---------- Speichern ---------- */
+  const fsa = 'showSaveFilePicker' in window;
+  async function saveFile() {
+    K.id = slug(K.id || K.titel);
+    const { bad } = checkAll();
+    if (bad && !await dlg('Probleme gefunden', `<p>${bad} Schritte haben Probleme (links mit <b class="et-r bad">!</b> markiert). Schüler könnten dort hängen bleiben. Trotzdem speichern?</p>`, [{ t: 'Abbrechen', v: false }, { t: 'Trotzdem speichern', v: true, cls: 'go' }])) return;
+    const json = JSON.stringify(K, null, 1), name = fileOf();
+    if (fsa) {
+      try {
+        const h = await window.showSaveFilePicker({ suggestedName: name, types: [{ description: 'Tutorial', accept: { 'application/json': ['.json'] } }] });
+        const w = await h.createWritable(); await w.write(json); await w.close();
+        fileName = h.name; savedOk(`<p>Gespeichert als <b>${esc(h.name)}</b>.</p>`);
+        return;
+      } catch (e) { if (e.name === 'AbortError') return; }
+    }
+    download(name, json); fileName = name;
+    savedOk(`<p>Die Datei <b>${esc(name)}</b> wurde heruntergeladen.</p>`);
+  }
+  function savedOk(html) {
+    dirty = false; $('edDirty').hidden = true; saveDraft(); renderTree();
+    msgDlg('Gespeichert', html + `<p>So kommt das Tutorial zu den Schülern: Datei in den Ordner <code>tutorials</code> neben <code>index.html</code> legen.</p>
+      <ul><li><b>github.io:</b> Ablegen und hochladen genügt – der Simulator findet die Datei selbst (nach spätestens 10 Minuten).</li>
+      <li><b>Andere Server und Moodle:</b> zusätzlich mit „Liste erstellen…“ die Datei <code>liste.json</code> aktualisieren.</li></ul>`);
+  }
+  function download(name, text) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = name;
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+  $('edSave').addEventListener('click', saveFile);
+  document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); saveFile(); } });
+
+  /* ---------- liste.json ---------- */
+  $('edList').addEventListener('click', async () => {
+    const dirOk = 'showDirectoryPicker' in window;
+    let known = [];
+    try { const r = await fetch('tutorials/liste.json', { cache: 'no-cache' }); if (r.ok) { const l = await r.json(); known = Array.isArray(l) ? l : (l.dateien || []); } } catch (e) { /* ohne Server */ }
+    if (!known.includes(fileOf())) known.push(fileOf());
+    const v = await dlg('Liste der Tutorials', `<p>Die Datei <code>tutorials/liste.json</code> nennt alle Tutorialdateien im Ordner. Auf github.io wird sie nicht gebraucht, auf anderen Servern und in Moodle schon.</p>
+      ${dirOk ? '<p><b>Am einfachsten:</b> „Ordner wählen“ und den Ordner <code>tutorials</code> auswählen. Die Liste wird aus den Dateien darin erstellt und dort gespeichert.</p>' : ''}
+      <p>${dirOk ? 'Oder die Dateinamen hier eintragen' : 'Trage die Dateinamen ein'} (eine je Zeile) und die Liste herunterladen:</p>
+      <textarea class="ef-a ef-code" id="edListTa" rows="6">${esc(known.join('\n'))}</textarea>`,
+      [{ t: 'Abbrechen', v: null }, ...(dirOk ? [{ t: 'Ordner wählen…', v: 'dir' }] : []), { t: 'Liste herunterladen', v: 'dl', cls: 'go' }]);
+    if (v === 'dl') {
+      const names = ($('edListTa') ? $('edListTa').value : known.join('\n')).split('\n').map(x => x.trim()).filter(x => /\.json$/i.test(x) && x !== 'liste.json');
+      download('liste.json', JSON.stringify(names, null, 1));
+    } else if (v === 'dir') {
+      try {
+        const d = await window.showDirectoryPicker({ mode: 'readwrite' });
+        const names = [];
+        for await (const [n, h] of d.entries()) if (h.kind === 'file' && /\.json$/i.test(n) && n !== 'liste.json') names.push(n);
+        names.sort();
+        const fh = await d.getFileHandle('liste.json', { create: true }); const w = await fh.createWritable(); await w.write(JSON.stringify(names, null, 1)); await w.close();
+        msgDlg('Liste gespeichert', `<p><code>liste.json</code> im Ordner „${esc(d.name)}“ nennt jetzt ${names.length} ${names.length === 1 ? 'Tutorial' : 'Tutorials'}:</p><ul>${names.map(n => `<li>${esc(n)}</li>`).join('')}</ul>${names.includes(fileOf()) ? '' : `<p>Das aktuelle Tutorial (<code>${esc(fileOf())}</code>) liegt noch nicht in diesem Ordner – erst speichern, dann die Liste neu erstellen.</p>`}`);
+      } catch (e) { if (e.name !== 'AbortError') msgDlg('Nicht möglich', `<p>${esc(e.message)}</p>`); }
+    }
+  });
+
+  /* ---------- Hilfe ---------- */
+  $('edHelp').addEventListener('click', () => msgDlg('So funktioniert der Editor', `
+    <p><b>Aufbau:</b> Links stehen die Kapitel und Schritte. „+ Kapitel“, „+ Info“, „+ Aufgabe“ und „+ Projekt“ fügen nach der Auswahl ein, ↑ ↓ verschieben (auch in ein anderes Kapitel).</p>
+    <p><b>Schrittarten:</b> <i>Info</i> erklärt, optional mit Vorführprogramm. <i>Aufgabe</i>: einen oder wenige Sätze ergänzen – geprüft wird die Werkzeugbahn gegen die Musterlösung. <i>Projekt</i>: ganzes Programm nach Zeichnung – geprüft wird das fertige Werkstück, der Weg ist frei.</p>
+    <p><b>Seiteninhalt:</b> Jede Seite besteht aus Blöcken, die du oben unter „Einfügen“ nacheinander hinzufügst: Überschrift, Text, Merke, Formel, Tabelle, <i>Ausführliche Erklärung</i> (über „★ Gespeicherte Blöcke“: eigene, bearbeitbare Kopie aus der Befehlsübersicht – wird im Tutorial gespeichert) und <i>Befehl aus der Befehlsübersicht</i> (erscheint genau wie dort, mit Beispielcode, und bleibt immer aktuell). Ein <i>Programm</i>-Block ist ein Vorführprogramm: wahlweise mit Code auf der Seite und/oder automatisch in der Vorschau. Mit ↑ ↓ ordnest du die Blöcke, ★ speichert einen Block (danach oben unter „Gespeicherte Blöcke“ wählbar; abgelegt als Datei <code>bausteine/bausteine.json</code> im Projektordner), ⧉ dupliziert, ✕ entfernt.</p>
+    <p><b>Vorschau:</b> rechts läuft der echte Simulator mit deinem Tutorial. Dort kannst du Aufgaben direkt ausprobieren – es wird nichts gespeichert.</p>
+    <p><b>Prüfen:</b> „Schritt prüfen“ bzw. „Alles prüfen“ kontrolliert, ob Vorführungen laufen und Musterlösungen angenommen werden.</p>
+    <p><b>Speichern:</b> erzeugt <code>name.json</code>. Diese Datei in den Ordner <code>tutorials</code> legen. Auf github.io findet der Simulator sie selbst; sonst mit „Liste erstellen…“ die <code>liste.json</code> aktualisieren. Liegt nur ein Tutorial im Ordner, startet es direkt, bei mehreren wählen die Schüler.</p>
+    <p><b>Zwischenstand:</b> Der Editor merkt sich deine Arbeit im Browser, auch ohne Speichern. Zum Weitergeben und Sichern aber immer „Speichern“.</p>`));
+
+  window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+  renderTree(); renderForm();
+  if (dirty) $('edDirty').hidden = false;
+  svInit().then(() => { if (sel.kind === 'step') renderForm(); });
+})();
