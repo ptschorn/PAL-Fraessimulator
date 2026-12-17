@@ -4,7 +4,11 @@
 
 1. Tutorial im Editor speichern → Datei in den Ordner `tutorials/` legen.
 2. In `tutorials/liste.json` den Dateinamen eintragen (siehe unten).
+<<<<<<< Updated upstream
 3. **`Lokal-starten.command`** (Mac) bzw. **`Lokal-starten.bat`** (Windows) doppelklicken → der Browser öffnet die App.
+=======
+3. **`Lokal-starten.command`** im Finder doppelklicken → der Browser öffnet die App.
+>>>>>>> Stashed changes
 4. Startseite → Tutorial. Bei mehreren Tutorials erscheint die Auswahl.
 
 ## 1. Server starten
@@ -20,6 +24,7 @@ Falls „keine Berechtigung“ gemeldet wird, einmalig im Terminal:
 chmod +x ~/Dev/PAL-Fraessimulator/Lokal-starten.command
 ```
 
+<<<<<<< Updated upstream
 ### Windows
 `Lokal-starten.bat` doppelklicken. Es öffnet sich ein Konsolenfenster und danach der Browser.
 Voraussetzung ist Python (python.org oder Microsoft Store). Ohne Python meldet die Datei das.
@@ -31,6 +36,14 @@ cd ~/Dev/PAL-Fraessimulator
 python3 lokal-server.py 8000 --browser
 ```
 Der Browser öffnet sich selbst. Ist Port 8000 belegt, nimmt der Server den nächsten freien – die Adresse steht im Fenster.
+=======
+### Variante B – Terminal
+```
+cd ~/Dev/PAL-Fraessimulator
+python3 -m http.server 8000
+```
+Dann im Browser öffnen: <http://localhost:8000>
+>>>>>>> Stashed changes
 Editor: <http://localhost:8000/editor.html>
 
 ### Beenden
@@ -55,6 +68,7 @@ Deshalb stehen alle Tutorial-Dateien in `tutorials/liste.json`:
 - Lädt der Browser noch die alte Version: **Cmd+Shift+R** (ohne Zwischenspeicher).
 - Der Lernstand wird je Tutorial getrennt gespeichert. Zum Neubeginnen im Tutorial auf „Zurücksetzen“ bzw. ein privates Fenster nutzen.
 
+<<<<<<< Updated upstream
 ## Gespeicherte Blöcke (Editor)
 
 Blöcke, die im Editor mit ★ gespeichert werden, landen in **`bausteine/bausteine.json`** im Projektordner:
@@ -65,6 +79,8 @@ Blöcke, die im Editor mit ★ gespeichert werden, landen in **`bausteine/bauste
 
 Die Datei kann mit ins Git-Repository – dann hast du die Blöcke auf jedem Rechner.
 
+=======
+>>>>>>> Stashed changes
 ## Gut zu wissen
 
 - `index.html` per **Doppelklick** (ohne Server) zeigt nur den eingebauten Grundkurs – der Browser darf dann keine Dateien aus dem Ordner nachladen.
