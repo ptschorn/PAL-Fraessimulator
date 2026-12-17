@@ -26,12 +26,13 @@ const TUT = (() => {
     cur = PREVIEW ? 0 : (LERN.store.get(key('pal-kurs-letzter'), 0) || 0);
     if (!(cur < STEPS.length)) cur = 0;
     for (const k of Object.keys(mapCache)) delete mapCache[k];
+    for (const k of Object.keys(drawCache)) delete drawCache[k];
     started = false;
   }
   const lessonIdx = id => LESSONS.findIndex(l => l.id === id);
   const firstOpen = () => { const i = STEPS.findIndex(s => !done[s.id]); return i < 0 ? STEPS.length - 1 : i; };
   const open_ = i => free || i <= firstOpen();
-  const mapCache = {};
+  const mapCache = {}, drawCache = {};
   build(KURS, 'grundkurs', { titel: 'Grundkurs' });
   const preview = LERN.makePreview($('kPrev'), code => SIMAPP.open(code, `Tutorial – ${STEPS[cur].t}`, 'tutorial'));
   $('kFree').checked = free;
@@ -193,57 +194,141 @@ const TUT = (() => {
   });
 
   /* ---------- Zeichnung (Draufsicht des fertigen Werkstücks mit Maßen) ---------- */
+  /* ---------- Zeichnung: Draufsicht des fertigen Werkstücks mit klaren Kanten ----------
+     Die Flächen kommen aus der Tiefenkarte der Musterlösung (fein aufgelöst, geglättet), die Kanten als
+     Höhenlinien (Marching Squares). Dazu Maße, Mittellinien, Teilkreise, Beschriftungen und – je nach Aufgabe –
+     Koordinatenbemaßung (ord) oder benannte Punkte mit Tabelle. */
+  /* Fräserbahnen nach Tiefe gruppiert (für die Zeichnung): [{z, byR: Map(Radius → [Polylinien in W])}] flach zuerst */
+  function cutLevels(res) {
+    const o = LERN.cutOpt, lv = new Map();
+    const add = (z, r, pl) => {
+      const k = Math.round(z * 20) / 20; if (!lv.has(k)) lv.set(k, new Map());
+      const m = lv.get(k); if (!m.has(r)) m.set(r, []); m.get(r).push(pl);
+    };
+    for (const m of res.moves) {
+      if (m.kind === 'WZW' || m.tool < 0 || m.kind === 'G0') continue;
+      const tl = o.tools[m.tool]; if (!tl) continue;
+      const r = tl.D / 2;
+      let cur = null, cz = null;
+      const flush = () => { if (cur) add(cz, r, cur); cur = null; cz = null; };
+      for (let k = 1; k < m.pts.length; k++) {
+        const a = o.toW(m.pts[k - 1]), b = o.toW(m.pts[k]);
+        const z = Math.max(Math.min(a.z, b.z), -o.H);
+        if (z >= -1e-3) { flush(); continue; }
+        const flat = Math.abs(a.z - b.z) < 1e-3;
+        if (flat && cur && Math.abs(cz - z) < 1e-3) { cur.push([b.x, b.y]); continue; }
+        flush();
+        if (flat) { cur = [[a.x, a.y], [b.x, b.y]]; cz = z; }
+        else add(z, r, Math.hypot(b.x - a.x, b.y - a.y) < 1e-6 ? [[b.x, b.y]] : [[a.x, a.y], [b.x, b.y]]);
+      }
+      flush();
+    }
+    return [...lv.entries()].sort((p, q) => q[0] - p[0]).map(([z, byR]) => ({ z, byR: [...byR.entries()] }));
+  }
   function drawZeichnung() {
     const s = STEPS[cur], Z = s.zeichnung; if (!Z) return;
     const cv = $('kDraw'), box = $('kDrawBox');
-    const W = Math.min(box.clientWidth, 640), H = Math.round(W * 0.72), dpr = window.devicePixelRatio || 1;
+    const ST = LERN.ST, ord = Z.ord && Z.ord.length ? Z.ord : null;
+    // Bereich: Rohteil, außerhalb liegende Punkte (z. B. Anfahrpunkt) und Platz für die Koordinatenmaße
+    let x0 = 0, x1 = ST.L, y0 = 0, y1 = ST.B;
+    for (const [, x, y] of Z.pts || []) { x0 = Math.min(x0, x - 4); x1 = Math.max(x1, x + 8); y0 = Math.min(y0, y - 4); y1 = Math.max(y1, y + 6); }
+    const W = Math.min(box.clientWidth, 680), padL = ord ? 44 : 22, padB = ord ? 44 : 22, padT = 16, padR = 16;
+    const sc = Math.min((W - padL - padR) / (x1 - x0), 7);
+    const H = Math.round((y1 - y0) * sc + padT + padB), dpr = window.devicePixelRatio || 1;
     cv.style.width = W + 'px'; cv.style.height = H + 'px'; cv.width = W * dpr; cv.height = H * dpr;
     const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
-    const ST = LERN.ST, m = 46, sc = Math.min((W - 2 * m) / ST.L, (H - 2 * m) / ST.B);
-    const ox = (W - sc * ST.L) / 2, oy = (H + sc * ST.B) / 2;
+    const ox = padL - x0 * sc, oy = padT + y1 * sc;
     const T = (x, y) => [ox + x * sc, oy - y * sc];
-    const dm = mapCache[s.id] || (mapCache[s.id] = LCHECK.depthMap(solRun(s), LERN.cutOpt));
-    // Rohteil und bearbeitete Flächen (dunkler = tiefer)
-    c.fillStyle = '#e9ecef'; const [px, py] = T(0, ST.B); c.fillRect(px, py, ST.L * sc, ST.B * sc);
-    const cs = dm.cell * sc;
-    for (let j = 0; j < dm.ny; j++) for (let i = 0; i < dm.nx; i++) {
-      const z = dm.z[j * dm.nx + i]; if (z > -0.01) continue;
-      const f = Math.min(1, -z / ST.H), g = Math.round(200 - 110 * f);
-      c.fillStyle = `rgb(${g - 8},${g},${g + 8})`;
-      const [x, y] = T(i * dm.cell, (j + 1) * dm.cell); c.fillRect(x, y, cs + 0.6, cs + 0.6);
+    // Flächen und Kanten als Vektorgrafik aus den Fräserbahnen der Musterlösung:
+    // je Tiefe (flach → tief) erst die Bahnen etwas breiter dunkel, dann in Fräserbreite in der Flächenfarbe –
+    // übrig bleibt eine scharfe Kante genau am Rand der gefrästen Fläche.
+    const levels = drawCache[s.id] || (drawCache[s.id] = cutLevels(solRun(s)));
+    const [px, py] = T(0, ST.B);
+    c.save(); c.beginPath(); c.rect(px, py, ST.L * sc, ST.B * sc); c.clip();
+    c.fillStyle = '#eceff2'; c.fillRect(px, py, ST.L * sc, ST.B * sc);
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    const pathOf = list => { c.beginPath(); for (const pl of list) { pl.forEach(([x, y], k) => { const [a, b] = T(x, y); if (k) c.lineTo(a, b); else c.moveTo(a, b); }); if (pl.length === 1) { const [a, b] = T(pl[0][0], pl[0][1]); c.lineTo(a + 0.01, b); } } };
+    for (const L of levels) {
+      const f = Math.min(1, -L.z / 10), col = `rgb(${Math.round(206 - 70 * f)},${Math.round(214 - 66 * f)},${Math.round(224 - 58 * f)})`;
+      for (const [r, list] of L.byR) { pathOf(list); c.strokeStyle = '#1c232b'; c.lineWidth = 2 * r * sc + 2.6; c.stroke(); }
+      for (const [r, list] of L.byR) { pathOf(list); c.strokeStyle = col; c.lineWidth = 2 * r * sc; c.stroke(); }
     }
-    c.strokeStyle = '#1c232b'; c.lineWidth = 1.5; c.strokeRect(px, py, ST.L * sc, ST.B * sc);
+    c.restore();
+    c.strokeStyle = '#1c232b'; c.lineJoin = 'miter'; c.lineCap = 'butt';
+    c.lineWidth = 1.6; c.strokeRect(px, py, ST.L * sc, ST.B * sc);
+    // Mittellinien, Teilkreise, Hilfslinien
+    c.strokeStyle = '#5b6b7c'; c.lineWidth = 0.8; c.setLineDash([10, 3, 2, 3]);
+    for (const [x, y, r] of Z.marks || []) { const [a, b] = T(x, y), L = (r || 3) * sc; c.beginPath(); c.moveTo(a - L, b); c.lineTo(a + L, b); c.moveTo(a, b - L); c.lineTo(a, b + L); c.stroke(); }
+    for (const [x, y, r] of Z.circles || []) { const [a, b] = T(x, y); c.beginPath(); c.arc(a, b, r * sc, 0, 2 * Math.PI); c.stroke(); }
+    c.setLineDash([4, 3]);
+    for (const [xa, ya, xb, yb] of Z.leaders || []) { const a = T(xa, ya), b = T(xb, yb); c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); }
+    c.setLineDash([]);
     // Nullpunkt
     const [wx, wy] = T(0, 0);
     c.fillStyle = '#058b8c'; c.beginPath(); c.arc(wx, wy, 5, 0, 7); c.fill();
-    c.font = '600 12px IBM Plex Sans, sans-serif'; c.fillStyle = '#1c232b'; c.fillText('W', wx - 16, wy + 16);
+    c.font = '600 12px IBM Plex Sans, sans-serif'; c.fillStyle = '#1c232b'; c.fillText('W', wx - 16, wy - 6);
     // Maße
     c.strokeStyle = '#1d4f86'; c.fillStyle = '#1d4f86'; c.lineWidth = 1; c.font = '600 12px IBM Plex Mono, monospace';
     const arrow = (x, y, ang) => { c.beginPath(); c.moveTo(x, y); c.lineTo(x - 8 * Math.cos(ang - 0.35), y - 8 * Math.sin(ang - 0.35)); c.lineTo(x - 8 * Math.cos(ang + 0.35), y - 8 * Math.sin(ang + 0.35)); c.closePath(); c.fill(); };
-    const nfmt = v => (Math.round(v * 10) / 10).toString().replace('.', ',');
-    for (const d of Z.dims) {
-      const [x1, y1, x2, y2, off = 0, txt] = d;
+    const nfmt = v => (Math.round(v * 100) / 100).toString().replace('.', ',');
+    const tag = (txt, x, y, col = '#1d4f86', ang = 0) => {
+      c.save(); c.translate(x, y); c.rotate(ang);
+      const tw = c.measureText(txt).width; c.fillStyle = 'rgba(255,255,255,.88)'; c.fillRect(-tw / 2 - 3, -11, tw + 6, 14);
+      c.fillStyle = col; c.fillText(txt, -tw / 2, 0); c.restore();
+    };
+    for (const d of Z.dims || []) {
+      const [xa, ya, xb, yb, off = 0, txt] = d;
       if (txt && txt[0] === 'R') {            // Radius: Pfeil vom Mittelpunkt zum Kreis
-        const [a1, b1] = T(x1, y1), [a2, b2] = T(x2, y2), ang = Math.atan2(b2 - b1, a2 - a1);
+        const [a1, b1] = T(xa, ya), [a2, b2] = T(xb, yb), ang = Math.atan2(b2 - b1, a2 - a1);
         c.beginPath(); c.moveTo(a1, b1); c.lineTo(a2, b2); c.stroke(); arrow(a2, b2, ang);
-        c.fillText(txt, (a1 + a2) / 2 + 3, (b1 + b2) / 2 - 5); continue;
+        tag(txt, (a1 + a2) / 2, (b1 + b2) / 2 - 4); continue;
       }
-      const L = Math.hypot(x2 - x1, y2 - y1); if (L < 1e-6) continue;
-      const nx = -(y2 - y1) / L, ny = (x2 - x1) / L;
-      const p1 = T(x1 + nx * off, y1 + ny * off), p2 = T(x2 + nx * off, y2 + ny * off);
-      if (off) { c.setLineDash([2, 3]); c.beginPath(); c.moveTo(...T(x1, y1)); c.lineTo(...p1); c.moveTo(...T(x2, y2)); c.lineTo(...p2); c.stroke(); c.setLineDash([]); }
+      const L = Math.hypot(xb - xa, yb - ya); if (L < 1e-6) continue;
+      const nx = -(yb - ya) / L, ny = (xb - xa) / L;
+      const p1 = T(xa + nx * off, ya + ny * off), p2 = T(xb + nx * off, yb + ny * off);
+      if (off) { c.setLineDash([2, 3]); c.beginPath(); c.moveTo(...T(xa, ya)); c.lineTo(...p1); c.moveTo(...T(xb, yb)); c.lineTo(...p2); c.stroke(); c.setLineDash([]); }
       c.beginPath(); c.moveTo(...p1); c.lineTo(...p2); c.stroke();
       const ang = Math.atan2(p2[1] - p1[1], p2[0] - p1[0]); arrow(p2[0], p2[1], ang); arrow(p1[0], p1[1], ang + Math.PI);
-      const label = txt || nfmt(L), mx = (p1[0] + p2[0]) / 2, my = (p1[1] + p2[1]) / 2;
-      c.save(); c.translate(mx, my); let a = ang; if (a > Math.PI / 2 || a < -Math.PI / 2) a += Math.PI; c.rotate(a);
-      const tw = c.measureText(label).width; c.fillStyle = 'rgba(255,255,255,.85)'; c.fillRect(-tw / 2 - 3, -16, tw + 6, 14);
-      c.fillStyle = '#1d4f86'; c.fillText(label, -tw / 2, -5); c.restore();
+      let a = ang; if (a > Math.PI / 2 || a < -Math.PI / 2) a += Math.PI;
+      tag(txt || nfmt(L), (p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2 - 4, '#1d4f86', a);
     }
-    // benannte Punkte (z. B. aus dem Aufgaben-Baukasten)
+    // Koordinatenbemaßung ab W: X-Werte unten, Y-Werte links
+    if (ord) {
+      c.strokeStyle = 'rgba(29,79,134,.45)'; c.lineWidth = 0.7; c.font = '600 11px IBM Plex Mono, monospace';
+      {
+        const vals = [...new Set([0, ...ord.map(p => p[0])])].sort((a, b) => a - b);
+        let last = -1e9;
+        for (const v of vals) {
+          const near = ord.filter(p => p[0] === v).map(p => p[1]);
+          const from = near.length ? Math.min(...near) : 0;
+          const [xa, ya] = T(v, from), yb = oy + 8;
+          let xl = xa; if (xl - last < 13) xl = last + 13; last = xl;
+          c.beginPath(); c.moveTo(xa, ya); c.lineTo(xa, yb); c.lineTo(xl, yb + 6); c.stroke();
+          c.save(); c.translate(xl + 4, yb + 9); c.rotate(-Math.PI / 2); c.fillStyle = '#1d4f86'; c.textAlign = 'right'; c.fillText(nfmt(v), 0, 0); c.restore();
+        }
+      }
+      // Y: von unten nach oben, Abstände im Bild nach oben prüfen
+      {
+        const vals = [...new Set([0, ...ord.map(p => p[1])])].sort((a, b) => a - b);
+        let last = 1e9;
+        for (const v of vals) {
+          const near = ord.filter(p => p[1] === v).map(p => p[0]);
+          const from = near.length ? Math.min(...near) : 0;
+          const [xa, ya] = T(from, v), xb = ox - 8;
+          let yl = ya; if (last - yl < 13) yl = last - 13; last = yl;
+          c.beginPath(); c.moveTo(xa, ya); c.lineTo(xb, ya); c.lineTo(xb - 6, yl); c.stroke();
+          c.fillStyle = '#1d4f86'; c.textAlign = 'right'; c.fillText(nfmt(v), xb - 9, yl + 4); c.textAlign = 'left';
+        }
+      }
+    }
+    // Beschriftungen der Formelemente
+    c.font = '600 11.5px IBM Plex Sans, sans-serif';
+    for (const [x, y, txt] of Z.labels || []) { const [a, b] = T(x, y); c.textAlign = 'left'; const tw = c.measureText(txt).width; c.fillStyle = 'rgba(255,255,255,.88)'; c.fillRect(a - 2, b - 12, tw + 4, 15); c.fillStyle = '#334155'; c.fillText(txt, a, b); }
+    // benannte Punkte
     c.font = '600 11.5px IBM Plex Mono, monospace';
     for (const [nm, x, y] of Z.pts || []) {
       const [a, b] = T(x, y); c.fillStyle = '#c2410c'; c.beginPath(); c.arc(a, b, 3, 0, 7); c.fill();
-      const tw = c.measureText(nm).width; c.fillStyle = 'rgba(255,255,255,.85)'; c.fillRect(a + 4, b - 15, tw + 4, 13);
+      const tw = c.measureText(nm).width; c.fillStyle = 'rgba(255,255,255,.88)'; c.fillRect(a + 4, b - 15, tw + 4, 13);
       c.fillStyle = '#9a3412'; c.fillText(nm, a + 6, b - 5);
     }
     // Koordinatentabelle

@@ -15,7 +15,7 @@ Mit allen Funktionen (mehrere Tutorials, Tutorial-Editor mit gespeicherten Blöc
 | Befehlsübungen | automatisch erzeugte Übungen (G1, G2/G3, G41/G42, Zyklen) |
 | Freies Fräsen | Programm, Simulation, Werkzeuge, Rohteil/Nullpunkt, Projekte |
 | Tutorial-Editor | `editor.html` – Tutorials erstellen und als Datei speichern (nur lokal) |
-| Aufgaben-Baukasten | `baukasten.html` – Projektaufgaben aus gewählten Bestandteilen, mit Aufgabennummer (z. B. `B1-1JJPG-4196`) für den Editor |
+| Aufgaben-Baukasten | `baukasten.html` – Projektaufgaben aus gewählten Bestandteilen, mit Aufgabennummer (z. B. `B2-WG0JPC-1721`) für den Editor |
 
 Direkt aufrufbar über die Adresse: `index.html#start`, `#tutorial`, `#befehle`, `#uebungen`, `#fraesen`, `#hilfe`.
 
@@ -51,7 +51,7 @@ js/lernen/bloecke.js       Seitenblöcke der Tutorials (Text, Merke, Befehl, Pro
 js/lernen/tutorial.js      Bildschirm Tutorial; tutorials.js: Tutorial-Dateien finden und auswählen
 js/lernen/tutorial-kurs.js eingebauter Grundkurs – AUTOMATISCH ERZEUGT aus tutorials/grundkurs.json
 js/editor.js               Tutorial-Editor
-js/lernen/baukasten.js     Aufgaben-Baukasten: Aufgabe aus Auswahl + Zufallszahl, Aufgabennummern (Format B1)
+js/lernen/baukasten.js     Aufgaben-Baukasten: Aufgabe aus Auswahl + Zufallszahl, Aufgabennummern (Format B2)
 js/baukasten-seite.js      Seite des Aufgaben-Baukastens (baukasten.html)
 
 tutorials/                 Tutorial-Dateien (*.json) und liste.json

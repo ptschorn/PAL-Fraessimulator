@@ -436,7 +436,7 @@
       if (s.type !== 'info') {
         h += `<h3 class="ef-sec">Aufgabe</h3>`;
         h += `<div class="ef ef-gen"><label class="ef-l">Aufgabe aus Nummer (Aufgaben-Baukasten)</label>
-          <div class="bk-row"><input class="ef-i ef-mono" id="efGen" value="${esc(s.gen || '')}" placeholder="B1-XXXXX-1234" autocomplete="off"><button type="button" class="btn go" id="efGenGo">Übernehmen</button><a class="btn" href="baukasten.html${s.gen ? '?nummer=' + encodeURIComponent(s.gen) : ''}" target="_blank" rel="noopener">Baukasten öffnen</a></div>
+          <div class="bk-row"><input class="ef-i ef-mono" id="efGen" value="${esc(s.gen || '')}" placeholder="B2-XXXXXX-1234" autocomplete="off"><button type="button" class="btn go" id="efGenGo">Übernehmen</button><a class="btn" href="baukasten.html${s.gen ? '?nummer=' + encodeURIComponent(s.gen) : ''}" target="_blank" rel="noopener">Baukasten öffnen</a></div>
           <div class="ef-h" id="efGenMsg">${s.gen ? `Diese Aufgabe stammt aus dem Baukasten (Nummer ${esc(s.gen)}). Du kannst sie unten noch anpassen.` : 'Im Aufgaben-Baukasten Bestandteile wählen, Nummer kopieren und hier einfügen – Aufgabe, Musterlösung und Zeichnung werden automatisch ausgefüllt (als Projekt).'}</div></div>`;
         h += field('Aufgabenstellung', area('t.q', t.q || '', 2));
         h += field(s.type === 'projekt' ? 'Vorgegebener Programmanfang' : 'Programm vor der Lücke', area('t.ctx', t.ctx || '', 6, 'ef-code'), s.type === 'projekt' ? 'Kopf und Werkzeug sind vorgegeben, den Rest schreiben die Schüler. Leer = ganzes Programm.' : 'Steht grau über dem Eingabefeld.');
@@ -588,7 +588,7 @@
     }
     else if (b.id === 'efGenGo') {
       const code = $('efGen').value.trim();
-      let t; try { t = BAUKASTEN.make(code); } catch (er) { $('efGenMsg').innerHTML = `<span class="ef-bad">${esc(/Ungültig/.test(er.message) ? 'Diese Nummer gibt es nicht – bitte genau abtippen (Format B1-XXXXX-1234).' : er.message)}</span>`; return; }
+      let t; try { t = BAUKASTEN.make(code); } catch (er) { $('efGenMsg').innerHTML = `<span class="ef-bad">${esc(/Ungültig/.test(er.message) ? 'Diese Nummer gibt es nicht – bitte genau abtippen (Format B2-XXXXXX-1234).' : er.message)}</span>`; return; }
       if (s.task && s.task.sol && s.task.sol.trim() && s.gen !== t.code && !await confirmDlg('Aufgabe ersetzen', 'Aufgabenstellung, Musterlösung und Zeichnung dieses Schritts werden durch die Aufgabe aus dem Baukasten ersetzt.', 'Ersetzen')) return;
       const st = BAUKASTEN.toStep(t);
       s.type = 'projekt'; s.t = st.t; s.task = st.task; s.zeichnung = st.zeichnung; s.ref = st.ref; s.gen = st.gen;

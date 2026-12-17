@@ -182,3 +182,5 @@ body.ed { display: flex; flex-direction: column; background: var(--bg); color: v
 .bk-code-pre { font: 13px/1.5 var(--f-mono); background: var(--code-bg, var(--win-2)); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; margin: 4px 0 12px; white-space: pre-wrap; }
 .bk-keys .bk-code { font: 700 15px var(--f-mono); color: var(--accent-2); white-space: nowrap; text-align: right; padding-right: 6px; }
 .bk-keys { grid-template-columns: repeat(6, minmax(0, 1fr)) minmax(0, .2fr) auto auto; }
+.bk-calls { margin: 2px 0 8px 22px; padding: 6px 8px; border-left: 2px solid var(--line, #3a4350); grid-template-columns: 1fr 1fr; }
+.bk-calls > span { grid-column: 1 / -1; font-size: 12px; opacity: .75; }

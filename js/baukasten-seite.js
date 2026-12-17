@@ -7,32 +7,36 @@
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const KEY = 'pal-baukasten-auswahl';
   let o = { ...BAUKASTEN.DEF }, task = null, err = '', showSol = false;
-  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && typeof s === 'object') o = { ...o, ...s }; } catch (e) { /* ohne Speicher */ }
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && typeof s === 'object' && Array.isArray(s.c72)) o = { ...o, ...s }; } catch (e) { /* ohne Speicher */ }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { /* ohne Speicher */ } };
 
   /* ---------- Auswahl ---------- */
   const radio = (k, list) => `<div class="bk-opts">${list.map(([v, t]) => `<label class="bk-opt"><input type="radio" name="${k}" value="${esc(v)}" ${String(o[k]) === String(v) ? 'checked' : ''}> ${esc(t)}</label>`).join('')}</div>`;
   const chk = (k, t, dis) => `<label class="bk-opt${dis ? ' off' : ''}"><input type="checkbox" data-k="${k}" ${o[k] ? 'checked' : ''} ${dis ? 'disabled' : ''}> ${esc(t)}</label>`;
+  const calls = (k, on) => `<div class="bk-subopt bk-calls${on ? '' : ' off'}"><span>Aufrufe:</span>${BAUKASTEN.AUFRUFE.map(([c, t]) => `<label class="bk-opt${on ? '' : ' off'}"><input type="checkbox" data-list="${k}" data-call="${c}" ${(o[k] || []).includes(c) ? 'checked' : ''} ${on ? '' : 'disabled'}> ${esc(t)}</label>`).join('')}</div>`;
   function renderOpts() {
-    const hasPos = o.g72 || o.g73 || o.bohren;
     $('bkOpts').innerHTML = `
       <h3 class="ef-sec">Kontur</h3>${radio('kontur', BAUKASTEN.KONTUR)}
       <div class="bk-subopt">${chk('boegen', 'mit Kreisbögen (G2/G3) und Fasen', !o.kontur)}${chk('aussp', 'mit Aussparungen an den Kanten', !o.kontur)}</div>
-      <h3 class="ef-sec">Taschen</h3><div class="bk-opts">${chk('g72', 'G72 Rechtecktasche')}${chk('g73', 'G73 Kreistasche')}</div>
+      <h3 class="ef-sec">Taschen</h3>
+      <div class="bk-opts">${chk('g72', 'G72 Rechtecktasche')}</div>${o.g72 ? calls('c72', true) : ''}
+      <div class="bk-opts">${chk('g73', 'G73 Kreistasche')}</div>${o.g73 ? calls('c73', true) : ''}
       <h3 class="ef-sec">Bohrungen</h3>${radio('bohren', BAUKASTEN.BOHREN)}
+      ${o.bohren ? calls('cb', true) : ''}
       <div class="bk-subopt">${chk('zentr', 'vorher zentrieren (NC-Anbohrer)', !o.bohren)}</div>
-      <h3 class="ef-sec">Aufrufe</h3><div class="bk-opts">${BAUKASTEN.AUFRUFE.map(([c, t]) => `<label class="bk-opt${hasPos ? '' : ' off'}"><input type="checkbox" data-call="${c}" ${o.calls.includes(c) ? 'checked' : ''} ${hasPos ? '' : 'disabled'}> ${esc(t)}</label>`).join('')}</div>
-      <div class="ef-h">Jede gewählte Aufrufart kommt in der Aufgabe vor – Lochbilder bevorzugt bei den Bohrungen.</div>
+      <div class="ef-h">Jeder gewählte Aufruf kommt beim jeweiligen Element vor.</div>
+      <h3 class="ef-sec">Punkte in der Zeichnung</h3>${radio('bem', BAUKASTEN.BEM)}
       <h3 class="ef-sec">Stufe</h3>${radio('stufe', BAUKASTEN.STUFEN)}
       <h3 class="ef-sec">Programmanfang</h3><div class="bk-opts">${chk('kopf', 'Programmkopf (%1, G17 G54 G90 G94) vorgeben')}</div>`;
   }
   $('bkOpts').addEventListener('change', e => {
     const el = e.target;
     if (el.type === 'radio') o[el.name] = el.name === 'stufe' ? +el.value : el.value;
+    else if (el.dataset.call) { const k = el.dataset.list; o[k] = BAUKASTEN.CALLS.filter(c => (c === el.dataset.call ? el.checked : (o[k] || []).includes(c))); }
     else if (el.dataset.k) o[el.dataset.k] = el.checked;
-    else if (el.dataset.call) o.calls = ['G79', 'G76', 'G77', 'G78'].filter(c => (c === el.dataset.call ? el.checked : o.calls.includes(c)));
     if (!o.kontur) { o.boegen = false; o.aussp = false; }
     if (!o.bohren) o.zentr = false;
+    for (const k of ['c72', 'c73', 'cb']) if (!(o[k] || []).length) o[k] = ['G79'];
     save(); renderOpts(); generate();
   });
 
@@ -101,12 +105,12 @@
   $('bkEnter').addEventListener('click', async () => {
     let msg = '';
     for (;;) {
-      const p = dlg('Aufgabennummer eingeben', `<p>Nummer aus dem Baukasten, z. B. <code>B1-1JJPA-2041</code>.</p><input class="ef-i ef-mono" id="bkIn" placeholder="B1-…" autocomplete="off">${msg ? `<p class="ef-bad">${esc(msg)}</p>` : ''}`, [{ t: 'Abbrechen', v: false }, { t: 'Öffnen', v: true, cls: 'go' }]);
+      const p = dlg('Aufgabennummer eingeben', `<p>Nummer aus dem Baukasten, z. B. <code>B2-3G7KXQ-2041</code>.</p><input class="ef-i ef-mono" id="bkIn" placeholder="B2-…" autocomplete="off">${msg ? `<p class="ef-bad">${esc(msg)}</p>` : ''}`, [{ t: 'Abbrechen', v: false }, { t: 'Öffnen', v: true, cls: 'go' }]);
       const inp = $('bkIn'); inp.focus(); inp.addEventListener('keydown', e => { if (e.key === 'Enter') $('edDlgF').querySelector('[data-i="1"]').click(); });
       const v = await p; if (!v) return;
       const r = load($('bkIn').value);
       if (r === true) return;
-      msg = /Ungültig/.test(r) ? 'Diese Nummer gibt es nicht – bitte genau abtippen (Format B1-XXXXX-1234).' : r;
+      msg = /Ungültig/.test(r) ? 'Diese Nummer gibt es nicht – bitte genau abtippen (Format B2-XXXXXX-1234).' : r;
     }
   });
   $('bkInfo').addEventListener('click', () => dlg('Aufgaben-Baukasten', `
