@@ -2,7 +2,7 @@
    Teil der Simulator-Oberfläche (oberflaeche.js). Gemeinsame Werte und Funktionen kommen über UI;
    „UI.name“ wird erst beim Zugriff gelesen (Werte, die sich ändern oder später entstehen). */
 (globalThis.PALUI = globalThis.PALUI || {}).ansicht2d = UI => {
-  const { $, GFX, MO, S, SIM, ST, hex, toolColor } = UI;
+  const { $, GFX, MO, S, SIM, ST, hex, toolColor, zeroCanvas } = UI;
   /* ---------- 2D-Simulation: Draufsicht und Ansicht von vorn (auch Ausweichlösung ohne WebGL2) ---------- */
   function make2D(c2) {
     const ctx = c2.getContext('2d');
@@ -16,7 +16,7 @@
       full = true; GFX.dirty = true;
     };
     readCols();
-    new MutationObserver(readCols).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    new MutationObserver(readCols).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'style'] });   // style: Werkstofffarbe (--stock)
     const buildStock = () => {
       off = document.createElement('canvas'); off.width = UI.stock.nx; off.height = UI.stock.ny;
       offCtx = off.getContext('2d'); img = offCtx.createImageData(UI.stock.nx, UI.stock.ny);
@@ -115,6 +115,112 @@
       for (let b = j0; b <= j1 + 1; b++) wallY[b] = walls(nx, q => hY(b - 1, q), q => hY(b, q));
       UI.stock.dirty = null; full = false;
     }
+    /* Herausgenommenes Bauteil: Draufsicht aus dem exakt berechneten Netz zeichnen (klare Kanten statt Raster) */
+    let partPrep = null, partCache = null;
+    function prepPart(ps) {
+      const { pos, idx, tool } = ps, nT = idx.length / 3, tris = [], fn = new Float32Array(nT * 3), ar = new Float32Array(nT);
+      for (let t = 0; t < nT; t++) {
+        const a = idx[t * 3] * 3, b = idx[t * 3 + 1] * 3, c = idx[t * 3 + 2] * 3;
+        const ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2];
+        const vx = pos[c] - pos[a], vy = pos[c + 1] - pos[a + 1], vz = pos[c + 2] - pos[a + 2];
+        let x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; const l = Math.hypot(x, y, z) || 1e-30;
+        ar[t] = l / 2; x /= l; y /= l; z /= l; fn[t * 3] = x; fn[t * 3 + 1] = y; fn[t * 3 + 2] = z;
+        if (z > 0.02) tris.push({ a, b, c, z: Math.max(pos[a + 2], pos[b + 2], pos[c + 2]), zm: (pos[a + 2] + pos[b + 2] + pos[c + 2]) / 3, n: [x, y, z], tl: tool[idx[t * 3]] });
+      }
+      tris.sort((p, q) => p.z - q.z || p.zm - q.zm);
+      // Kanten: Knick ≥ 30° oder Rand, an einer von oben sichtbaren Fläche
+      const key = i => Math.round(pos[i] * 1000) + ',' + Math.round(pos[i + 1] * 1000) + ',' + Math.round(pos[i + 2] * 1000);
+      const E = new Map();
+      for (let t = 0; t < nT; t++) for (let k = 0; k < 3; k++) {
+        const i = idx[t * 3 + k] * 3, j = idx[t * 3 + (k + 1) % 3] * 3, ki = key(i), kj = key(j);
+        if (ki === kj) continue;
+        const kk = ki < kj ? ki + '|' + kj : kj + '|' + ki;
+        let e = E.get(kk); if (!e) E.set(kk, e = { i, j, t: [] }); e.t.push(t);
+      }
+      // Höhenbild von oben (feines Raster nur für die Sichtbarkeit der Kanten): verdeckte Kanten – z. B. die
+      // Gewindegänge unter dem darüberliegenden Gang – werden nicht gezeichnet
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (let i = 0; i < pos.length; i += 3) { x0 = Math.min(x0, pos[i]); x1 = Math.max(x1, pos[i]); y0 = Math.min(y0, pos[i + 1]); y1 = Math.max(y1, pos[i + 1]); }
+      const cell = Math.max(0.04, Math.sqrt((x1 - x0) * (y1 - y0) / 3e6)), gx = Math.ceil((x1 - x0) / cell) + 1, gy = Math.ceil((y1 - y0) / cell) + 1;
+      const zb = new Float32Array(gx * gy).fill(-1e9);
+      for (const t of tris) {
+        const ax = pos[t.a], ay = pos[t.a + 1], az = pos[t.a + 2], bx = pos[t.b], by = pos[t.b + 1], bz = pos[t.b + 2], cx = pos[t.c], cy = pos[t.c + 1], cz = pos[t.c + 2];
+        const det = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy); if (Math.abs(det) < 1e-12) continue;
+        const i0 = Math.max(0, Math.floor((Math.min(ax, bx, cx) - x0) / cell)), i1 = Math.min(gx - 1, Math.ceil((Math.max(ax, bx, cx) - x0) / cell));
+        const j0 = Math.max(0, Math.floor((Math.min(ay, by, cy) - y0) / cell)), j1 = Math.min(gy - 1, Math.ceil((Math.max(ay, by, cy) - y0) / cell));
+        for (let j = j0; j <= j1; j++) {
+          const y = y0 + j * cell;
+          for (let i = i0; i <= i1; i++) {
+            const x = x0 + i * cell;
+            const l1 = ((by - cy) * (x - cx) + (cx - bx) * (y - cy)) / det, l2 = ((cy - ay) * (x - cx) + (ax - cx) * (y - cy)) / det, l3 = 1 - l1 - l2;
+            if (l1 < -1e-6 || l2 < -1e-6 || l3 < -1e-6) continue;
+            const z = l1 * az + l2 * bz + l3 * cz, k = j * gx + i; if (z > zb[k]) zb[k] = z;
+          }
+        }
+      }
+      // sichtbar, wenn die Kante nicht unter der Oberfläche ringsum liegt (tiefste Stelle der Nachbarschaft)
+      const vis = (x, y, z) => {
+        const i = Math.round((x - x0) / cell), j = Math.round((y - y0) / cell);
+        let m = Infinity;
+        for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+          const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= gx || jj >= gy) return true;
+          m = Math.min(m, zb[jj * gx + ii]);
+        }
+        return z >= m - 0.03;
+      };
+      const edges = [];
+      for (const e0 of E.values()) {
+        // sehr schmale Dreiecke (Splitter des Netzes) haben keine verlässliche Richtung: nicht mitzählen
+        const e = { ...e0, t: e0.t.filter(t => ar[t] > 1e-3) };
+        if (!e.t.length) continue;
+        const up = e.t.some(t => fn[t * 3 + 2] > 0.02);
+        if (!up) continue;
+        // geschlossenes Netz: nur Kanten mit genau zwei Flächen zählen (einseitige entstehen nur an Splittern)
+        if (e.t.length !== 2) continue;
+        const [p, q] = e.t, sharp = fn[p * 3] * fn[q * 3] + fn[p * 3 + 1] * fn[q * 3 + 1] + fn[p * 3 + 2] * fn[q * 3 + 2] < 0.866;
+        if (!sharp) continue;
+        // in kurze Stücke teilen und nur die sichtbaren zeichnen
+        const ax = pos[e.i], ay = pos[e.i + 1], az = pos[e.i + 2], bx = pos[e.j], by = pos[e.j + 1], bz = pos[e.j + 2];
+        const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / (cell * 1.5)));
+        let run = null;
+        for (let k = 0; k <= n; k++) {
+          const f = k / n, x = ax + (bx - ax) * f, y = ay + (by - ay) * f, z = az + (bz - az) * f;
+          if (vis(x, y, z)) { if (!run) run = [x, y]; run[2] = x; run[3] = y; }
+          else if (run) { if (run[2] !== undefined) edges.push(run); run = null; }
+        }
+        if (run && run[2] !== undefined) edges.push(run);
+      }
+      return { ps, pos, tris, edges };
+    }
+    function drawPart(pv, X, Y, Lo, dpr) {
+      if (!partPrep || partPrep.ps !== pv.shaded) { partPrep = prepPart(pv.shaded); partCache = null; }
+      const key = [view.s, view.cx, view.cy, Lo.leftW, Lo.topH, dpr, cols.stock, GFX.showColors !== false, S.tools.map(toolColor).join()].join('|');
+      if (!partCache || partCache.key !== key) {
+        const cv = partCache ? partCache.cv : document.createElement('canvas');
+        cv.width = Math.round(Lo.leftW * dpr); cv.height = Math.round(Lo.topH * dpr);
+        const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, Lo.leftW, Lo.topH);
+        const { pos, tris, edges } = partPrep, Hs = ST().H, raw = hex(cols.stock || '#b8c0c9'), L = [-0.45, 0.5, 0.74];
+        const cache = new Map();
+        g.lineJoin = 'round'; g.lineWidth = 1;
+        for (const t of tris) {
+          const tc = t.tl >= 0 && S.tools[t.tl] && GFX.showColors !== false ? hex(toolColor(S.tools[t.tl])) : null;
+          const base = tc ? raw.map((v, q) => v * 0.55 + tc[q] * 0.45) : raw;
+          const sh = Math.max(0.25, t.n[0] * L[0] + t.n[1] * L[1] + t.n[2] * L[2]);
+          const f = Math.min(1.15, sh * 1.2) * (0.35 + 0.65 * Math.max(0, t.zm) / Hs);
+          const ck = Math.round(base[0] * 255 * f) + ',' + Math.round(base[1] * 255 * f) + ',' + Math.round(base[2] * 255 * f);
+          let col = cache.get(ck); if (!col) cache.set(ck, col = 'rgb(' + ck + ')');
+          g.fillStyle = col; g.strokeStyle = col;
+          g.beginPath(); g.moveTo(X(pos[t.a]), Y(pos[t.a + 1])); g.lineTo(X(pos[t.b]), Y(pos[t.b + 1])); g.lineTo(X(pos[t.c]), Y(pos[t.c + 1])); g.closePath();
+          g.fill(); g.stroke();   // schmaler Rand in Flächenfarbe: keine hellen Fugen zwischen den Dreiecken
+        }
+        g.strokeStyle = '#11161b'; g.lineWidth = 1.2; g.lineCap = 'round';
+        g.beginPath();
+        for (const e of edges) { g.moveTo(X(e[0]), Y(e[1])); g.lineTo(X(e[2]), Y(e[3])); }
+        g.stroke();
+        partCache = { key, cv };
+      }
+      ctx.drawImage(partCache.cv, 0, 0, Lo.leftW, Lo.topH);
+    }
     const lbl = (t, x, y) => { ctx.fillStyle = cols.faint || cols.muted; ctx.font = '600 10.5px "IBM Plex Sans", sans-serif'; ctx.fillText(t.toUpperCase().split('').join(' '), x, y); };
     const PC = { G0: '#e6474d', G1: '#12b887', G2: '#4dabf7', G3: '#8c80fa', WZW: '#9aa1a9' };
     const draw = cs => {
@@ -146,10 +252,21 @@
 
       /* --- Draufsicht --- */
       ctx.save(); ctx.beginPath(); ctx.rect(0, 0, Lo.leftW, Lo.topH); ctx.clip();
-      ctx.fillStyle = cols.top; ctx.fillRect(X(s.x0), Y(s.y0 + s.B), s.L * view.s, s.B * view.s);
-      ctx.imageSmoothingEnabled = false;
-      if (off) ctx.drawImage(off, X(s.x0), Y(s.y0 + s.B), s.L * view.s, s.B * view.s);
-      ctx.lineWidth = 1; ctx.strokeStyle = cols.line; ctx.strokeRect(X(s.x0) + .5, Y(s.y0 + s.B) + .5, s.L * view.s - 1, s.B * view.s - 1);
+      // Umriss des Rohteils (Rechteck, Kreis oder Vieleck)
+      const outl = () => {
+        ctx.beginPath();
+        if (s.shape) s.shape.outline(s.shape.form === 'rund' ? 180 : 0).forEach((q, k) => { const a = X(s.x0 + q[0]), b = Y(s.y0 + q[1]); if (k) ctx.lineTo(a, b); else ctx.moveTo(a, b); });
+        else ctx.rect(X(s.x0) + .5, Y(s.y0 + s.B) + .5, s.L * view.s - 1, s.B * view.s - 1);
+        ctx.closePath();
+      };
+      ctx.fillStyle = cols.top; outl(); ctx.fill();
+      const pv = GFX.part && SIM.res === GFX.part.res && Math.abs(SIM.T - GFX.part.T) < 1e-9 ? GFX.part : null;
+      if (pv) drawPart(pv, X, Y, Lo, dpr);
+      else {
+        ctx.imageSmoothingEnabled = false;
+        if (off) ctx.drawImage(off, X(s.x0), Y(s.y0 + s.B), s.L * view.s, s.B * view.s);
+      }
+      ctx.lineWidth = 1; ctx.strokeStyle = cols.line; outl(); ctx.stroke();
       paths(q => [X(q.x), Y(q.y)]);
       if (GFX.showContour && SIM.res && SIM.res.contours) {
         for (const [c, w] of [['#1c232b', 4.5], ['#f5b700', 2.5]]) {
@@ -163,8 +280,7 @@
         ctx.lineWidth = 2;
         ctx.strokeStyle = '#ee6262'; ctx.beginPath(); ctx.moveTo(X(x), Y(y)); ctx.lineTo(X(x) + L * Math.cos(ph) * mx, Y(y) - L * Math.sin(ph) * mx); ctx.stroke();
         ctx.strokeStyle = '#46b862'; ctx.beginPath(); ctx.moveTo(X(x), Y(y)); ctx.lineTo(X(x) - L * Math.sin(ph) * my, Y(y) - L * Math.cos(ph) * my); ctx.stroke();
-        ctx.fillStyle = c; ctx.beginPath(); ctx.arc(X(x), Y(y), 4, 0, 7); ctx.fill();
-        ctx.font = '600 11px "IBM Plex Mono", monospace'; ctx.fillStyle = cols.ink; ctx.fillText(label, X(x) - 14, Y(y) + 14);
+        zeroCanvas(ctx, X(x), Y(y), Math.max(4, Math.min(10, view.s * 3)), label);   // mit dem Zoom: etwa 3 mm Radius   // Symbol ohne Buchstaben
       };
       if (GFX.showWks !== false) axes(MO.x, MO.y, 'M', '#8f98a2');
       if (wOn) axes(cs.m.frame.ox, cs.m.frame.oy, 'W', cols.accent, cs.m.frame);

@@ -172,6 +172,13 @@ textarea.ans:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(5, 
 .overlay { background: var(--glass); border-color: var(--line-2); color: var(--ink-2); backdrop-filter: blur(8px); border-radius: 10px; }
 .vtoggle { color: var(--ink-2); }
 .vtoggle:hover, .vtoggle[aria-expanded="true"] { background: var(--accent-soft); color: var(--accent-2); border-color: var(--accent-line); }
+/* Einheitliche Knöpfe auf der Ansicht: Ansicht-Menü, 3D/2D, Bauteil-Leiste */
+.vtoggle, .dimsw button, .partbar .pb { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 30px; padding: 4px 11px; border: 1px solid transparent; border-radius: 7px; background: transparent; font: 600 13px var(--f-ui); color: var(--ink-2); cursor: pointer; }
+.vtoggle svg, .partbar .pb svg { flex: none; width: 15px; height: 15px; }
+/* Darüberfahren, gewählt (3D/2D) und Hauptknopf der Bauteil-Leiste: alle wie „Ansicht“ – hell durchscheinendes Türkis */
+.vtoggle:hover, .vtoggle[aria-expanded="true"], .dimsw button:hover, .dimsw button[aria-pressed="true"],
+.partbar .pb:hover, .partbar .pb.pmain { background: var(--accent-soft); color: var(--accent-2); border-color: var(--accent-line); }
+.small .vtoggle, .small .dimsw button, .small .partbar .pb { min-height: 26px; padding: 2px 8px; font-size: 12px; }
 .vb { color: var(--ink-2); }
 .vb:hover { background: var(--w05); }
 .vb[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-2); border-color: var(--accent-line); }
@@ -254,9 +261,6 @@ select option { background: var(--win); color: var(--ink); }
 #gl2d:active { cursor: grabbing; }
 #gl[hidden], #gl2d[hidden] { display: none; }
 .dimsw { right: 8px; top: 8px; padding: 3px; display: flex; gap: 2px; }
-.dimsw button { background: transparent; border: 1px solid transparent; border-radius: 6px; padding: 4px 11px; font: 600 13px var(--f-ui); color: var(--muted); }
-.dimsw button:hover { color: var(--ink); }
-.dimsw button[aria-pressed="true"] { background: var(--accent); color: #fff; }
 .dimsw[hidden] { display: none; }
 
 /* ===== Hellmodus (Einstellungen → Darstellung) ===== */
@@ -385,7 +389,26 @@ html[data-theme="light"] .st-card[data-start="prog"] .st-pic [fill="#3c4651"] { 
 .wh-tog:hover { border-color: var(--line-2); color: var(--ink); }
 .wh-tog svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .15s; }
 .msgwin.min { flex: none !important; }
+.msgwin > .wh { cursor: pointer; -webkit-user-select: none; user-select: none; }
+.msgwin > .wh:hover .wh-tog { border-color: var(--line-2); color: var(--ink); }
 .msgwin.min > :not(.wh) { display: none; }
 .msgwin.min .wh-tog svg { transform: rotate(180deg); }
+/* Handbetrieb (Simulation): Achsen von Hand verfahren */
+.jogbody { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 10px; overflow: auto; min-height: 0; }
+.joginc { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.joginc .lbl { margin-right: 4px; }
+.joginc .unit { font: 500 12px var(--f-ui); color: var(--muted); margin-left: 2px; }
+.joginc button { min-width: 44px; padding: 5px 8px; border: 1px solid var(--line-2); border-radius: 7px; background: transparent; color: var(--ink-2); font: 600 13px var(--f-mono); cursor: pointer; }
+.joginc button:hover, .joginc button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-2); border-color: var(--accent-line); }
+.jogpad { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) 10px minmax(0, 1fr); grid-template-rows: repeat(3, 40px); gap: 6px;
+  grid-template-areas: ". yp . . zp" "xm . xp . ." ". ym . . zm"; }
+.jogpad .jb { border: 1px solid var(--line-2); border-bottom-width: 2px; border-radius: 8px; background: var(--key-bg); color: var(--ink); font: 700 15px var(--f-mono); cursor: pointer; touch-action: none; -webkit-user-select: none; user-select: none; }
+.jogpad .jb:hover { border-color: var(--accent-line); }
+.jogpad .jb:active, .jogpad .jb.on { background: var(--accent-soft); color: var(--accent-2); border-color: var(--accent-line); }
+.jogpad .jz { color: #2f6fd6; }
+.jognote { margin: 0; font-size: 13px; line-height: 1.4; color: var(--muted); }
+.jognote.warn { color: var(--err-ink); font-weight: 600; }
+.jognote.touch { color: var(--ok); font-weight: 600; }
+#jogBack { align-self: flex-start; }
 /* Legende „mindestens nötig“: Kasten so hoch wie die Adresskästen */
 .ch-note .a.req.chbox { border: 2px solid var(--ink-2); display: inline-block; width: 15px; height: 19px; padding: 0; margin-right: 3px; vertical-align: -5px; border-radius: 4px; }

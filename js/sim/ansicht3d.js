@@ -2,7 +2,7 @@
    Teil der Simulator-Oberfläche (oberflaeche.js). Gemeinsame Werte und Funktionen kommen über UI;
    „UI.name“ wird erst beim Zugriff gelesen (Werte, die sich ändern oder später entstehen). */
 (globalThis.PALUI = globalThis.PALUI || {}).ansicht3d = UI => {
-  const { $, COOL_NOZ, COOL_TIP, G3, GFX, GPUHINT, MO, PAL_COLORS, S, SIM, ST, VISE_H, cam, hex, init2D,
+  const { $, COOL_NOZ, COOL_TIP, G3, GFX, GPUHINT, MO, PAL_COLORS, S, SIM, ST, VISE_H, CHUCK_H, cam, hex, init2D,
     make2D, saveState, swivelAngles, swivelPivot, ta, toInt, toolColor } = UI;
   /* ---------- Umschalten 3D / 2D ---------- */
   let VIEW2D = false;
@@ -38,7 +38,7 @@
       } catch (e) { console.error(e); fallback2D('3D konnte nicht gestartet werden (' + String(e.message || e).slice(0, 120) + ')'); }
     })();
   }
-  const ONLY3D = '#partBar,#btnCabin,[data-view="iso"],[data-view="front"],[data-view="right"],#btnOrtho,#btnMachine,#btnTable,#btnChips,#btnCool,#vsecFx';
+  const ONLY3D = '#btnEdges,#btnCabin,[data-view="iso"],[data-view="front"],[data-view="right"],#btnOrtho,#btnMachine,#btnTable,#btnChips,#btnCool,#vsecFx';
   const hid3 = new Map();
   function setDim(d) {
     if (!R2) return;
@@ -74,6 +74,7 @@
       msTex = device.createTexture({ size: [texW, texH], sampleCount: SAMPLES, format, usage: GPUTextureUsage.RENDER_ATTACHMENT });
       depthTex = device.createTexture({ size: [texW, texH], sampleCount: SAMPLES, format: 'depth24plus', usage: GPUTextureUsage.RENDER_ATTACHMENT });
       msView = msTex.createView(); depthView = depthTex.createView();
+      edgeTargets(true);
     }
 
     /* --- Uniform-Ringpuffer: je Zeichenaufruf ein Block (dynamischer Offset) --- */
@@ -174,7 +175,113 @@
         let V = normalize(u.eye.xyz - i.w);
         return vec4f(shade(n, V, base, 0.26 + 0.1 * n.z, 0.72, 48.0, 0.25 * spk), 1.0);
       }`;
-    const voxPipe = mkPipe(plB, VOX, [V3(0), V3(1), { arrayStride: 4, attributes: [{ shaderLocation: 2, offset: 0, format: 'unorm8x4' }] }]);
+    const voxBufs = [V3(0), V3(1), { arrayStride: 4, attributes: [{ shaderLocation: 2, offset: 0, format: 'unorm8x4' }] }];
+    const voxPipe = mkPipe(plB, VOX, voxBufs);
+
+    /* --- Kanten hervorheben (Ansicht → Kanten): Werkstück zusätzlich in Normalen-/Lagepuffer zeichnen,
+           dann im Bild dort schwarze Linien, wo die Fläche knickt, springt oder an den Hintergrund grenzt --- */
+    const GB = VOX.replace(/@fragment fn fs[\s\S]*$/, `
+      struct GO { @location(0) n: vec4f, @location(1) p: vec4f };
+      @fragment fn fs(i: VO) -> GO {
+        let vn = normalize(i.n);
+        var fn0 = normalize(cross(dpdx(i.w), dpdy(i.w)));
+        if (dot(fn0, vn) < 0.0) { fn0 = -fn0; }
+        // Volumenmodell: an senkrechten Wänden die Flächennormale des Dreiecks, damit Fasen und Ecken der Kontur
+        // als Knick erhalten bleiben; sonst die geglättete Normale (Kegel und Rundungen sind dort stufig).
+        // Fertigteil: dessen Normalen sind schon an Knickkanten getrennt.
+        let wall = abs(fn0.z) < 0.35 && abs(vn.z) < 0.35;
+        var o: GO; o.n = vec4f(select(vn, fn0, wall && u.p0.z < 0.5), 1.0); o.p = vec4f(i.w, i.pos.z); return o;
+      }`);
+    // Verdeckende Teile (Werkzeug, Maschine, Spannmittel) nur als „kein Werkstück“ in die Puffer
+    const GBM = MESH.replace(/@fragment fn fs[\s\S]*$/, `
+      struct GO { @location(0) n: vec4f, @location(1) p: vec4f };
+      @fragment fn fs(i: VO) -> GO { var o: GO; o.n = vec4f(0.0); o.p = vec4f(i.w, i.pos.z); return o; }`);
+    const gbMeshPipe = device.createRenderPipeline({
+      layout: plS,
+      vertex: { module: device.createShaderModule({ code: GBM }), entryPoint: 'vs', buffers: meshBufs },
+      fragment: { module: device.createShaderModule({ code: GBM }), entryPoint: 'fs', targets: [{ format: 'rgba16float' }, { format: 'rgba32float' }] },
+      primitive: { topology: 'triangle-list', cullMode: 'none' },
+      depthStencil: { format: 'depth24plus', depthWriteEnabled: true, depthCompare: 'less' }
+    });
+    const gbPipe = device.createRenderPipeline({
+      layout: plB,
+      vertex: { module: device.createShaderModule({ code: GB }), entryPoint: 'vs', buffers: voxBufs },
+      fragment: { module: device.createShaderModule({ code: GB }), entryPoint: 'fs', targets: [{ format: 'rgba16float' }, { format: 'rgba32float' }] },
+      primitive: { topology: 'triangle-list', cullMode: 'none' },
+      depthStencil: { format: 'depth24plus', depthWriteEnabled: true, depthCompare: 'less' }
+    });
+    const EDGE = `
+      @group(0) @binding(0) var nT: texture_2d<f32>;
+      @group(0) @binding(1) var pT: texture_2d<f32>;
+      struct E { eye: vec4f, k: vec4f };
+      @group(0) @binding(3) var<uniform> e: E;
+      @vertex fn vs(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {
+        let x = f32(i32(i) / 2) * 4.0 - 1.0; let y = f32(i32(i) % 2) * 4.0 - 1.0; return vec4f(x, y, 0.0, 1.0);
+      }
+      fn hit(c: vec2i, o: vec2i, n0: vec3f, p0: vec3f, thr: f32) -> bool {
+        let dim = vec2i(textureDimensions(nT));
+        let q = clamp(c + o, vec2i(0), dim - 1);
+        let nn = textureLoad(nT, q, 0);
+        if (nn.w < 0.5) { return true; }
+        // Knick (auch Fase 45°): auch der nächste Bildpunkt dahinter muss abweichen – einzelne schräge
+        // Dreieckchen des Volumenmodells (Rauschen an Kegeln und Rundungen) ergeben so keine Linie
+        if (dot(n0, nn.xyz) < 0.8) {
+          let n2 = textureLoad(nT, clamp(q + sign(o), vec2i(0), dim - 1), 0);
+          if (n2.w < 0.5 || dot(n0, n2.xyz) < 0.8) { return true; }
+        }
+        let pn = textureLoad(pT, q, 0).xyz;
+        return abs(dot(pn - p0, n0)) > thr * length(vec2f(o));
+      }
+      @fragment fn fs(@builtin(position) fp: vec4f) -> @location(0) vec4f {
+        let c = vec2i(fp.xy);
+        let n0 = textureLoad(nT, c, 0);
+        if (n0.w < 0.5) { discard; }
+        let p0 = textureLoad(pT, c, 0);
+
+        let foot = select(length(p0.xyz - e.eye.xyz), 1.0, e.k.w > 0.5) * e.k.y;   // mm je Bildpunkt
+        let thr = foot * 2.2;
+        let R = i32(e.k.x);
+        var a = 0.0;
+        for (var r = 1; r <= R; r++) {
+          let w = select(1.0, 0.55, r == R && R > 1);
+          if (hit(c, vec2i(r, 0), n0.xyz, p0.xyz, thr) || hit(c, vec2i(-r, 0), n0.xyz, p0.xyz, thr) ||
+              hit(c, vec2i(0, r), n0.xyz, p0.xyz, thr) || hit(c, vec2i(0, -r), n0.xyz, p0.xyz, thr)) { a = max(a, w); }
+        }
+        if (a <= 0.0) { discard; }
+        return vec4f(0.0, 0.0, 0.0, 0.9 * a);
+      }`;
+    const edgeMod = device.createShaderModule({ code: EDGE });
+    const edgeLay = device.createBindGroupLayout({ entries: [
+      { binding: 0, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'unfilterable-float' } },
+      { binding: 1, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'unfilterable-float' } },
+      { binding: 3, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } }] });
+    const edgePipe = device.createRenderPipeline({
+      layout: device.createPipelineLayout({ bindGroupLayouts: [edgeLay] }),
+      vertex: { module: edgeMod, entryPoint: 'vs' },
+      fragment: { module: edgeMod, entryPoint: 'fs', targets: [{ format, blend: blendA }] },
+      primitive: { topology: 'triangle-list' }
+    });
+    const edgeU = device.createBuffer({ size: 32, usage: BU.UNIFORM | BU.COPY_DST });
+    let eN = null, eP = null, eD = null, edgeBG = null;
+    function edgeTargets(force) {
+      if (!force && eN) return;
+      for (const t of [eN, eP, eD]) if (t) t.destroy();
+      eN = eP = eD = edgeBG = null;
+      if (!GFX.showEdges || !texW) return;
+      const U = GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING;
+      eN = device.createTexture({ size: [texW, texH], format: 'rgba16float', usage: U });
+      eP = device.createTexture({ size: [texW, texH], format: 'rgba32float', usage: U });
+      eD = device.createTexture({ size: [texW, texH], format: 'depth24plus', usage: GPUTextureUsage.RENDER_ATTACHMENT });
+      edgeBG = device.createBindGroup({ layout: edgeLay, entries: [
+        { binding: 0, resource: eN.createView() }, { binding: 1, resource: eP.createView() },
+        { binding: 3, resource: { buffer: edgeU } }] });
+    }
+    GFX.showEdges = S.showEdges === true;
+    $('btnEdges').hidden = false; $('btnEdges').setAttribute('aria-pressed', String(GFX.showEdges));
+    $('btnEdges').addEventListener('click', e => {
+      GFX.showEdges = !GFX.showEdges; S.showEdges = GFX.showEdges; saveState();
+      e.currentTarget.setAttribute('aria-pressed', String(GFX.showEdges)); edgeTargets(true); GFX.dirty = true;
+    });
 
     /* --- Linien (Werkzeugbahn, Kontur, Maschinenachsen) --- */
     const LINE = `
@@ -259,10 +366,10 @@
     /* --- Berechnetes Fertigteil (exakt mit Manifold, nach Programmende auf Knopfdruck) --- */
     let partGpu = null, partColKey = '', partBusy = false;
     const PART = { mesh: null, shaded: null, res: null, T: 0 };
-    const pb = $('partBar'), bCalc = $('btnPartCalc'), bStl = $('btnPartStl'), bBack = $('btnPartBack'), pInfo = $('partInfo');
+    const pb = $('partBar'), bCalc = $('btnPartCalc'), bStl = $('btnPartStl'), bBack = $('btnPartBack');
     function partExit() {
       if (PART.cam) { Object.assign(cam, PART.cam); PART.cam = null; }
-      PART.mesh = PART.shaded = PART.res = null;
+      PART.mesh = PART.shaded = PART.res = null; GFX.part = null;
       if (partGpu) { voxFree(partGpu); partGpu = null; }
       GFX.dirty = true;
     }
@@ -271,11 +378,11 @@
       const r = SIM.res;
       if (PART.shaded && (PART.res !== r || Math.abs(SIM.T - PART.T) > 1e-9)) partExit();
       const atEnd = !!(r && r.total > 0 && SIM.T >= r.total - 1e-9 && !SIM.playing && r.moves.some(m => m.tool >= 0));
-      const on = !!PART.shaded, show = (atEnd || on || partBusy) && !VIEW2D;
+      const on = !!PART.shaded, show = atEnd || on || partBusy;   // auch in der 2D-Ansicht
       const lg = $('pathLegend'); if (lg && lg.style.visibility !== (on ? 'hidden' : '')) lg.style.visibility = on ? 'hidden' : '';
       if (pb.hidden === show) pb.hidden = !show;
       if (bCalc.hidden !== on) bCalc.hidden = on;
-      for (const el of [pInfo, bStl, bBack]) if (el.hidden === on) el.hidden = !on;
+      for (const el of [bStl, bBack]) if (el.hidden === on) el.hidden = !on;
     }
     function loadManifold() {
       if (!loadManifold.p) {
@@ -297,7 +404,7 @@
     }
     if (bCalc) bCalc.addEventListener('click', async () => {
       if (partBusy) return;
-      partBusy = true; bCalc.disabled = true; const lbl = bCalc.textContent; bCalc.textContent = 'Wird berechnet …';
+      partBusy = true; bCalc.disabled = true; const sp = bCalc.querySelector('span') || bCalc, lbl = sp.textContent; sp.textContent = 'Wird berechnet …';
       try {
         // noch nicht am Programmende: erst bis zum Ende rechnen
         const r = SIM.res, T = SIM.T;
@@ -307,6 +414,7 @@
         const mesh = PAL_FT.build(wasm, { moves: r.moves.filter(m => m.t0 < T + 1e-9), tools: S.tools, stock: st, outline: PAL.toolOutline });
         if (SIM.res !== r) return;
         PART.mesh = mesh; PART.shaded = PAL_FT.shade(mesh); PART.res = r; PART.T = SIM.T; partColKey = '';
+        GFX.part = { shaded: PART.shaded, res: r, T: SIM.T };   // auch für die 2D-Draufsicht (scharf statt Raster)
         // Kamera auf das Bauteil (alte Einstellung merken)
         PART.cam = { target: cam.target.slice(), dist: cam.dist, yaw: cam.yaw, pitch: cam.pitch };
         const st2 = ST(); cam.target = [st2.x0 + st2.L / 2, st2.y0 + st2.B / 2, st2.H * 0.5]; cam.dist = Math.max(st2.L, st2.B, st2.H * 3) * 1.9;
@@ -315,7 +423,7 @@
         console.error(e);
         alert('Das Fertigteil konnte nicht berechnet werden: ' + (e && e.message ? e.message : e));
       } finally {
-        partBusy = false; bCalc.disabled = false; bCalc.textContent = lbl; partUI();
+        partBusy = false; bCalc.disabled = false; sp.textContent = lbl; partUI();
       }
     });
     if (bBack) bBack.addEventListener('click', partExit);
@@ -493,10 +601,13 @@
       boxGeo(gC, xc - 2.5, yc - rC + 1, tz + 0.6, xc + 2.5, yc - rC + 14, tz + 1.1, [0.86, 0.42, 0.16]);
       GFX.swivel = swivelPivot();
       { const g = gC;
-      const vise = !!S.machine.vise;
+      const vise = !!S.machine.vise && !S.machine.chuck, chuck = !!S.machine.chuck;
       const VZ = vise ? tz + VISE_H : tz, VC = [0.24, 0.37, 0.52], STEEL = [0.68, 0.71, 0.75], BLK = [0.16, 0.17, 0.19];
+      // Oberkante der Backen: Rohteil steht „over“ mm darüber (Standard: halbe Höhe)
+      const ov = +S.machine.over, over = Number.isFinite(ov) && ov > 0 ? Math.min(ov, s.H - 0.5) : s.H / 2;
+      const jzTop = s.H - over;
       if (vise) {
-        const jz = Math.max(3, Math.min(s.H - 3, s.H * 0.5));
+        const jz = jzTop;
         const jx0 = s.x0 - 8, jx1 = s.x0 + s.L + 8, bx0 = jx0 - 10, bx1 = jx1 + 10, cxv = (s.x0 + s.x0 + s.L) / 2;
         const yf = s.y0, yb = s.y0 + s.B, yFront = yf - 60, yBack = yb + 34;
         boxGeo(g, bx0, yFront, tz, bx1, yBack, VZ - 4, VC);
@@ -514,10 +625,48 @@
         cylGeo(g, cxv, zc - down + 4, yk - 30, yk - 4, 7, BLK, 16, 'y');
         GFX.viseTops = [[bx0, yFront, bx1, yBack, VZ], [bx0, yb, bx1, yBack, jz], [bx0, yf - 34, bx1, yf, jz]];
       }
-      const pw = Math.min(10, s.B / 6);
-      boxGeo(g, s.x0 + 2, s.y0 + 1, VZ, s.x0 + s.L - 2, s.y0 + 1 + pw, -0.02, PAR);
-      boxGeo(g, s.x0 + 2, s.y0 + s.B - 1 - pw, VZ, s.x0 + s.L - 2, s.y0 + s.B - 1, -0.02, PAR);
-      GFX.viseTops = vise ? GFX.viseTops : [];
+      if (chuck) {
+        // Dreibackenfutter: Futterkörper auf dem Tisch, drei Stufenbacken (eine hinten), Rohteil liegt auf den Stufen
+        const r = s.L / 2, cxk = s.x0 + r, cyk = s.y0 + s.B / 2, Rk = Math.max(55, r * 1.35 + 22), zF = tz + CHUCK_H - 6;
+        cylGeo(g, cxk, cyk, tz, tz + 8, Rk + 4, BLK, 72);
+        cylGeo(g, cxk, cyk, tz + 8, zF, Rk, STEEL, 72);
+        cylGeo(g, cxk, cyk, zF - 0.5, zF + 0.02, Math.max(10, r * 0.35), BLK, 36);
+        const jaw = (ang, r0, r1, hw, z0, z1, col) => {   // gedrehter Quader in radialer Richtung
+          const c = Math.cos(ang), sn = Math.sin(ang), Q = (u, v, z) => [cxk + u * c - v * sn, cyk + u * sn + v * c, z];
+          const F = [
+            [[r0, -hw, z1], [r1, -hw, z1], [r1, hw, z1], [r0, hw, z1], [0, 0, 1]],
+            [[r0, -hw, z0], [r0, hw, z0], [r1, hw, z0], [r1, -hw, z0], [0, 0, -1]],
+            [[r0, -hw, z0], [r1, -hw, z0], [r1, -hw, z1], [r0, -hw, z1], [sn, -c, 0]],
+            [[r0, hw, z0], [r0, hw, z1], [r1, hw, z1], [r1, hw, z0], [-sn, c, 0]],
+            [[r0, -hw, z0], [r0, -hw, z1], [r0, hw, z1], [r0, hw, z0], [-c, -sn, 0]],
+            [[r1, -hw, z0], [r1, hw, z0], [r1, hw, z1], [r1, -hw, z1], [c, sn, 0]]];
+          for (const f of F) { const q = f.slice(0, 4).map(v => Q(...v)); for (const i of [0, 1, 2, 0, 2, 3]) { g.p.push(...q[i]); g.n.push(...f[4]); g.c.push(...col); } }
+        };
+        const hw = Math.max(7, Math.min(14, r * 0.3)), jr = Math.max(16, Math.min(28, r * 0.5));
+        for (const a of [Math.PI / 2, Math.PI / 2 + 2 * Math.PI / 3, Math.PI / 2 + 4 * Math.PI / 3]) {
+          jaw(a, Math.max(2, r - 6), r, hw, zF, 0, STEEL);             // Stufe, auf der das Rohteil liegt
+          jaw(a, r, r + jr, hw, zF, jzTop, STEEL);                     // Spannfläche bis zur Backenoberkante
+          jaw(a, r + jr, Math.min(Rk - 2, r + jr + 10), hw + 1, zF, Math.min(jzTop, zF + 14), VC);   // Grundbacke
+        }
+        GFX.viseTops = [[cxk - Rk, cyk - Rk, cxk + Rk, cyk + Rk, zF]];
+      } else {
+        // Parallelunterlagen unter dem Rohteil (bei Rund/Vieleck nur so lang, wie das Rohteil aufliegt)
+        const pw = Math.min(10, s.B / 6), sh = s.shape;
+        const bar = (ya, yb) => {
+          let xa = s.x0 + 2, xb = s.x0 + s.L - 2;
+          if (sh) {   // Sehne des Umrisses auf Höhe beider Kanten der Unterlage
+            const inner = x => sh.sd(x - s.x0, ya - s.y0) > 1 && sh.sd(x - s.x0, yb - s.y0) > 1;
+            let a = null, b = null;
+            for (let k = 0; k <= 400; k++) { const x = s.x0 + s.L * k / 400; if (inner(x)) { if (a === null) a = x; b = x; } }
+            if (a === null) return; xa = a; xb = b;
+          }
+          boxGeo(g, xa, ya, VZ, xb, yb, -0.02, PAR);
+        };
+        const yo = sh ? s.B * 0.22 : 1;
+        bar(s.y0 + yo, s.y0 + yo + pw);
+        bar(s.y0 + s.B - yo - pw, s.y0 + s.B - yo);
+      }
+      GFX.viseTops = vise || chuck ? GFX.viseTops : [];
       }
       freeMesh(fixture); fixture = makeMesh(gT.p, gT.n, gT.c);
       freeMesh(clamps); clamps = makeMesh(gC.p, gC.n, gC.c);
@@ -526,7 +675,7 @@
       const PAINT = [0.9, 0.91, 0.92], DARK = [0.2, 0.22, 0.25], CAST = [0.55, 0.58, 0.62], ACC = [0.86, 0.42, 0.16], RAIL = [0.72, 0.75, 0.79];
       const GREY = [0.36, 0.39, 0.43], STEEL = [0.66, 0.69, 0.73];
       const BEDC = [0.42, 0.44, 0.47], MOVC = [0.52, 0.54, 0.57], GRN = [0.18, 0.72, 0.5];
-      const WT = 90, gap = 50;                                   // Wandstärke, Luft zwischen Wiege und Wand
+      const WT = 250, gap = 50;                                  // Wandstärke (breit, damit der geschwenkte Kopf im Ständer bleibt), Luft zwischen Wiege und Wand
       const wx0 = tx0 - gap - 26 - WT, wx1 = tx1 + gap + 26 + WT;   // Bett außen in X
       // Kopf-Kinematik: Ständer hinten fährt X, Z-Schlitten fährt am Ständer hoch/runter, Y-Pinole fährt waagerecht rein/raus
       const Ytr = tD / 2 + 70, PV0 = 230, HR = 95;                          // PV0: B-Achse = Achse der Y-Pinole über der Spindelnase
@@ -534,12 +683,13 @@
       const Lr = 2 * Ytr + 60;                                              // Länge der Y-Pinole hinter dem Kopf
       const yC0 = sy + 110 + Ytr, yC1 = Math.max(yC0 + 260, sy + 100 + Lr + Ytr + 10);   // Ständer vorn/hinten
       const yb0 = ty0 - 70, yb1 = yC1 + 20;                                 // Bett vorn / hinten
-      const zBT = tz + 150, zB0 = tz - 400, zFloor = tz - 250;     // Oberkante Bett (Y-Führungen), Unterkante, Wannenboden
+      const zBT0 = tz + 150, zB0 = tz - 400, zFloor = tz - 250;    // Bezugshöhe für Kabine und Bedienpult, Unterkante, Wannenboden
       const ib0 = tx0 - gap - 26, ib1 = tx1 + gap + 26;            // Wanne innen
       const gb = { p: [], n: [], c: [] };
       rboxGeo(gb, wx0, yb0, zB0, wx1, yb1, zFloor, 30, GREY);                       // Bettfuß
       // Seitenwände durchgehend niedrig, nur der hintere Block trägt den Ständer
       const zLow = zA + 105;
+      const zBT = zLow;   // Oberkante des hinteren Bettblocks = Oberkante der Seitenwände: keine Stufe am Sockel, Ständer steht bündig darauf
       for (const [x0, x1] of [[wx0, ib0], [ib1, wx1]]) {
         const C = 110;
         prismX(gb, x0, x1, [[yb0, zFloor], [yC0 - 10, zFloor], [yC0 - 10, zLow], [yb0 + C, zLow], [yb0, zLow - C]], BEDC);   // endet im hinteren Block
@@ -559,27 +709,40 @@
       rboxGeo(gb, wx0, yk0, zFloor, wx1, yb1, zBT, 24, BEDC);
       // Ständer steht fest; die Y-Pinole fährt in X und Z hinter der Lamellenabdeckung
       const hzMin = tz - 40, hzMax = tz + Math.max(S.machine.tcp.z, 100) + 120;   // Lagen der Spindelnase
-      const colTop = hzMax + rz1 + 120;
+      // Ständer niedriger: Fenster und Oberkante um dz tiefer, Rand unter und über dem Fenster gleich (60 mm)
+      const dz = zBT0 - zBT, colTop = hzMax + rz1 + 120 - dz;
       const bri = { p: [], n: [], c: [] }, car = { p: [], n: [], c: [] }, WHITE0 = [0.94, 0.95, 0.96];
       // feststehender Ständer über die ganze Maschinenbreite, vorn eingelassene Lamellenabdeckung
-      const fw = 60, lz0 = zBT + 70, lz1 = colTop - 60, COLC = [0.84, 0.85, 0.86];
+      const fw = 60, lz0 = zBT + 60, lz1 = colTop - 60, COLC = [0.84, 0.85, 0.86];
       const cx0 = wx0 + 3, cx1 = wx1 - 3;                                                          // nicht bündig mit dem Bett (kein Flimmern)
       rboxGeo(bri, cx0, yC0 + 18, zBT + 1, cx1, yC1 - 3, colTop, 24, COLC, 'z');                   // Ständerkörper
       rboxGeo(bri, cx0, yC0, zBT + 1, cx0 + fw, yC0 + 40, colTop, 12, COLC, 'z');                  // Pfosten links
       rboxGeo(bri, cx1 - fw, yC0, zBT + 1, cx1, yC0 + 40, colTop, 12, COLC, 'z');                  // Pfosten rechts
       boxGeo(bri, cx0 + fw - 2, yC0, lz1, cx1 - fw + 2, yC0 + 20, colTop, COLC);                   // Sturz
       boxGeo(bri, cx0 + fw - 2, yC0, zBT + 1, cx1 - fw + 2, yC0 + 20, lz0, COLC);                  // Brüstung
-      for (let x = cx0 + fw, k = 0; x < cx1 - fw; x += 22, k++) boxGeo(bri, x, yC0 + 12, lz0, Math.min(x + 20, cx1 - fw), yC0 + 18, lz1, k % 2 ? [0.6, 0.62, 0.65] : [0.72, 0.74, 0.77]);
+      // Lamellenabdeckungen wandern mit: senkrechte Lamellen mit X, waagerechte mit Z (Raster 18 mm, Muster wiederholt sich nach 36 mm).
+      // Sie reichen 36 mm über das Fenster hinaus – die Enden stecken in Pfosten, Sturz und Brüstung.
+      const LA = [0.62, 0.64, 0.67], LB = [0.74, 0.76, 0.79];
+      const vst = { p: [], n: [], c: [] };
+      // senkrechte Lamellen wie die waagerechten: helle Kante (wie die beleuchtete Oberseite dort) und dunkle Fuge dahinter
+      const LH = [0.86, 0.88, 0.9], LD = [0.4, 0.42, 0.45];
+      boxGeo(vst, cx0 + fw - 36, yC0 + 18, lz0, cx1 - fw + 36, yC0 + 19, lz1, LD);
+      for (let x = cx0 + fw - 36, k = 0; x < cx1 - fw + 36; x += 18, k++) {
+        boxGeo(vst, x, yC0 + 12, lz0, x + 14.5, yC0 + 18, lz1, k % 2 ? LA : LB);
+        boxGeo(vst, x + 14.5, yC0 + 12.5, lz0, x + 16, yC0 + 18, lz1, LH);
+      }
       // Z-Abdeckung: Streifen mit Querlamellen über und unter der Pinole (fährt in X mit)
       const zst = { p: [], n: [], c: [] };
-      for (let z = lz0, k = 0; z < lz1; z += 18, k++) boxGeo(zst, sx - 110, yC0 + 7, z, sx + 110, yC0 + 12, Math.min(z + 16, lz1), k % 2 ? [0.62, 0.64, 0.67] : [0.74, 0.76, 0.79]);
-      for (const x of [sx - 116, sx + 110]) boxGeo(zst, x, yC0 + 6, lz0, x + 6, yC0 + 12, lz1, [0.3, 0.31, 0.33]);
+      // ruhiger Hintergrund in den Fugen der waagerechten Lamellen (sonst scheinen die senkrechten Lamellen kariert durch)
+      boxGeo(zst, sx - 110, yC0 + 11, lz0 - 36, sx + 110, yC0 + 12, lz1 + 36, [0.6, 0.62, 0.65]);
+      for (let z = lz0 - 36, k = 0; z < lz1 + 20; z += 18, k++) boxGeo(zst, sx - 110, yC0 + 7, z, sx + 110, yC0 + 12, z + 16, k % 2 ? LA : LB);
+      for (const x of [sx - 116, sx + 110]) boxGeo(zst, x, yC0 + 6, lz0 - 36, x + 6, yC0 + 12, lz1 + 36, [0.3, 0.31, 0.33]);
       // Abstreifer, wo die Y-Pinole in den Ständer fährt (fährt X und Z mit)
       const fr = [0.16, 0.17, 0.19];
-      rboxGeo(car, sx - 104, yC0, rz0 - 10, sx + 104, yC0 + 6.5, rz1 + 10, 40, fr, 'y');
+      rboxGeo(car, sx - 110, yC0, rz0 - 10, sx + 110, yC0 + 6.5, rz1 + 10, 40, fr, 'y');   // so breit wie die Lamellen der Z-Abdeckung
       // ---- Kabine (geschlossener Arbeitsraum) wie bei modernen Bearbeitungszentren ----
       const xe0 = wx0 - 110, xe1 = wx1 + 110, ye0 = yb0 - 150, ye1 = yb1 + 30;   // Rückwand der Kabine liegt an der Maschinenrückseite an
-      const ze0 = zB0 - 20, zRoof = Math.max(zBT + 760, S.machine.tcp.z + MO.z + 700, colTop + 120);
+      const ze0 = zB0 - 20, zRoof = Math.max(zBT0 + 760, S.machine.tcp.z + MO.z + 700, colTop + 120);
       const cab = { p: [], n: [], c: [] }, gls = { p: [], n: [], c: [] };
       const WHITE = [0.94, 0.95, 0.96], ANTH = [0.24, 0.26, 0.29], BLACK = [0.08, 0.085, 0.09], GLASS = [0.55, 0.68, 0.78], SILV = [0.78, 0.8, 0.83];
       const W = xe1 - xe0, zP = ze0 + 90;
@@ -587,7 +750,7 @@
       rboxGeo(cab, xe0 + 30, ye0 + 40, ze0, xe1 - 30, ye1 - 10, zP, 10, BLACK);
       boxGeo(cab, xe0, ye1 - 30, zP, xe1, ye1, zRoof - 30, ANTH);                                         // Rückwand (an der Maschine)
       boxGeo(cab, xe1 - 24, ye0 + 60, zP, xe1, ye1 - 30, zRoof - 30, ANTH);                              // Seite rechts
-      const sw0 = ye0 + 220, sw1 = ye0 + 380, sz0 = zBT - 80, sz1 = zRoof - 260;                        // kleines Seitenfenster links
+      const sw0 = ye0 + 220, sw1 = ye0 + 380, sz0 = zBT0 - 80, sz1 = zRoof - 260;                        // kleines Seitenfenster links
       boxGeo(cab, xe0, ye0 + 60, zP, xe0 + 24, ye1 - 30, sz0, ANTH);
       boxGeo(cab, xe0, ye0 + 60, sz1, xe0 + 24, ye1 - 30, zRoof - 30, ANTH);
       boxGeo(cab, xe0, ye0 + 60, sz0, xe0 + 24, sw0, sz1, ANTH);
@@ -602,7 +765,7 @@
       rboxGeo(cab, I1, ye0 - 10, zP, I1 + pwd, ye0 + 90, zRoof + 3, 14, WHITE, 'z');                          // weiße Säule rechts
       // Tür: schwarzer Rahmen um große, durchsichtige Fenster
       const t0 = I0 + 6, t1 = I1 - 6, dy0 = ye0 - 30, dy1 = ye0 + 50;
-      const g0 = t0 + 50, g1 = t0 + (t1 - t0) * 0.68, h0 = g1 + 36, h1 = t1 - 46, gz0 = zBT - 170, gz1 = ZI - 90;
+      const g0 = t0 + 50, g1 = t0 + (t1 - t0) * 0.68, h0 = g1 + 36, h1 = t1 - 46, gz0 = zBT0 - 170, gz1 = ZI - 90;
       boxGeo(cab, t0, dy0, zP, t1, dy1, gz0, BLACK);                                                       // unter den Fenstern
       boxGeo(cab, t0, dy0, gz1, t1, dy1, ZI, BLACK);                                                       // über den Fenstern
       boxGeo(cab, t0, dy0, gz0, g0, dy1, gz1, BLACK);                                                      // links
@@ -621,7 +784,7 @@
       cylGeo(cab, lx, ly, zRoof + 150, zRoof + 160, 16, ANTH);
       // Bedienpult vor dem rechten weißen Feld, an kurzem Arm (nur mit Kabine)
       const gp = { p: [], n: [], c: [] };
-      const pw = 190, pcx = xe1 + 200, py = ye0 - 190, pz = zBT - 20, ARM = [0.25, 0.27, 0.3];
+      const pw = 190, pcx = xe1 + 200, py = ye0 - 190, pz = zBT0 - 20, ARM = [0.25, 0.27, 0.3];
       rboxGeo(gp, xe1 - 6, ye0 + 40, pz + 120, pcx + 30, ye0 + 100, pz + 180, 14, ARM, 'x');                // Arm aus der Seitenwand
       rboxGeo(gp, pcx - 30, py + 20, pz + 120, pcx + 30, ye0 + 100, pz + 180, 14, ARM, 'y');               // Arm nach vorn zum Pult
       rboxGeo(gp, pcx - pw, py - 40, pz - 20, pcx + pw, py + 30, pz + 170, 16, [0.2, 0.21, 0.23], 'y');     // Tastatur
@@ -675,10 +838,13 @@
       prismY(gh, sy + 104, sy + 100 + Lr, headSec(sx, PV, 95, HR, 38), [0.88, 0.88, 0.86]);
       for (const [dx, dz] of [[-55, 60], [55, 60], [-55, -60], [55, -60]]) cylGeo(gh, sx + dx, PV + dz, sy + 103, sy + 104, 4, [0.4, 0.42, 0.45], 12, 'y');
       prismY(gh, sy + 95, sy + 105, headSec(sx, PV, 87, HR - 8, 34), [0.12, 0.13, 0.15]);
-      if (GFX.mach) { for (const k of ['bed', 'bridge', 'carriage', 'head', 'swing', 'cab', 'glass', 'panel', 'zstrip']) freeMesh(GFX.mach[k]); }
+      if (GFX.mach) { for (const k of ['bed', 'bridge', 'carriage', 'head', 'swing', 'cab', 'glass', 'panel', 'zstrip', 'vstrip']) freeMesh(GFX.mach[k]); }
       GFX.mach = {
         sx, sy, PV, zA,
-        bed: makeMesh(gb.p, gb.n, gb.c), zstrip: makeMesh(zst.p, zst.n, zst.c), bridge: makeMesh(bri.p, bri.n, bri.c), carriage: makeMesh(car.p, car.n, car.c), head: makeMesh(gh.p, gh.n, gh.c),
+        xWin: [cx0 + fw + 116, cx1 - fw - 116],   // Lage der Spindel in X, bei der die Z-Abdeckung ganz im Fenster des Ständers bleibt
+        noseMin: lz0 - rz0 + 13,                  // tiefste Lage der Spindelnase, bei der der Abstreifer noch ganz auf dem Gitter liegt
+        noseMax: lz1 - rz1 - 15,                  // höchste Lage: Abstreifer endet 5 mm unter der Oberkante des Gitters
+        bed: makeMesh(gb.p, gb.n, gb.c), zstrip: makeMesh(zst.p, zst.n, zst.c), vstrip: makeMesh(vst.p, vst.n, vst.c), bridge: makeMesh(bri.p, bri.n, bri.c), carriage: makeMesh(car.p, car.n, car.c), head: makeMesh(gh.p, gh.n, gh.c),
         swing: makeMesh(gw.p, gw.n, gw.c), cab: makeMesh(cab.p, cab.n, cab.c), glass: makeMesh(gls.p, gls.n, gls.c), panel: makeMesh(gp.p, gp.n, gp.c),
         span: Math.max(pcx + pw - xe0 + 200, (zRoof - ze0) * 0.9), zc: (ze0 + zRoof) / 2, yc: (ye0 + ye1) / 2 - 60, cx: (xe0 + pcx + pw) / 2
       };
@@ -1071,7 +1237,7 @@
       GFX.dirty = true;
     }
     readTheme(); GFX.readTheme = readTheme;
-    new MutationObserver(readTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    new MutationObserver(readTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'style'] });
     try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', readTheme); } catch (e) { /* alt */ }
     const palFlat = new Float32Array(72);
     const updPal = () => { for (let i = 0; i < 24; i++) { const c = hex(S.tools[i] ? toolColor(S.tools[i]) : PAL_COLORS[i % 8]); palFlat.set(c, i * 3); } };
@@ -1108,13 +1274,18 @@
       if (SIM.voxOn && SIM.vox) voxPrepare();
       const enc = device.createCommandEncoder();
       const cap = capReq ? device.createTexture({ size: [texW, texH], format, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC }) : null;
+      const outView = cap ? cap.createView() : gctx.getCurrentTexture().createView();
       const pass = enc.beginRenderPass({
-        colorAttachments: [{ view: msView, resolveTarget: cap ? cap.createView() : gctx.getCurrentTexture().createView(), clearValue: { r: bg[0], g: bg[1], b: bg[2], a: 1 }, loadOp: 'clear', storeOp: 'discard' }],
+        colorAttachments: [{ view: msView, resolveTarget: outView, clearValue: { r: bg[0], g: bg[1], b: bg[2], a: 1 }, loadOp: 'clear', storeOp: 'discard' }],
         depthStencilAttachment: { view: depthView, depthClearValue: 1, depthLoadOp: 'clear', depthStoreOp: 'discard' }
       });
+      let edgeDraw = null;   // Werkstück-Zeichenaufrufe für die Kanten (nach dem Hauptbild)
+      const occ = [];   // undurchsichtige Teile, die das Werkstück verdecken können (für die Kanten)
       const drawMesh = (mm, o, pipe = meshPipe, w = 1) => {
         if (!mm) return;
-        pass.setPipeline(pipe); pass.setBindGroup(0, bgS, [ublock(o, w)]);
+        const ub = ublock(o, w);
+        if (pipe === meshPipe && GFX.showEdges) occ.push([mm, ub]);
+        pass.setPipeline(pipe); pass.setBindGroup(0, bgS, [ub]);
         pass.setVertexBuffer(0, mm.bufs[0]); pass.setVertexBuffer(1, mm.bufs[1]); pass.setVertexBuffer(2, mm.bufs[2]);
         pass.draw(mm.count);
       };
@@ -1154,7 +1325,9 @@
         if (!fromAbove) {
           const hd = [piv[0] - M.sx, piv[1] - M.sy, piv[2] - M.PV];
           drawMesh(M.bridge, [0, 0, 0]);
-          drawMesh(M.zstrip, [hd[0], 0, 0]);
+          const wrap = v => ((v % 36) + 36) % 36 - 18;   // Lamellen um höchstens eine Musterlänge versetzen
+          drawMesh(M.vstrip, [wrap(hd[0]), 0, 0]);
+          drawMesh(M.zstrip, [hd[0], 0, wrap(hd[2])]);
           drawMesh(M.carriage, [hd[0], 0, hd[2]]);
           drawMesh(M.head, hd);
           MODEL = Math.abs(beta) > 1e-9 ? rotM('y', beta, [M.sx, M.sy, M.PV]) : M_ID;
@@ -1177,12 +1350,14 @@
       if (partOn || (SIM.voxOn && SIM.vox && voxMeshes.size)) {
         const tu = tapUniforms(), ex = new Float32Array(BIG / 4 - 40);
         ex.set(tu.ex.subarray(0, 96), 0); ex.set(tu.ex.subarray(96), 96);
-        MODEL = TM; const uo = ublock(sh, 1, [tu.n, ST().H, 0, 0], ex, BIG); MODEL = M_ID;
+        MODEL = TM; const uo = ublock(sh, 1, [tu.n, ST().H, partOn ? 1 : 0, 0], ex, BIG); MODEL = M_ID;
         pass.setPipeline(voxPipe); pass.setBindGroup(0, bgB, [uo]);
-        for (const m of (partOn ? [partGpu] : voxMeshes.values())) {
+        const list = partOn ? [partGpu] : [...voxMeshes.values()];
+        for (const m of list) {
           pass.setVertexBuffer(0, m.bufs[0]); pass.setVertexBuffer(1, m.bufs[1]); pass.setVertexBuffer(2, m.bufs[2]);
           pass.setIndexBuffer(m.bufs[3], 'uint32'); pass.drawIndexed(m.count);
         }
+        if (GFX.showEdges) edgeDraw = { uo, list };
       }
 
       // Werkzeug
@@ -1219,6 +1394,30 @@
       else if (GFX.showPath && pathL) { drawLine(pathL, linePipeA, 1); drawLine(pathL, linePipeD, 0); }
       if (GFX.showContour && contL && !partOn) { drawLine(contL, linePipeA, 1); drawLine(contL, linePipeD, 0); }
       pass.end();
+      if (edgeDraw) {
+        edgeTargets(false);
+        const gp = enc.beginRenderPass({
+          colorAttachments: [{ view: eN.createView(), clearValue: { r: 0, g: 0, b: 0, a: 0 }, loadOp: 'clear', storeOp: 'store' },
+            { view: eP.createView(), clearValue: { r: 0, g: 0, b: 0, a: 1 }, loadOp: 'clear', storeOp: 'store' }],
+          depthStencilAttachment: { view: eD.createView(), depthClearValue: 1, depthLoadOp: 'clear', depthStoreOp: 'discard' }
+        });
+        gp.setPipeline(gbMeshPipe);
+        for (const [mm, ub] of occ) {
+          gp.setBindGroup(0, bgS, [ub]);
+          gp.setVertexBuffer(0, mm.bufs[0]); gp.setVertexBuffer(1, mm.bufs[1]); gp.setVertexBuffer(2, mm.bufs[2]);
+          gp.draw(mm.count);
+        }
+        gp.setPipeline(gbPipe); gp.setBindGroup(0, bgB, [edgeDraw.uo]);
+        for (const m of edgeDraw.list) {
+          gp.setVertexBuffer(0, m.bufs[0]); gp.setVertexBuffer(1, m.bufs[1]); gp.setVertexBuffer(2, m.bufs[2]);
+          gp.setIndexBuffer(m.bufs[3], 'uint32'); gp.drawIndexed(m.count);
+        }
+        gp.end();
+        const dpr = window.devicePixelRatio || 1;
+        device.queue.writeBuffer(edgeU, 0, new Float32Array([eyeV[0], eyeV[1], eyeV[2], 0, Math.max(1, Math.round(1.25 * dpr)), 1 / GFX.pxScale, 0, cam.ortho ? 1 : 0]));
+        const ep = enc.beginRenderPass({ colorAttachments: [{ view: outView, loadOp: 'load', storeOp: 'store' }] });
+        ep.setPipeline(edgePipe); ep.setBindGroup(0, edgeBG); ep.draw(3); ep.end();
+      }
       device.queue.writeBuffer(ubuf, 0, ustage.buffer, 0, Math.max(uoff, SLOT));
       let rb = null, bpr = 0;
       if (cap) { bpr = Math.ceil(texW * 4 / 256) * 256; rb = device.createBuffer({ size: bpr * texH, usage: BU.COPY_DST | BU.MAP_READ }); enc.copyTextureToBuffer({ texture: cap }, { buffer: rb, bytesPerRow: bpr }, [texW, texH]); }
@@ -1235,6 +1434,9 @@
       if (GFX.again) { GFX.again = false; GFX.dirty = true; requestAnimationFrame(() => { GFX.dirty = true; }); }
 
       const onT = (A, p) => { const q = apM(A, p); return [q[0] + sh[0], q[1] + sh[1], q[2]]; };
+      // Nullpunkt-Symbole mit dem Zoom kleiner werden lassen (etwa 3 mm Radius, höchstens 10,5 px, mindestens 4 px)
+      { const pxmm = GFX.pxScale / (window.devicePixelRatio || 1) / (cam.ortho ? 1 : cam.dist), f = Math.max(0.38, Math.min(1, 3 * pxmm / 10.5)).toFixed(3);
+        for (const id of ['lblW', 'lblM']) if ($(id).style.getPropertyValue('--zs') !== f) $(id).style.setProperty('--zs', f); }
       placeLabel($('lblW'), onT(TM, [off.x, off.y, off.z]));
       $('lblW').hidden = $('lblW').hidden || !wOn;
       ['lblWX', 'lblWY', 'lblWZ'].forEach((id, i) => {

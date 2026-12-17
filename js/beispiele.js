@@ -8,7 +8,7 @@ const DEFAULTS = {
     G56: { x: 0, y: 0, z: 0 },
     G57: { x: 0, y: 0, z: 0 }
   },
-  machine: { rapid: 8000, tcp: { x: 150, y: 75, z: 150 }, maxRpm: 24000, res: 560, vise: false },
+  machine: { rapid: 8000, tcp: { x: 150, y: 75, z: 150 }, maxRpm: 24000, res: 560, vise: false, chuck: false },
   tools: [
     { nr: 1, name: 'Schaftfräser', type: 'flat', D: 10, rc: 0, angle: 118, tipD: 0, lc: 22, L: 60, z: 3 },
     { nr: 2, name: 'Spiralbohrer HSS', type: 'drill', D: 8, rc: 0, angle: 118, tipD: 0, lc: 45, L: 80, z: 2 },

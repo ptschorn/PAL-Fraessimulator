@@ -2045,9 +2045,30 @@ const PAL = (() => {
   }
 
   /* ---------- Rohteil als Höhenfeld ---------- */
+  /* Rohteilform: Quader (Standard), Rund (Durchmesser D) oder Vieleck (gerade Eckenzahl n, Schlüsselweite SW,
+     zwei Flächen liegen parallel zu X – vorn und hinten, wie im Schraubstock gespannt).
+     Liefert Maße des umschließenden Rechtecks (L, B) und den Abstand zur Mantelfläche in der XY-Ebene
+     (sd > 0 innen) in Koordinaten ab der linken vorderen Ecke dieses Rechtecks; Quader: null. */
+  function stockShape(st) {
+    const form = st && st.form;
+    if (form === 'rund') {
+      const D = Math.max(0.5, +st.D || 50), r = D / 2;
+      return { form, L: D, B: D, r, sd: (x, y) => r - Math.hypot(x - r, y - r),
+        outline: (n = 96) => Array.from({ length: n }, (_, k) => [r + r * Math.cos(2 * Math.PI * k / n), r + r * Math.sin(2 * Math.PI * k / n)]) };
+    }
+    if (form === 'eck') {
+      const n = Math.max(4, Math.round((+st.n || 6) / 2) * 2), a = Math.max(0.5, +st.SW || 40) / 2, R = a / Math.cos(Math.PI / n);
+      const nrm = Array.from({ length: n }, (_, k) => { const t = Math.PI / 2 + 2 * Math.PI * k / n; return [Math.cos(t), Math.sin(t)]; });
+      const ver = Array.from({ length: n }, (_, k) => { const t = Math.PI / 2 + Math.PI / n + 2 * Math.PI * k / n; return [R * Math.cos(t), R * Math.sin(t)]; });
+      const hx = Math.max(...ver.map(v => Math.abs(v[0]))), L = 2 * hx, B = 2 * a;
+      return { form, n, SW: 2 * a, L, B, R, sd: (x, y) => { const px = x - hx, py = y - a; let m = -Infinity; for (const q of nrm) m = Math.max(m, px * q[0] + py * q[1]); return a - m; },
+        outline: () => ver.map(v => [v[0] + hx, v[1] + a]) };
+    }
+    return null;
+  }
   class Stock {
-    constructor(L, B, H, x0, y0, N) {
-      this.L = L; this.B = B; this.H = H; this.x0 = x0; this.y0 = y0;
+    constructor(L, B, H, x0, y0, N, shape = null) {
+      this.L = L; this.B = B; this.H = H; this.x0 = x0; this.y0 = y0; this.shape = shape;
       const c = Math.max(L, B) / N;
       this.nx = Math.max(2, Math.round(L / c)); this.ny = Math.max(2, Math.round(B / c));
       this.cx = L / this.nx; this.cy = B / this.ny;
@@ -2060,6 +2081,9 @@ const PAL = (() => {
     reset() {
       const h = this.h;
       for (let k = 0; k < h.length; k += 2) { h[k] = this.H; h[k + 1] = 0; }
+      if (this.shape) {   // Rund oder Vieleck: Zellen außerhalb der Mantelfläche sind leer
+        for (let j = 0; j < this.ny; j++) for (let i = 0; i < this.nx; i++) if (this.shape.sd((i + 0.5) * this.cx, (j + 0.5) * this.cy) < 0) h[(j * this.nx + i) * 2] = 0;
+      }
       this.o.fill(0); this.m.fill(0); if (this.gap) this.gap.fill(0);
       this.removed = 0;
       this.dirty = { i0: 0, j0: 0, i1: this.nx - 1, j1: this.ny - 1 };
@@ -2240,8 +2264,8 @@ const PAL = (() => {
     return { f, R, L: Lt, lc: t.lc || Lt };
   }
   class VoxStock {
-    constructor(L, B, H, x0, y0, c) {
-      this.L = L; this.B = B; this.H = H; this.x0 = x0; this.y0 = y0; this.c = c; this.band = 2 * c;
+    constructor(L, B, H, x0, y0, c, shape = null) {
+      this.L = L; this.B = B; this.H = H; this.x0 = x0; this.y0 = y0; this.c = c; this.band = 2 * c; this.shape = shape;
       const pad = 2;
       this.gx = x0 - pad * c; this.gy = y0 - pad * c; this.gz = -pad * c;
       this.nx = Math.ceil(L / c) + 2 * pad + 1; this.ny = Math.ceil(B / c) + 2 * pad + 1; this.nz = Math.ceil(H / c) + 2 * pad + 1;
@@ -2255,14 +2279,21 @@ const PAL = (() => {
     }
     reset() {
       const { nx, ny, nz, c, band, D } = this;
+      // Abstand zur Mantelfläche je Spalte (Rund/Vieleck), sonst zum Rechteck
+      const sh = this.shape, dxy = new Float32Array(nx * ny);
+      for (let j = 0; j < ny; j++) {
+        const y = this.gy + j * c, dy = Math.min(y - this.y0, this.y0 + this.B - y);
+        for (let i = 0; i < nx; i++) {
+          const x = this.gx + i * c;
+          dxy[j * nx + i] = sh ? sh.sd(x - this.x0, y - this.y0) : Math.min(dy, x - this.x0, this.x0 + this.L - x);
+        }
+      }
       for (let k = 0; k < nz; k++) {
         const z = this.gz + k * c, dz = Math.min(z, this.H - z);
         for (let j = 0; j < ny; j++) {
-          const y = this.gy + j * c, dy = Math.min(y - this.y0, this.y0 + this.B - y);
           let q = nx * (j + ny * k);
           for (let i = 0; i < nx; i++, q++) {
-            const x = this.gx + i * c, dx = Math.min(x - this.x0, this.x0 + this.L - x);
-            const d = Math.min(dx, dy, dz);   // ebenes Feld auch außerhalb (scharfe Rohteilkanten)
+            const d = Math.min(dxy[j * nx + i], dz);   // ebenes Feld auch außerhalb (scharfe Rohteilkanten)
             D[q] = Math.round(Math.max(-band, Math.min(band, d)) * this.ks);
           }
         }
@@ -2554,7 +2585,7 @@ const PAL = (() => {
     return f;
   }
 
-  return { run, tokenize, stripComment, cutProfile, toolOutline, threadPitch, Stock, VoxStock, toolSDF, fmt, toWks, ADDR };
+  return { run, tokenize, stripComment, cutProfile, toolOutline, threadPitch, Stock, VoxStock, stockShape, toolSDF, fmt, toWks, ADDR };
 })();
 if (typeof module !== 'undefined') module.exports = PAL;
 

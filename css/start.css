@@ -52,8 +52,11 @@ body:not([data-area="fraesen"]) .softkeys .sk[data-go]:not([data-go="start"]):no
 body:not([data-area="start"]):not([data-area="hilfe"]) .softkeys .sk-help { display: none; }
 body:not([data-area="fraesen"]) .softkeys #skApply, body:not([data-area="fraesen"]) .softkeys #skCancel { display: none; }
 .softkeys .gap { display: flex; }
-.softkeys #skBack { width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.softkeys { grid-template-columns: repeat(6, minmax(0, 1fr)) minmax(0, 1.3fr) repeat(2, minmax(0, 1fr)) auto !important; }
+/* Alle Knöpfe der Leiste gleich breit: feste Breite für die Symbolknöpfe rechts (auch wenn das Tastenfeld-Symbol fehlt),
+   „Zurück“ so breit wie die anderen Knöpfe (Spalte ist 1,3 Teile breit) */
+.softkeys #skBack { flex: none; width: calc(100% / 1.3); white-space: normal; overflow: hidden; }
+.softkeys { grid-template-columns: repeat(6, minmax(0, 1fr)) minmax(0, 1.3fr) repeat(2, minmax(0, 1fr)) 156px !important; }
+.softkeys .rbtns { justify-content: flex-end; }
 
 @media (max-width: 1180px) and (orientation: portrait), (max-width: 899px) { .st-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } .st-card { min-height: 0; } }
 /* Tablet quer (z. B. iPad): vier Karten in einer Reihe, kompakt */

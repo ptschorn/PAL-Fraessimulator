@@ -181,6 +181,7 @@
   <h3>Tipps</h3>
   <ul>
     <li>Fehler und Warnungen stehen unter „Meldungen“ (im Simulationsbildschirm rechts unten). Ein Klick auf eine Meldung springt zum Satz.</li>
+    <li>„Handbetrieb“ (im Simulationsbildschirm rechts unten, statt der Meldungen ausklappbar): Achsen X, Y, Z von Hand verfahren – Taste tippen für einen Schritt (0,01 bis 10 mm), gedrückt halten fährt weiter. Angezeigt wird der Abstand der Werkzeugspitze zum Werkstück, z. B. zum Ankratzen. Die Software-Endschalter begrenzen die Wege auf den Tisch (X, Y) und von der Tischoberfläche bis über den Werkzeugwechselpunkt (Z). Es wird dabei nicht zerspant; Zyklus-Start oder Reset bringt das Werkzeug zurück auf die Programmposition.</li>
     <li>Kommentare stehen in runden Klammern, z. B. <code>(SCHRUPPEN)</code>.</li>
     <li>Im Programm gilt immer der Punkt als Dezimaltrenner (<code>X12.5</code>), auch wenn die Anzeige auf Komma steht.</li>
     <li>Der Papierkorb (rot) löscht den Satz unter dem Cursor.</li>
@@ -218,6 +219,7 @@
         <tr><td>Werkzeugfarben</td><td>bearbeitete Flächen in der Farbe des Werkzeugs</td></tr>
         <tr><td>Bahn</td><td>Werkzeugbahn: G0 rot gestrichelt, G1 grün, G2 blau, G3 violett</td></tr>
         <tr><td>Kontur</td><td>bei G41/G42 die programmierte Kontur (gelb)</td></tr>
+        <tr><td>Kanten</td><td>Kanten des Werkstücks als schwarze Linien – auch beim herausgenommenen Bauteil</td></tr>
         <tr><td>Umgebung</td><td>Maschine, Tisch, Kabine (durchsichtig, geschlossen, aus), Nullpunkte, Späne und Kühlmittel</td></tr>
       </table>
     </div>
@@ -255,9 +257,9 @@
   <h2>Freies Fräsen: Rohteil und Nullpunkte</h2>
   <figure class="hfig"><img src="img/hilfe/stock.webp" alt="Rohteil, Spannmittel und Nullpunkttabelle" loading="lazy"></figure>
   <ol class="hleg">
-    <li><b>Rohteil</b> – Länge, Breite, Höhe und Lage auf der Spannfläche.</li>
+    <li><b>Rohteil</b> – Form (Quader, Zylinder oder Vieleck mit 4–12 Ecken), Maße und Lage auf der Spannfläche. Beim Vieleck gilt die Schlüsselweite SW; zwei Flächen liegen vorn und hinten, wie im Schraubstock gespannt.</li>
     <li><b>Werkstoff</b> – Aluminium, Stahl oder Kunststoff (für Farbe und Schnittwerte).</li>
-    <li><b>Spannmittel</b> – z. B. Schraubstock.</li>
+    <li><b>Spannmittel</b> – Parallelunterlagen auf dem Tisch, Schraubstock oder (nur beim Zylinder) Dreibackenfutter. Bei Schraubstock und Futter legt „Ausgespannt“ fest, wie weit das Rohteil über den Backen steht.</li>
     <li><b>Maschine</b> – Eilganggeschwindigkeit, Höchstdrehzahl und Werkzeugwechselpunkt.</li>
     <li><b>Rohteil-Skizze</b> – die Ecken und Mitten lassen sich antippen.</li>
     <li><b>Nullpunkttabelle G54–G57</b> – Zeile wählen, dann in der Skizze eine Ecke antippen: die Koordinaten werden eingetragen.</li>
@@ -516,6 +518,7 @@
                     <button class="vb" type="button" id="btnCols" aria-pressed="true" hidden title="Bearbeitete Flächen in der Farbe des Werkzeugs einfärben">Werkzeugfarben</button>
                     <button class="vb" type="button" id="btnPath" aria-pressed="false" title="Werkzeugbahn: G0 gestrichelt, G1/G2/G3 farbig">Bahn</button>
                     <button class="vb" type="button" id="btnContour" aria-pressed="true" title="Programmierte Kontur bei Fräserradiuskorrektur G41/G42">Kontur</button>
+                    <button class="vb" type="button" id="btnEdges" aria-pressed="false" hidden title="Kanten des Werkstücks mit schwarzen Linien hervorheben – auch beim herausgenommenen Bauteil">Kanten</button>
                     <button class="vb" type="button" id="btnSides" aria-pressed="false" hidden title="Ansicht von vorn und von rechts zusätzlich zur Draufsicht">Seitenansichten</button>
                   </div>
                 </div>
@@ -544,16 +547,15 @@
               <span><i style="border-color:#8c80fa"></i>G3</span>
               <span><i style="border-color:#f5b700;border-top-width:3px"></i>Kontur</span>
             </div>
-            <span class="vlbl" id="lblW" hidden>W</span>
-            <span class="vlbl" id="lblM" hidden>M</span>
+            <span class="vlbl zl" id="lblW" hidden aria-label="Werkstücknullpunkt W"><svg class="zsym" viewBox="-15 -15 30 30" width="30" height="30" aria-hidden="true"><path d="M-13.65 0H13.65M0 -13.65V13.65" stroke="#fff" stroke-opacity=".6" stroke-width="2.93333"/><circle r="10.5" fill="#fff" stroke="#111" stroke-width="1.51667"/><path d="M0 0L6.51 0A6.51 6.51 0 0 1 0 6.51Z" fill="#111"/><circle r="6.51" fill="none" stroke="#111" stroke-width="1.16667"/><path d="M-13.65 0H13.65M0 -13.65V13.65" stroke="#111" stroke-width="0.933333"/></svg></span>
+            <span class="vlbl zl" id="lblM" hidden aria-label="Maschinennullpunkt M"><svg class="zsym" viewBox="-15 -15 30 30" width="30" height="30" aria-hidden="true"><path d="M-13.65 0H13.65M0 -13.65V13.65" stroke="#fff" stroke-opacity=".6" stroke-width="2.93333"/><circle r="10.5" fill="#fff" stroke="#111" stroke-width="1.51667"/><path d="M0 0L-6.51 0A6.51 6.51 0 0 1 0 -6.51Z" fill="#111"/><circle r="6.51" fill="none" stroke="#111" stroke-width="1.16667"/><path d="M-13.65 0H13.65M0 -13.65V13.65" stroke="#111" stroke-width="0.933333"/></svg></span>
             <span class="vlbl axl" id="lblWX" hidden style="color:#d63a3a">X+</span>
             <span class="vlbl axl" id="lblWY" hidden style="color:#2f8a3e">Y+</span>
             <span class="vlbl axl" id="lblWZ" hidden style="color:#2f6fd6">Z+</span>
             <div class="overlay partbar" id="partBar" hidden role="group" aria-label="Fertigteil">
-              <button class="pcalc" type="button" id="btnPartCalc" title="Das fertige Bauteil wird aus allen Werkzeugbewegungen exakt berechnet und ohne Maschine angezeigt: runde Bohrungen, scharfe Kanten. Dauert einige Sekunden.">Bauteil herausnehmen</button>
-              <span class="pinfo" id="partInfo" hidden>Fertiges Bauteil</span>
-              <button type="button" id="btnPartStl" hidden title="Fertigteil als STL-Datei speichern (Millimeter, Ursprung: Rohteilecke links vorn unten)">STL speichern</button>
-              <button type="button" id="btnPartBack" hidden>Zurück in die Maschine</button>
+              <button class="pb pmain" type="button" id="btnPartCalc" title="Das fertige Bauteil wird aus allen Werkzeugbewegungen exakt berechnet und ohne Maschine angezeigt: runde Bohrungen, scharfe Kanten. Dauert einige Sekunden."><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg><span>Bauteil herausnehmen</span></button>
+              <button class="pb pmain" type="button" id="btnPartBack" hidden><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></svg><span>Zurück in die Maschine</span></button>
+              <button class="pb" type="button" id="btnPartStl" hidden title="Fertigteil als STL-Datei speichern (Millimeter, Ursprung: Rohteilecke links vorn unten)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 21h16"/></svg><span>STL speichern</span></button>
             </div>
             <div class="overlay nogl" id="noGL" hidden role="status">
               <div><b>3D-Ansicht nicht verfügbar – 2D-Draufsicht aktiv.</b> <span id="noGLWhy"></span>
@@ -611,9 +613,28 @@
             <div class="satz" id="techN"></div>
           </div>
         </div>
-        <div class="win" style="flex: 1">
-          <div class="wh"><span class="grow">Meldungen</span><span class="chip msgcount"></span></div>
+        <div class="win msgwin" id="simMsgWin" style="flex: 1">
+          <div class="wh"><span class="grow">Meldungen</span><span class="chip msgcount"></span><button class="wh-tog" id="simMsgTog" type="button" aria-expanded="true" aria-controls="simMsgWin" title="Meldungen einklappen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
           <ul class="msglist" aria-live="polite"></ul>
+        </div>
+        <div class="win msgwin jogwin min" id="jogWin" style="flex: 1">
+          <div class="wh"><span class="grow">Handbetrieb</span><span class="info" id="jogInfo"></span><button class="wh-tog" id="jogTog" type="button" aria-expanded="false" aria-controls="jogWin" title="Handbetrieb ausklappen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
+          <div class="jogbody">
+            <div class="joginc" role="group" aria-label="Schrittweite">
+              <span class="lbl">Schritt</span>
+              <button type="button" data-inc="0.01">0,01</button><button type="button" data-inc="0.1">0,1</button><button type="button" data-inc="1" aria-pressed="true">1</button><button type="button" data-inc="10">10</button><span class="unit">mm</span>
+            </div>
+            <div class="jogpad" role="group" aria-label="Achsen verfahren">
+              <button type="button" class="jb" data-ax="y" data-dir="1" style="grid-area:yp">Y+</button>
+              <button type="button" class="jb" data-ax="x" data-dir="-1" style="grid-area:xm">X−</button>
+              <button type="button" class="jb" data-ax="x" data-dir="1" style="grid-area:xp">X+</button>
+              <button type="button" class="jb" data-ax="y" data-dir="-1" style="grid-area:ym">Y−</button>
+              <button type="button" class="jb jz" data-ax="z" data-dir="1" style="grid-area:zp">Z+</button>
+              <button type="button" class="jb jz" data-ax="z" data-dir="-1" style="grid-area:zm">Z−</button>
+            </div>
+            <p class="jognote" id="jogNote">Taste kurz tippen: ein Schritt. Gedrückt halten: fährt weiter.</p>
+            <button class="btn" type="button" id="jogBack" disabled>Zurück zur Programmposition</button>
+          </div>
         </div>
       </div>
     </div>
@@ -663,34 +684,53 @@
   <!-- ========== ROHTEIL / NULLPUNKT ========== -->
   <section class="screen" id="scr-stock" aria-label="Rohteil und Nullpunkt" hidden>
     <div class="cols">
-      <div class="rcol" style="width: clamp(300px, 23vw, 370px)">
-        <div class="win">
+      <div class="rcol" style="width: clamp(300px, 24vw, 380px)">
+        <div class="win" style="flex:1">
           <div class="wh">Rohteil</div>
-          <div class="pad">
+          <div class="scroll"><div class="pad">
             <div class="fgrid">
-              <label class="fld" style="grid-column:1/-1"><span class="lbl">Länge L (X)</span><span class="field"><input id="stL" type="number" step="any" inputmode="decimal" min="1"><em>mm</em></span></label>
-              <label class="fld"><span class="lbl">Breite B (Y)</span><span class="field"><input id="stB" type="number" step="any" inputmode="decimal" min="1"><em>mm</em></span></label>
+              <div class="stsec">Form und Maße</div>
+              <label class="fld"><span class="lbl">Form</span><select id="stForm" class="stsel"><option value="quader">Quader</option><option value="rund">Zylinder</option><option value="eck">Vieleck</option></select></label>
+              <label class="fld"><span class="lbl">Werkstoff</span><select id="stMat" class="stsel"><option value="alu">Aluminium</option><option value="steel">Stahl</option><option value="pom">Kunststoff</option></select></label>
+              <label class="fld" data-only="quader"><span class="lbl">Länge L (X)</span><span class="field"><input id="stL" type="number" step="any" inputmode="decimal" min="1"><em>mm</em></span></label>
+              <label class="fld" data-only="quader"><span class="lbl">Breite B (Y)</span><span class="field"><input id="stB" type="number" step="any" inputmode="decimal" min="1"><em>mm</em></span></label>
+              <label class="fld" data-only="rund"><span class="lbl">Durchmesser D</span><span class="field"><input id="stD" type="number" step="any" inputmode="decimal" min="1"><em>mm</em></span></label>
+              <label class="fld" data-only="eck"><span class="lbl">Ecken</span><select id="stN" class="stsel"><option value="4">4 (Vierkant)</option><option value="6">6 (Sechskant)</option><option value="8">8 (Achtkant)</option><option value="10">10</option><option value="12">12</option></select></label>
+              <label class="fld" data-only="eck"><span class="lbl">Schlüsselweite SW</span><span class="field"><input id="stSW" type="number" step="any" inputmode="decimal" min="1"><em>mm</em></span></label>
               <label class="fld"><span class="lbl">Höhe H (Z)</span><span class="field"><input id="stH" type="number" step="any" inputmode="decimal" min="0.5"><em>mm</em></span></label>
+              <div class="stsec">Lage in Maschinenkoordinaten</div>
               <label class="fld"><span class="lbl">Lage X (MKS)</span><span class="field"><input id="stX" type="number" step="any" inputmode="decimal"><em>mm</em><button class="rst" type="button" data-rst="stX" title="Lage X auf Standardwert zurücksetzen" aria-label="Lage X auf Standardwert zurücksetzen"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.5-3.6M3 2v3h3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span></label>
               <label class="fld"><span class="lbl">Lage Y (MKS)</span><span class="field"><input id="stY" type="number" step="any" inputmode="decimal"><em>mm</em><button class="rst" type="button" data-rst="stY" title="Lage Y auf Standardwert zurücksetzen" aria-label="Lage Y auf Standardwert zurücksetzen"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.5-3.6M3 2v3h3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span></label>
+              <div class="stsec">Spannung</div>
+              <label class="fld" style="grid-column:1/-1"><span class="lbl">Spannmittel</span><select id="stClamp" class="stsel"><option value="tisch">Parallelunterlagen auf dem Tisch</option><option value="vise">Schraubstock (nicht Zylinder)</option><option value="chuck">Dreibackenfutter (nur Zylinder)</option></select></label>
+              <label class="fld" id="overFld" style="grid-column:1/-1"><span class="lbl">Ausgespannt – steht über den Backen</span><span class="field"><input id="stOver" type="number" step="any" inputmode="decimal" min="0.5"><em>mm</em></span></label>
             </div>
-            <div class="fld"><span class="lbl">Werkstoff (Farbe)</span>
-              <div class="pills" id="matPills">
-                <button class="pill" type="button" data-mat="alu">Aluminium</button>
-                <button class="pill" type="button" data-mat="steel">Stahl</button>
-                <button class="pill" type="button" data-mat="pom">Kunststoff</button>
-              </div></div>
-            <div class="fld"><span class="lbl">Spannmittel</span>
-              <div class="pills" id="clampPills">
-                <button class="pill" type="button" data-vise="0">Parallelunterlagen</button>
-                <button class="pill" type="button" data-vise="1">Schraubstock</button>
-              </div></div>
             <p class="note" id="stockNote"></p>
+          </div></div>
+        </div>
+      </div>
+      <div class="win" style="flex: 1">
+        <div class="wh"><span class="grow">Nullpunkt wählen</span><span class="info">Punkt antippen</span></div>
+        <div style="flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; padding:10px; min-height:0">
+          <div style="flex:1; width:100%; min-height:0; display:flex; justify-content:center"><svg class="cornerSvg" id="cornerSvg" role="group" aria-label="Rohteil mit wählbaren Bezugspunkten"></svg></div>
+          <div class="selbadge" id="selBadge"></div>
+          <p style="margin:0; font-size:14px; color:var(--muted); max-width:560px; text-align:center; line-height:1.45">Erst rechts in der Tabelle den Nullpunkt (G54–G57) anklicken, dann eine Ecke oder Mitte des Rohteils antippen. Ihre Maschinenkoordinaten werden in die Tabelle eingetragen.</p>
+        </div>
+      </div>
+      <div class="rcol" style="width: clamp(330px, 28vw, 470px)">
+        <div class="win" style="flex:1">
+          <div class="wh"><span class="grow">Nullpunkttabelle</span><span class="info">Zeile wählen</span></div>
+          <table class="grid zpt" id="zpTable">
+            <thead><tr><th class="l">NP</th><th>X</th><th>Y</th><th>Z</th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <div class="pad">
+            <p class="note" id="zpNote"></p>
           </div>
         </div>
-        <div class="win" style="flex:1">
+        <div class="win" style="flex:none">
           <div class="wh">Maschine</div>
-          <div class="scroll"><div class="pad">
+          <div class="pad">
             <div class="fgrid">
               <label class="fld"><span class="lbl">Eilgang</span><span class="field"><input id="mRapid" type="number" step="any" inputmode="decimal"><em>mm/min</em></span></label>
               <label class="fld"><span class="lbl">max. Drehzahl</span><span class="field"><input id="mMaxRpm" type="number" step="any" inputmode="decimal"><em>1/min</em></span></label>
@@ -701,25 +741,7 @@
               <label class="fld"><span class="lbl">Y</span><span class="field"><input id="mTcpY" type="number" step="any" inputmode="decimal"></span></label>
               <label class="fld"><span class="lbl">Z</span><span class="field"><input id="mTcpZ" type="number" step="any" inputmode="decimal"></span></label>
             </div>
-          </div></div>
-        </div>
-      </div>
-      <div class="win" style="flex: 1">
-        <div class="wh"><span class="grow">Nullpunkt wählen</span><span class="info">Ecke antippen</span></div>
-        <div style="flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; padding:10px; min-height:0">
-          <div style="flex:1; width:100%; min-height:0; display:flex; justify-content:center"><svg class="cornerSvg" id="cornerSvg" role="group" aria-label="Rohteil mit wählbaren Bezugspunkten"></svg></div>
-          <div class="selbadge" id="selBadge"></div>
-          <p style="margin:0; font-size:14px; color:var(--muted); max-width:560px; text-align:center; line-height:1.45">Erst rechts in der Tabelle den Nullpunkt (G54–G57) anklicken, dann eine Ecke antippen. Die Maschinenkoordinaten der Ecke werden in die Tabelle eingetragen.</p>
-        </div>
-      </div>
-      <div class="win" style="width: clamp(330px, 28vw, 470px); flex: none">
-        <div class="wh"><span class="grow">Nullpunkttabelle</span><span class="info">Zeile wählen</span></div>
-        <table class="grid zpt" id="zpTable">
-          <thead><tr><th class="l">NP</th><th>X</th><th>Y</th><th>Z</th></tr></thead>
-          <tbody></tbody>
-        </table>
-        <div class="pad">
-          <p class="note" id="zpNote"></p>
+          </div>
         </div>
       </div>
     </div>
@@ -926,7 +948,7 @@
       Alle Daten bleiben in diesem Browser bzw. in den gespeicherten Projektdateien.
     </div>
     <dl class="about-meta">
-      <dt>Version</dt><dd>0.3.31</dd>
+      <dt>Version</dt><dd>0.3.61</dd>
       <dt>Entwicklung</dt><dd>Patrick Tschorn</dd>
       <dt>Hinweis</dt><dd>Lehr- und Übungswerkzeug – ersetzt keine Prüfung an der echten Maschine.</dd>
       <dt>Bibliotheken</dt><dd>Manifold (Fertigteil-Berechnung) – Apache License 2.0, siehe js/lib/manifold-LICENSE.txt</dd>

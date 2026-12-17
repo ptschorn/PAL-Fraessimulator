@@ -246,7 +246,15 @@
     if (typeof DEBUG_FT !== 'undefined') console.log(CAT);
 
     // Rohteil minus Werkzeugkörper, gruppenweise (gleiches Werkzeug hintereinander)
-    let part = keep(keep(Manifold.cube([S.L, S.B, S.H])).translate([S.x0, S.y0, 0]));
+    // Rohteilkörper: Quader, Zylinder (Rund) oder Prisma mit n Ecken (Vieleck, Flächen vorn und hinten parallel zu X)
+    let part;
+    const sh = S.shape;
+    if (sh && sh.form === 'rund') part = keep(keep(Manifold.cylinder(S.H, sh.r, sh.r, segs(sh.r, 64, 360))).translate([S.x0 + sh.r, S.y0 + sh.r, 0]));
+    else if (sh && sh.form === 'eck') {
+      // Zylinder mit n Abschnitten: Ecke bei 0°; gedreht, damit eine Fläche vorn liegt (Ecke bei 90° + 180°/n)
+      const rot = 90 + 180 / sh.n;
+      part = keep(keep(keep(Manifold.cylinder(S.H, sh.R, sh.R, sh.n)).rotate([0, 0, rot])).translate([S.x0 + sh.L / 2, S.y0 + sh.B / 2, 0]));
+    } else part = keep(keep(Manifold.cube([S.L, S.B, S.H])).translate([S.x0, S.y0, 0]));
     const stockID = part.originalID ? keep(part.asOriginal()) : part;
     part = stockID;
     const idTool = new Map([[part.originalID(), -1]]);

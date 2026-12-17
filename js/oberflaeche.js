@@ -15,7 +15,35 @@
      auf Z 0; MO ist die Lage von M in diesem internen System. Angezeigt und eingegeben wird immer echtes MKS. */
   const MO = { x: -110, y: -45, z: -12 };            // Rohteilunterseite liegt 12 mm über dem Tisch (Parallelunterlagen), mit Schraubstock 52 mm
   const VISE_H = 40;                                    // Höhe des Schraubstocks unter den Parallelunterlagen
-  const setMO = () => { MO.z = -(12 + (S && S.machine && S.machine.vise ? VISE_H : 0)); };
+  const CHUCK_H = 60;                                   // Dreibackenfutter: Rohteilunterseite auf den Backenstufen, 60 mm über dem Tisch
+  // Höhe der Rohteilunterseite über dem Tisch je Spannmittel
+  const zBase = m => (m && m.chuck ? CHUCK_H : 12 + (m && m.vise ? VISE_H : 0));
+  const setMO = () => { MO.z = -zBase(S && S.machine); };
+  /* Symbole der Bezugspunkte (wie im Tabellenbuch): weiße Kreisscheibe mit schwarzem Rand und Achsenkreuz, das über
+     den Kreis hinausragt; innen ein zweiter Kreis mit einem geschwärzten Viertel – M oben links, W unten rechts */
+  const ZRED = '#fff', ZINK = '#111';   // Scheibe weiß statt rot
+  const zeroSvg = (kind, r) => {
+    const ri = r * 0.62, e = r * 1.3, w = Math.max(1, r / 9);
+    const q = kind === 'W' ? `M0 0L${ri} 0A${ri} ${ri} 0 0 1 0 ${ri}Z` : `M0 0L${-ri} 0A${ri} ${ri} 0 0 1 0 ${-ri}Z`;
+    return `<circle r="${r}" fill="${ZRED}" stroke="${ZINK}" stroke-width="${w * 1.3}"/>` +
+      `<path d="${q}" fill="${ZINK}"/><circle r="${ri}" fill="none" stroke="${ZINK}" stroke-width="${w}"/>` +
+      `<path d="M${-e} 0H${e}M0 ${-e}V${e}" stroke="${ZINK}" stroke-width="${w * 0.8}"/>`;
+  };
+  const zeroCanvas = (ctx, x, y, r, kind) => {
+    const ri = r * 0.62, e = r * 1.3, w = Math.max(1, r / 9);
+    ctx.save();
+    ctx.beginPath(); ctx.moveTo(x - e, y); ctx.lineTo(x + e, y); ctx.moveTo(x, y - e); ctx.lineTo(x, y + e);
+    ctx.lineWidth = w * 0.8 + 2; ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.stroke();   // heller Rand, auch auf dunklem Grund sichtbar
+    ctx.lineWidth = w * 0.8; ctx.strokeStyle = ZINK; ctx.stroke();
+    ctx.fillStyle = ZRED; ctx.strokeStyle = ZINK; ctx.lineWidth = w * 1.3;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = ZINK; ctx.beginPath(); ctx.moveTo(x, y);
+    if (kind === 'W') ctx.arc(x, y, ri, 0, 0.5 * Math.PI); else ctx.arc(x, y, ri, Math.PI, 1.5 * Math.PI);
+    ctx.closePath(); ctx.fill();
+    ctx.lineWidth = w; ctx.beginPath(); ctx.arc(x, y, ri, 0, 2 * Math.PI); ctx.stroke();
+    ctx.lineWidth = w * 0.8; ctx.beginPath(); ctx.moveTo(x - r, y); ctx.lineTo(x + r, y); ctx.moveTo(x, y - r); ctx.lineTo(x, y + r); ctx.stroke();
+    ctx.restore();
+  };
   const MO_V3 = { x: 450, y: 260, z: 400 };            // v3: M am Ende der Verfahrwege
   const toInt = p => ({ x: p.x + MO.x, y: p.y + MO.y, z: p.z + MO.z });
   // Kühlmitteldüsen am Spindelflansch (Winkel um die Spindelachse); COOL_TIP: Düsenspitze relativ zur Spindelnase
@@ -57,7 +85,8 @@
     y = P.yA + ca * dy - sa * dz; z = P.zA + sa * dy + ca * dz;
     return { x, y, z };
   }
-  const ST = () => ({ ...S.stock, x0: S.stock.x0 + MO.x, y0: S.stock.y0 + MO.y });
+  // Rohteil in internen Koordinaten; bei Rund/Vieleck sind L und B das umschließende Rechteck
+  const ST = () => { const sh = PAL.stockShape(S.stock); return { ...S.stock, ...(sh ? { L: sh.L, B: sh.B } : {}), shape: sh, x0: S.stock.x0 + MO.x, y0: S.stock.y0 + MO.y }; };
   const num = v => (Math.round(v * 1000) / 1000).toString().replace('.', globalThis.PAL_DEC || ',');
   const MATS = { alu: ['Aluminium', '#b8c0c9'], steel: ['Stahl', '#8f98a3'], pom: ['Kunststoff', '#e4dfd2'] };
 
@@ -95,7 +124,7 @@
       stock: { ...d.stock, ...s.stock }, zero: { ...d.zero, ...s.zero },
       machine: { ...d.machine, ...s.machine, tcp: { ...d.machine.tcp, ...(s.machine || {}).tcp } },
       tools: s.tools, code: typeof s.code === 'string' ? s.code : EXAMPLES[0].code, cur: s.cur || { id: null, name: '' },
-      showMachine: s.showMachine, showTable: s.showTable, showWks: s.showWks, showChips: s.showChips, showCoolant: s.showCoolant, showColors: s.showColors, showPath: s.showPath, showContour: s.showContour, sound: s.snd && s.snd.v >= 2 ? s.sound === true : false, ui: { help: true, keys: true, keysTools: true, font: 16, dec: ',', nStep: 10, keysStart: 'last', speed0: 10, stopWarn: false, cabinStart: 'last', ...(s.ui || {}) }, snd: s.snd && s.snd.v >= 2 ? { vol: 60, spin: false, cut: false, rap: false, cool: false, ...s.snd } : { vol: (s.snd && s.snd.vol) ?? 60, spin: false, cut: false, rap: false, cool: false, v: 2 }
+      showMachine: s.showMachine, showTable: s.showTable, showWks: s.showWks, showChips: s.showChips, showCoolant: s.showCoolant, showColors: s.showColors, showPath: s.showPath, showContour: s.showContour, showEdges: s.showEdges, sound: s.snd && s.snd.v >= 2 ? s.sound === true : false, ui: { help: true, keys: true, keysTools: true, font: 16, dec: ',', nStep: 10, keysStart: 'last', speed0: 10, stopWarn: false, cabinStart: 'last', ...(s.ui || {}) }, snd: s.snd && s.snd.v >= 2 ? { vol: 60, spin: false, cut: false, rap: false, cool: false, ...s.snd } : { vol: (s.snd && s.snd.vol) ?? 60, spin: false, cut: false, rap: false, cool: false, v: 2 }
     };
   }
   function migrateMks(s) {
@@ -126,7 +155,7 @@
     saveTimer = setTimeout(() => { if (window.__palNoSave) return; try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch (e) { /* ohne Speicher */ } }, 400);
   }
 
-  const SIM = { res: null, T: 0, playing: false, stopAt: null, speed: 10, single: false, cur: { mi: 0, u: 0 }, dyn: [], dynKeys: new Set(), profs: [], status: 'Bereit', flash: 0 };
+  const SIM = { res: null, T: 0, playing: false, stopAt: null, speed: 10, single: false, cur: { mi: 0, u: 0 }, dyn: [], dynKeys: new Set(), profs: [], status: 'Bereit', flash: 0, jog: { x: 0, y: 0, z: 0 } };
   let stock = null;
   let screen = 'prog';
 
@@ -215,7 +244,11 @@
     get TOOLED() { return M_werkzeuge.TOOLED; },
     get unshiftVise() { return unshiftVise; },
     get updateSetupKeys() { return updateSetupKeys; },
-    get VISE_H() { return VISE_H; }
+    get VISE_H() { return VISE_H; },
+    get CHUCK_H() { return CHUCK_H; },
+    get zeroSvg() { return zeroSvg; },
+    get zeroCanvas() { return zeroCanvas; },
+    get zBase() { return zBase; }
   };
   /* Programmeditor, Tastenfeld und Befehlshilfe: js/sim/eingabe.js */
   const M_eingabe = PALUI.eingabe(UI);
@@ -246,9 +279,10 @@
     }
     SIM.profs = S.tools.map(t => PAL.cutProfile(t));
     const st = ST();
-    if (rebuildStock || !stock || stock.L !== st.L || stock.B !== st.B || stock.H !== st.H || stock.x0 !== st.x0 || stock.y0 !== st.y0 || stock.N !== S.machine.res) {
-      stock = new PAL.Stock(st.L, st.B, st.H, st.x0, st.y0, S.machine.res);
-      stock.N = S.machine.res;
+    const shKey = st.shape ? [st.shape.form, st.D, st.n, st.SW].join(',') : '';
+    if (rebuildStock || !stock || stock.L !== st.L || stock.B !== st.B || stock.H !== st.H || stock.x0 !== st.x0 || stock.y0 !== st.y0 || stock.N !== S.machine.res || stock.shKey !== shKey) {
+      stock = new PAL.Stock(st.L, st.B, st.H, st.x0, st.y0, S.machine.res, st.shape);
+      stock.N = S.machine.res; stock.shKey = shKey;
       GFX.buildStock();
       GFX.buildFixture();
     }
@@ -257,10 +291,10 @@
     // Rastergröße aus der Einstellung „Auflösung“, begrenzt auf rund 25 Mio. Rasterpunkte. Das Höhenfeld läuft für die 2D-Ansichten mit.
     SIM.voxOn = true;
     {
-      const res = S.machine.res || 560, key = [st.L, st.B, st.H, st.x0, st.y0, res].join(',');
+      const res = S.machine.res || 560, key = [st.L, st.B, st.H, st.x0, st.y0, res, shKey].join(',');
       if (!SIM.vox || SIM.voxKey !== key) {
         SIM.vox = null; SIM.voxKey = null;
-        try { SIM.vox = new PAL.VoxStock(st.L, st.B, st.H, st.x0, st.y0, Math.max(Math.max(st.L, st.B) / (res * 0.9), Math.cbrt(st.L * st.B * st.H / 2.5e7))); SIM.voxKey = key; }
+        try { SIM.vox = new PAL.VoxStock(st.L, st.B, st.H, st.x0, st.y0, Math.max(Math.max(st.L, st.B) / (res * 0.9), Math.cbrt(st.L * st.B * st.H / 2.5e7)), st.shape); SIM.voxKey = key; }
         catch (e) { SIM.vox = null; }   // zu wenig Speicher: Höhenfeld wie bisher
       }
       SIM.voxOn = !!SIM.vox;
@@ -286,6 +320,7 @@
     GFX.dirty = true;
   }
   function resetSim() {
+    jogZero();
     stock.reset(); if (SIM.voxOn && SIM.vox) SIM.vox.reset(); SIM.cur = { mi: 0, u: 0 }; SIM.T = 0; SIM.dyn = []; SIM.dynKeys.clear();
     GFX.dirty = true;
   }
@@ -361,13 +396,17 @@
     const a = p[k], b = p[k + 1];
     return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, z: a.z + (b.z - a.z) * f };
   }
+  // Lage aus dem Programm, dazu ein Versatz aus dem Handbetrieb (SIM.jog)
   function currentState() {
+    const j = SIM.jog, add = p => (j.x || j.y || j.z ? { ...p, x: p.x + j.x, y: p.y + j.y, z: p.z + j.z } : p);
     const mi = moveAt(SIM.T);
-    if (mi < 0) return { pos: toInt(S.machine.tcp), m: null, tool: -1 };
+    if (mi < 0) return { pos: add(toInt(S.machine.tcp)), m: null, tool: -1 };
     const m = SIM.res.moves[mi];
-    if (SIM.T < m.t0) return { pos: m.pts[0], m, tool: m.tool };
-    return { pos: posAt(m, SIM.T), m, tool: m.tool };
+    if (SIM.T < m.t0) return { pos: add(m.pts[0]), m, tool: m.tool };
+    return { pos: add(posAt(m, SIM.T)), m, tool: m.tool };
   }
+  const jogZero = () => { const j = SIM.jog; if (j.x || j.y || j.z) { j.x = j.y = j.z = 0; GFX.dirty = true; if (jogSyncFn) jogSyncFn(); } };
+  let jogSyncFn = null;   // Anzeige des Handbetriebs aktualisieren (gesetzt weiter unten)
 
   /* ---------------- Meldungen ---------------- */
   const LVL = { err: 'Fehler', warn: 'Warnung', info: 'Hinweis', crash: 'Kollision', ok: 'OK' };
@@ -447,6 +486,7 @@
   function play() {
     if (!SIM.res.moves.length) return;
     if (SIM.T >= SIM.res.total - 1e-9) { seek(0); }
+    jogZero();   // Zyklus-Start: das Werkzeug fährt zurück auf die Programmposition
     SIM.stopAt = null; SIM.playing = true; setStatus('Läuft'); GFX.dirty = true;
   }
   function pause() { SIM.playing = false; SIM.stopAt = null; setStatus('Pause'); GFX.dirty = true; }   // dirty: Knopf sofort auf ▶ umstellen
@@ -495,7 +535,7 @@
   function isDirty(s) { return (s === 'tools' && TOOLED.dirty) || (s === 'stock' && STOCKED.dirty); }
   let pendingGo = null;
   const AREA = { start: 'start', befehle: 'befehle', uebungen: 'uebungen', tutorial: 'tutorial', hilfe: 'hilfe' };
-  const AREA_NAME = { befehle: 'Befehlsübersicht', uebungen: 'Befehlsübungen', tutorial: 'Tutorial' };
+  const AREA_NAME = { befehle: 'Befehls\u00adübersicht', uebungen: 'Befehls\u00adübungen', tutorial: 'Tutorial' };   // weiches Trennzeichen: passt zweizeilig auf den Knopf
   function show(name, after) {
     if (name !== screen && isDirty(screen)) {
       pendingGo = [name, after];
@@ -569,7 +609,99 @@
     const win = $('msgWin'), tog = $('msgTog');
     const set = min => { win.classList.toggle('min', min); tog.setAttribute('aria-expanded', String(!min)); tog.title = min ? 'Meldungen ausklappen' : 'Meldungen einklappen'; tog.setAttribute('aria-label', tog.title); };
     set(!!S.ui.msgMin);
-    tog.addEventListener('click', () => { S.ui.msgMin = !win.classList.contains('min'); saveState(); set(S.ui.msgMin); });
+    // Klick auf die ganze Kopfleiste (auch den Pfeil) klappt ein und aus
+    win.querySelector('.wh').addEventListener('click', () => { S.ui.msgMin = !win.classList.contains('min'); saveState(); set(S.ui.msgMin); });
+  }
+  /* Simulation rechts unten: Meldungen und Handbetrieb – immer genau eines ausgeklappt */
+  {
+    const P = { msg: [$('simMsgWin'), $('simMsgTog'), 'Meldungen'], jog: [$('jogWin'), $('jogTog'), 'Handbetrieb'] };
+    const set = open => {
+      for (const [k, [win, tog, name]] of Object.entries(P)) {
+        const min = open !== k;
+        win.classList.toggle('min', min); tog.setAttribute('aria-expanded', String(!min));
+        tog.title = `${name} ${min ? 'ausklappen' : 'einklappen'}`; tog.setAttribute('aria-label', tog.title);
+      }
+    };
+    set(S.ui.simPanel === 'jog' ? 'jog' : 'msg');
+    // Klick auf die Kopfleiste: eingeklapptes Fenster ausklappen; beim ausgeklappten wechselt es zum anderen
+    for (const k of Object.keys(P)) P[k][0].querySelector('.wh').addEventListener('click', () => {
+      S.ui.simPanel = P[k][0].classList.contains('min') ? k : (k === 'msg' ? 'jog' : 'msg'); saveState(); set(S.ui.simPanel);
+    });
+  }
+  /* Handbetrieb: Achsen schrittweise oder (gedrückt halten) fortlaufend verfahren. Nur bei angehaltenem Programm;
+     der Versatz gilt bis „Zurück zur Programmposition“, Reset oder Zyklus-Start. Es wird nicht zerspant. */
+  {
+    let inc = 1, rep = null, endMsg = '';
+    // Software-Endschalter: Werkzeugspitze bleibt über dem Tisch (Tischfläche in X/Y, Z ab Tischoberfläche bis über den Wechselpunkt)
+    const limits = () => {
+      const T = GFX.tableRect || { x0: MO.x, y0: MO.y, x1: MO.x + 420, y1: MO.y + 230 };
+      // Z: Spindelnase höchstens so hoch wie im Maschinenmodell vorgesehen (Abstreifer bleibt auf der Abdeckung) – Werkzeuglänge abziehen
+      const t = currentState().tool, tl = t >= 0 && S.tools[t] ? (P => P[P.length - 1].z)(PAL.toolOutline(S.tools[t])) : 0;
+      const W = GFX.mach && GFX.mach.xWin, x = W ? [Math.max(T.x0, W[0]), Math.min(T.x1, W[1])] : [T.x0, T.x1];   // X: auch im Fenster des Ständers
+      return { x, y: [T.y0, T.y1], z: [Math.max(MO.z, GFX.mach && GFX.mach.noseMin !== undefined ? GFX.mach.noseMin - tl : -Infinity), (GFX.mach && GFX.mach.noseMax !== undefined ? GFX.mach.noseMax : MO.z + Math.max(S.machine.tcp.z, 100) + 165) - tl] };   // +165: Abstreifer endet 5 mm unter der Oberkante der Abdeckung
+    };
+    const note = $('jogNote'), back = $('jogBack');
+    const sync = () => {
+      const j = SIM.jog, on = !!(j.x || j.y || j.z);
+      back.disabled = !on;
+      $('jogInfo').textContent = on ? 'verfahren' : '';
+      // Werkzeugspitze gegen das Rohteil prüfen (Höhenfeld): angekratzt oder im Material
+      let msg = 'Taste kurz tippen: ein Schritt. Gedrückt halten: fährt weiter.', cls = '';
+      if (on && stock) {
+        const p = currentState().pos, i = Math.floor((p.x - stock.x0) / stock.cx), k = Math.floor((p.y - stock.y0) / stock.cy);
+        const t = currentState().tool, R = t >= 0 && S.tools[t] ? S.tools[t].D / 2 : 0;
+        let top = -Infinity;   // höchste Stelle des Rohteils unter dem Werkzeug
+        const ri = Math.ceil(R / stock.cx), rk = Math.ceil(R / stock.cy);
+        for (let b = k - rk; b <= k + rk; b++) for (let a = i - ri; a <= i + ri; a++) {
+          if (a < 0 || b < 0 || a >= stock.nx || b >= stock.ny) continue;
+          const dx = stock.x0 + (a + 0.5) * stock.cx - p.x, dy = stock.y0 + (b + 0.5) * stock.cy - p.y;
+          if (Math.hypot(dx, dy) > R + Math.hypot(stock.cx, stock.cy) * 0.75) continue;
+          const h = stock.h[(b * stock.nx + a) * 2]; if (h > 0.001 && h > top) top = h;
+        }
+        if (top > -Infinity) {
+          const d = p.z - top;
+          if (d < -0.005) { msg = `Achtung: Werkzeug steckt ${fmt(-d)} mm im Werkstück.`; cls = 'warn'; }
+          else if (d <= 0.02) { msg = 'Werkstück angekratzt (Werkzeug liegt auf der Oberfläche).'; cls = 'touch'; }
+          else msg = `Abstand Werkzeugspitze – Werkstück: ${fmt(d)} mm`;
+        } else msg = 'Kein Werkstück unter dem Werkzeug.';
+      }
+      if (endMsg) { msg = endMsg + (cls === 'warn' ? ' ' + msg : ''); cls = 'warn'; }
+      note.textContent = msg; note.className = 'jognote' + (cls ? ' ' + cls : '');
+    };
+    jogSyncFn = sync;
+    const step = (ax, dir) => {
+      if (SIM.playing) { pause(); }
+      const cur = currentState().pos[ax], base = cur - SIM.jog[ax], [lo, hi] = limits()[ax];
+      let want = cur + dir * inc;
+      endMsg = '';
+      if (want > hi + 1e-9 || want < lo - 1e-9) {
+        want = Math.min(hi, Math.max(lo, want));
+        endMsg = `Software-Endschalter ${ax.toUpperCase()}${dir > 0 ? '+' : '−'} erreicht – weiter geht es in dieser Richtung nicht.`;
+        stopRep();
+      }
+      SIM.jog[ax] = Math.round((want - base) * 1e4) / 1e4;
+      GFX.dirty = true; sync();
+    };
+    const stopRep = () => { if (rep) { clearTimeout(rep.t); rep.b.classList.remove('on'); rep = null; } };
+    for (const b of $$('#jogWin .jb')) {
+      b.addEventListener('pointerdown', e => {
+        e.preventDefault(); stopRep();
+        const ax = b.dataset.ax, dir = +b.dataset.dir;
+        step(ax, dir); b.classList.add('on');
+        rep = { b, t: 0 };
+        const again = d => { if (rep) rep.t = setTimeout(() => { step(ax, dir); again(70); }, d); };
+        again(380);   // erst nach kurzer Pause fortlaufend
+      });
+      for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, stopRep);
+      b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); step(b.dataset.ax, +b.dataset.dir); } });
+    }
+    $('jogWin').querySelector('.joginc').addEventListener('click', e => {
+      const b = e.target.closest('[data-inc]'); if (!b) return;
+      inc = +b.dataset.inc;
+      for (const x of $$('#jogWin [data-inc]')) x.setAttribute('aria-pressed', String(x === b));
+    });
+    back.addEventListener('click', () => { endMsg = ''; jogZero(); sync(); });
+    sync();
   }
   /* Einstellungen: Anzeige, Programmeingabe, Simulation, Ton, Maschine, Daten */
   {
@@ -728,7 +860,7 @@
     const p = cs.pos, w = m ? PAL.toWks(m.frame, p) : p;
     $('droX').textContent = fmt(w.x); $('droY').textContent = fmt(w.y); $('droZ').textContent = fmt(w.z);
     let rw = { x: 0, y: 0, z: 0 };
-    if (m && SIM.T < m.t1 - 1e-9 && (SIM.T > 0 || SIM.playing)) { const e = PAL.toWks(m.frame, m.pts[m.pts.length - 1]); rw = { x: e.x - w.x, y: e.y - w.y, z: e.z - w.z }; }
+    if (m && SIM.T < m.t1 - 1e-9 && (SIM.T > 0 || SIM.playing) && !(SIM.jog.x || SIM.jog.y || SIM.jog.z)) { const e = PAL.toWks(m.frame, m.pts[m.pts.length - 1]); rw = { x: e.x - w.x, y: e.y - w.y, z: e.z - w.z }; }
     $('rwX').textContent = fmt(rw.x); $('rwY').textContent = fmt(rw.y); $('rwZ').textContent = fmt(rw.z);
     const ang = m ? swivelAngles(cs) : [0, 0, 0], pm = swivelTip(p, ang), dg = v => fmt(v * 180 / Math.PI, 1).replace(/,0$/, '') + '°';
     const angTxt = [['A', ang[0]], ['B', ang[1]], ['C', ang[2]]].filter(q => Math.abs(q[1]) > 1e-6).map(q => `  ${q[0]} ${dg(q[1])}`).join('');
