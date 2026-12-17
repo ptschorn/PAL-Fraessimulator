@@ -231,7 +231,6 @@ textarea.ans:focus { box-shadow: 0 0 0 3px var(--accent-line); }
 html.vorschau .softkeys .sk-home, html.vorschau .softkeys .sk-help, html.vorschau #kkReset { visibility: hidden; }
 html.vorschau #scr-tutorial .lnav { display: none; }
 html.vorschau #scr-tutorial .cols { grid-template-columns: minmax(0, 1fr) !important; }
-<<<<<<< Updated upstream
 .kprog { margin: 14px 0; }
 .kprog-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
 .kprog-h b { font-size: 15.5px; }
@@ -242,5 +241,3 @@ html.vorschau #scr-tutorial .cols { grid-template-columns: minmax(0, 1fr) !impor
 .kdtab th { text-align: left; font: 600 12px var(--f-ui); color: var(--muted); padding: 4px 12px 4px 0; }
 .kdtab td { font-family: var(--f-mono); padding: 3px 14px 3px 0; }
 .kdtab td:last-child { font-family: var(--f-ui); color: var(--muted); font-size: 13px; }
-=======
->>>>>>> Stashed changes

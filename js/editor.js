@@ -30,7 +30,6 @@
   let K = null, sel = { kind: 'kurs' }, dirty = false, fileName = '', results = {};
   try { const d = JSON.parse(localStorage.getItem(DRAFT) || 'null'); if (d && d.kurs) { K = d.kurs; fileName = d.file || ''; dirty = !!d.dirty; } } catch (e) { /* ohne Speicher */ }
   if (!K) K = empty();
-<<<<<<< Updated upstream
   /* Seiteninhalt immer als Blöcke bearbeiten (ältere Dateien: d + cmds) */
   function normalize(k) {
     for (const c of k.kapitel || []) for (const st of c.steps || []) {
@@ -40,8 +39,6 @@
     return k;
   }
   normalize(K);
-=======
->>>>>>> Stashed changes
 
   const slug = s => String(s || '').toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '') || 'tutorial';
   const fileOf = () => `${slug(K.id)}.json`;
@@ -62,11 +59,7 @@
   /* ---------- Speichern im Browser (Entwurf) und Vorschau ---------- */
   let tDraft = 0, tPrev = 0;
   function changed(opts = {}) {
-<<<<<<< Updated upstream
     dirty = true; setDirtyUI();
-=======
-    dirty = true; $('edDirty').hidden = false;
->>>>>>> Stashed changes
     clearTimeout(tDraft); tDraft = setTimeout(saveDraft, 400);
     if (!opts.noTree) renderTree();
     schedulePreview();
@@ -126,11 +119,7 @@
       });
     });
     $('edTree').innerHTML = h;
-<<<<<<< Updated upstream
     setDirtyUI();
-=======
-    $('edFile').textContent = fileName || fileOf();
->>>>>>> Stashed changes
   }
   $('edTree').addEventListener('click', e => {
     const b = e.target.closest('.et'); if (!b) return;
@@ -140,12 +129,7 @@
 
   /* ---------- Hinzufügen, verschieben, löschen ---------- */
   function newStep(type) {
-<<<<<<< Updated upstream
     const s = { id: uid('s'), type, t: type === 'info' ? 'Neue Erklärung' : type === 'aufgabe' ? 'Neue Aufgabe' : 'Projekt: Neues Werkstück', blocks: [BLOCKS.make('text')] };
-=======
-    const s = { id: uid('s'), type, t: type === 'info' ? 'Neue Erklärung' : type === 'aufgabe' ? 'Neue Aufgabe' : 'Projekt: Neues Werkstück', d: '<p></p>' };
-    if (type === 'info') { s.cmds = []; s.demo = ''; }
->>>>>>> Stashed changes
     if (type === 'aufgabe') { s.ref = []; s.task = { q: 'Fräse mit G1 eine Nut nach rechts bis X80.', ctx: KOPF_T1 + 'G0 X20 Y40 Z2\nG1 Z-2 F150\nF300', sol: 'G1 X80', post: 'G0 Z50\nM30', hint: '', need: [] }; }
     if (type === 'projekt') { s.ref = []; s.zeichnung = { dims: [], notes: [] }; s.task = { mode: 'cut', q: 'Schreibe das Programm nach der Zeichnung.', ctx: KOPF_T1, sol: 'G0 X20 Y40 Z2\nG1 Z-2 F150\nG1 X80 F300\nG0 Z50\nM30', hint: '', need: [['\\bM30\\b', 'Das Programm muss mit M30 enden.']] }; }
     return s;
@@ -207,7 +191,6 @@
     return '<option value="">+ Befehl hinzufügen…</option>' + Object.entries(g).map(([n, ls]) => `<optgroup label="${esc(n)}">${ls.map(l => `<option value="${l.id}">${esc(l.k)} – ${esc(l.t.includes(' – ') ? l.t.split(' – ').slice(1).join(' – ') : l.t)}</option>`).join('')}</optgroup>`).join('');
   };
   const chips = (f, ids) => `<div class="ef-chips" data-chips="${f}">${(ids || []).map(id => { const l = LESSONS.find(x => x.id === id); return `<span class="chipx">${esc(l ? l.k : id + ' (unbekannt)')}<button type="button" data-rm="${id}" aria-label="entfernen">×</button></span>`; }).join('')}<select class="ef-sel" data-add-chip="${f}">${lessonOpts()}</select></div>`;
-<<<<<<< Updated upstream
   /* ---------- Texteditor (WYSIWYG): bearbeitet direkt das, was die Schüler sehen ---------- */
   const TB = [['b', '<b>F</b>', 'Fett (Strg+B)'], ['i', '<i>K</i>', 'Kursiv (Strg+I)'], ['code', '<code>G1</code>', 'Befehl / Code'], ['sub', 'x<sub>2</sub>', 'tiefgestellt (z. B. v<sub>c</sub>)'], ['ul', '• Liste', 'Aufzählung'], ['ol', '1. Liste', 'nummerierte Liste'], ['clear', '⌫ Format', 'Formatierung entfernen']];
   const tbar = (src = true) => `<div class="ef-tb">${TB.filter(([k]) => src || !['ul', 'ol'].includes(k)).map(([k, t, ti]) => `<button type="button" class="ef-tbb" data-wys="${k}" title="${ti}">${t}</button>`).join('')}${src ? '<button type="button" class="ef-tbb ef-src" data-wys="src" title="HTML-Quelltext anzeigen / bearbeiten" aria-pressed="false">&lt;/&gt;</button>' : ''}</div>`;
@@ -427,10 +410,6 @@
     s.blocks.push(b); focusBlock = s.blocks.length - 1;
     changed({ noTree: true }); renderForm();
   }
-=======
-  const TB = [['p', 'Absatz'], ['b', 'Fett'], ['i', 'Kursiv'], ['code', 'Code'], ['ul', 'Liste'], ['tab', 'Tabelle'], ['merke', 'Merke'], ['formel', 'Formel']];
-  const rich = (f, v) => `<div class="ef-tb">${TB.map(([k, t]) => `<button type="button" class="ef-tbb" data-wrap="${k}" data-for="${f}">${t}</button>`).join('')}</div>${area(f, v, 10, 'ef-html')}`;
->>>>>>> Stashed changes
   const needOf = re => { const m = /^\\b([A-Z0-9.]+)\\b$/.exec(re); return m ? m[1] : null; };
 
   function renderForm() {
@@ -451,7 +430,6 @@
       const s = curStep(), t = s.task || {};
       head = `${TYPE[s.type]} · Kapitel ${sel.ci + 1}`; info = `Schritt ${sel.si + 1} von ${K.kapitel[sel.ci].steps.length}`;
       h += `<div class="ef"><label class="ef-l">Art</label><div class="seg" id="efType">${Object.entries(TYPE).map(([k, v]) => `<button type="button" data-type="${k}" aria-pressed="${s.type === k}">${v}</button>`).join('')}</div>
-<<<<<<< Updated upstream
         <div class="ef-h">${s.type === 'info' ? 'Erklärung, optional mit Programmbeispiel. Wird mit „Verstanden – weiter“ abgehakt.' : s.type === 'aufgabe' ? 'Einen oder wenige Sätze ergänzen. Geprüft wird die Werkzeugbahn – sie muss zur Musterlösung passen.' : 'Ganzes Programm nach Zeichnung. Geprüft wird das fertige Werkstück – der Weg ist frei.'}</div></div>`;
       h += field('Titel', inp('s.t', s.t));
       h += blocksHtml(s);
@@ -460,16 +438,6 @@
         h += `<div class="ef ef-gen"><label class="ef-l">Aufgabe aus Nummer (Aufgaben-Baukasten)</label>
           <div class="bk-row"><input class="ef-i ef-mono" id="efGen" value="${esc(s.gen || '')}" placeholder="B2-XXXXXX-1234" autocomplete="off"><button type="button" class="btn go" id="efGenGo">Übernehmen</button><a class="btn" href="baukasten.html${s.gen ? '?nummer=' + encodeURIComponent(s.gen) : ''}" target="_blank" rel="noopener">Baukasten öffnen</a></div>
           <div class="ef-h" id="efGenMsg">${s.gen ? `Diese Aufgabe stammt aus dem Baukasten (Nummer ${esc(s.gen)}). Du kannst sie unten noch anpassen.` : 'Im Aufgaben-Baukasten Bestandteile wählen, Nummer kopieren und hier einfügen – Aufgabe, Musterlösung und Zeichnung werden automatisch ausgefüllt (als Projekt).'}</div></div>`;
-=======
-        <div class="ef-h">${s.type === 'info' ? 'Erklärung, optional mit Vorführprogramm. Wird mit „Verstanden – weiter“ abgehakt.' : s.type === 'aufgabe' ? 'Einen oder wenige Sätze ergänzen. Geprüft wird die Werkzeugbahn – sie muss zur Musterlösung passen.' : 'Ganzes Programm nach Zeichnung. Geprüft wird das fertige Werkstück – der Weg ist frei.'}</div></div>`;
-      h += field('Titel', inp('s.t', s.t));
-      h += field('Erklärungstext', rich('s.d', s.d || ''), 'HTML: &lt;p&gt; Absatz, &lt;b&gt; fett, &lt;code&gt; Befehl. Die Vorschau rechts zeigt das Ergebnis.');
-      if (s.type === 'info') {
-        h += field('Befehle im Einzelnen erklären', chips('cmds', s.cmds), 'Die Erklärung aus der Befehlsübersicht wird unter dem Text angezeigt.');
-        h += field('Vorführprogramm', area('s.demo', s.demo || '', 9, 'ef-code', 'leer = keine Vorführung'), 'Wird in der Vorschau abgespielt. <button type="button" class="linkbtn" data-ins="demo">Programmkopf einfügen</button>');
-      } else {
-        h += `<h3 class="ef-sec">Aufgabe</h3>`;
->>>>>>> Stashed changes
         h += field('Aufgabenstellung', area('t.q', t.q || '', 2));
         h += field(s.type === 'projekt' ? 'Vorgegebener Programmanfang' : 'Programm vor der Lücke', area('t.ctx', t.ctx || '', 6, 'ef-code'), s.type === 'projekt' ? 'Kopf und Werkzeug sind vorgegeben, den Rest schreiben die Schüler. Leer = ganzes Programm.' : 'Steht grau über dem Eingabefeld.');
         h += field('Musterlösung', area('t.sol', t.sol || '', s.type === 'projekt' ? 10 : 3, 'ef-code'), 'Muss mit der Prüfung angenommen werden (siehe unten). Andere richtige Wege zählen ebenfalls.');
@@ -485,10 +453,7 @@
         }
         if (s.type === 'projekt') {
           const Z = s.zeichnung || (s.zeichnung = { dims: [], notes: [] });
-<<<<<<< Updated upstream
           if ((Z.pts && Z.pts.length) || (Z.table && Z.table.length)) h += `<div class="ef-box">Aus dem Baukasten: ${(Z.pts || []).length} benannte Punkte in der Zeichnung und eine Koordinatentabelle mit ${(Z.table || []).length} Zeilen.</div>`;
-=======
->>>>>>> Stashed changes
           h += `<h3 class="ef-sec">Zeichnung</h3><div class="ef-h ef-h2">Die Draufsicht zeigt automatisch das fertige Werkstück der Musterlösung. Dazu kommen Maßlinien (in mm ab W): von X1/Y1 nach X2/Y2, um „Abstand“ seitlich versetzt. „Text“ ersetzt die Zahl; beginnt er mit R, wird ein Radiuspfeil vom Mittelpunkt gezeichnet.</div>
             <table class="ef-dims"><thead><tr><th>X1</th><th>Y1</th><th>X2</th><th>Y2</th><th>Abstand</th><th>Text</th><th></th></tr></thead><tbody>${Z.dims.map((d, i) => `<tr>${[0, 1, 2, 3, 4].map(k => `<td><input class="ef-i ef-num" data-dim="${i}" data-dk="${k}" value="${esc(d[k] ?? '')}" inputmode="decimal"></td>`).join('')}<td><input class="ef-i" data-dim="${i}" data-dk="5" value="${esc(d[5] ?? '')}"></td><td><button type="button" class="btn" data-dim-rm="${i}" aria-label="entfernen">×</button></td></tr>`).join('')}</tbody></table>
             <button type="button" class="btn ef-add" id="efDimAdd">+ Maß</button>`;
@@ -501,13 +466,10 @@
     $('edFormH').textContent = head; $('edFormInfo').textContent = info;
     $('edForm').innerHTML = h;
     for (const ta of $('edForm').querySelectorAll('textarea.ef-code')) ta.addEventListener('keydown', codeKeys);
-<<<<<<< Updated upstream
     if (focusBlock >= 0) {
       const el = $('edForm').querySelector(`.bk[data-bi="${focusBlock}"]`); focusBlock = -1;
       if (el) { el.scrollIntoView({ block: 'center' }); el.classList.add('bk-new'); const f = el.querySelector('input, textarea'); if (f) f.focus({ preventScroll: true }); }
     }
-=======
->>>>>>> Stashed changes
   }
   const resHtml = r => (!r ? '' : r.ok ? '<div class="ef-ok">✓ Alles in Ordnung.</div>' : `<div class="ef-bad"><b>Probleme:</b><ul>${r.errs.map(e => `<li>${esc(e)}</li>`).join('')}</ul></div>`);
   function codeKeys(e) { if (e.key === 'Tab') { e.preventDefault(); const t = e.target, a = t.selectionStart; t.setRangeText('  ', a, t.selectionEnd, 'end'); t.dispatchEvent(new Event('input', { bubbles: true })); } }
@@ -522,7 +484,6 @@
       else if (o === 's') curStep()[k] = v;
       else if (o === 't') { const s = curStep(); (s.task = s.task || {})[k] = /^(ctx|sol|post)$/.test(k) ? v.toUpperCase().replace(/\r/g, '') : v; if (/^(ctx|sol|post)$/.test(k) && el.value !== s.task[k]) { const p = el.selectionStart; el.value = s.task[k]; el.setSelectionRange(p, p); } }
       else if (o === 'z') curStep().zeichnung.notes = v.split('\n').map(x => x.trim()).filter(Boolean);
-<<<<<<< Updated upstream
       if (o === 's' || o === 't' || o === 'z') delete results[curStep().id];
       changed({ noTree: !/^(k\.titel|k\.id|c\.t|s\.t)$/.test(f) });
       if (f === 'k.id') setDirtyUI();
@@ -543,14 +504,6 @@
       else b.rows[+el.dataset.brow][+el.dataset.bcol] = el.value;
       changed({ noTree: true }); return;
     }
-=======
-      if (f === 's.demo') { const s = curStep(); const u = v.toUpperCase(); if (u !== v) { const p = el.selectionStart; el.value = u; el.setSelectionRange(p, p); } s.demo = u; }
-      if (o === 's' || o === 't' || o === 'z') delete results[curStep().id];
-      changed({ noTree: !/^(k\.titel|k\.id|c\.t|s\.t)$/.test(f) });
-      if (f === 'k.id') $('edFile').textContent = fileName || fileOf();
-      return;
-    }
->>>>>>> Stashed changes
     if (el.dataset.need !== undefined) {
       const t = curStep().task, i = +el.dataset.need, row = t.need[i];
       if (el.dataset.nf === 'w') { const w = el.value.trim().toUpperCase(); row[0] = /^[A-Z0-9.]+$/.test(w) ? `\\b${w}\\b` : el.value; }
@@ -563,7 +516,6 @@
       changed({ noTree: true });
     }
   });
-<<<<<<< Updated upstream
   // Texteditor: Auswahl beim Klick auf die Werkzeugleiste behalten, nur reinen Text einfügen, Absätze als <p>
   try { document.execCommand('defaultParagraphSeparator', false, 'p'); } catch (e) { /* alter Browser */ }
   $('edForm').addEventListener('mousedown', e => { if (e.target.closest('.ef-tbb[data-wys]:not([data-wys="src"])')) e.preventDefault(); });
@@ -606,10 +558,6 @@
       }
       b.id = el.value; delete results[curStep().id]; changed({ noTree: true }); renderForm(); return;
     }
-=======
-  $('edForm').addEventListener('change', e => {
-    const el = e.target;
->>>>>>> Stashed changes
     if (el.dataset.addChip && el.value) {
       const s = curStep(), f = el.dataset.addChip; s[f] = s[f] || [];
       if (!s[f].includes(el.value)) s[f].push(el.value);
@@ -621,11 +569,7 @@
       delete results[curStep().id]; changed({ noTree: true });
     }
   });
-<<<<<<< Updated upstream
   $('edForm').addEventListener('click', async e => {
-=======
-  $('edForm').addEventListener('click', e => {
->>>>>>> Stashed changes
     const b = e.target.closest('button'); if (!b) return;
     const s = curStep();
     if (b.dataset.rm) { const f = b.closest('[data-chips]').dataset.chips; s[f] = s[f].filter(x => x !== b.dataset.rm); changed({ noTree: true }); renderForm(); }
@@ -633,22 +577,15 @@
       const nt = b.dataset.type; if (nt === s.type) return;
       const fresh = newStep(nt);
       s.type = nt;
-<<<<<<< Updated upstream
       if (nt === 'info') { delete s.task; delete s.zeichnung; delete s.ref; }
       else {
         s.ref = s.ref || [];
-=======
-      if (nt === 'info') { delete s.task; delete s.zeichnung; delete s.ref; s.cmds = s.cmds || []; s.demo = s.demo || ''; }
-      else {
-        delete s.cmds; delete s.demo; s.ref = s.ref || [];
->>>>>>> Stashed changes
         s.task = s.task || fresh.task;
         if (nt === 'projekt') { s.task.mode = 'cut'; delete s.task.post; delete s.task.state; s.zeichnung = s.zeichnung || { dims: [], notes: [] }; }
         else { delete s.task.mode; delete s.zeichnung; s.task.post = s.task.post ?? 'G0 Z50\nM30'; }
       }
       delete results[s.id]; changed(); renderForm();
     }
-<<<<<<< Updated upstream
     else if (b.id === 'efGenGo') {
       const code = $('efGen').value.trim();
       let t; try { t = BAUKASTEN.make(code); } catch (er) { $('efGenMsg').innerHTML = `<span class="ef-bad">${esc(/Ungültig/.test(er.message) ? 'Diese Nummer gibt es nicht – bitte genau abtippen (Format B2-XXXXXX-1234).' : er.message)}</span>`; return; }
@@ -658,13 +595,10 @@
       if (s.blocks && s.blocks.length === 1 && s.blocks[0].type === 'text' && /^<p>(Text)?<\/p>$/.test(String(s.blocks[0].html).trim())) s.blocks = [];   // Platzhalter des neuen Schritts
       delete results[s.id]; changed(); renderForm();
     }
-=======
->>>>>>> Stashed changes
     else if (b.id === 'efNeedAdd') { (s.task.need = s.task.need || []).push(['\\bG1\\b', 'Benutze G1.']); changed({ noTree: true }); renderForm(); }
     else if (b.dataset.needRm !== undefined) { s.task.need.splice(+b.dataset.needRm, 1); if (!s.task.need.length) delete s.task.need; changed({ noTree: true }); renderForm(); }
     else if (b.id === 'efDimAdd') { s.zeichnung.dims.push([0, 0, 100, 0, -8]); changed({ noTree: true }); renderForm(); }
     else if (b.dataset.dimRm !== undefined) { s.zeichnung.dims.splice(+b.dataset.dimRm, 1); changed({ noTree: true }); renderForm(); }
-<<<<<<< Updated upstream
     else if (b.dataset.wys) {
       const bk = b.closest('.bk'), box = bk.querySelector('[data-wys-f]'), ta = bk.querySelector('.ef-srcarea');
       if (b.dataset.wys === 'src') {
@@ -699,10 +633,6 @@
       else return;
       delete results[s.id]; changed({ noTree: true }); renderForm();
     }
-=======
-    else if (b.dataset.ins === 'demo') { s.demo = KOPF_T1 + 'G0 X20 Y40 Z2\nG1 Z-2 F150\nG1 X80 F300\nG0 Z50\nM30'; changed({ noTree: true }); renderForm(); }
-    else if (b.dataset.wrap) wrap(b.dataset.wrap, $('edForm').querySelector(`[data-f="${b.dataset.for}"]`));
->>>>>>> Stashed changes
     else if (b.id === 'efCheck') { results[s.id] = checkStep(s); renderTree(); $('efRes').innerHTML = resHtml(results[s.id]); }
   });
   function wrap(k, ta) {
@@ -721,7 +651,6 @@
   function checkStep(s) {
     const errs = [];
     if (!s.t || !s.t.trim()) errs.push('Der Schritt hat keinen Titel.');
-<<<<<<< Updated upstream
     for (const id of s.ref || []) if (!LESSONS.some(l => l.id === id)) errs.push(`Unbekannter Befehl in der Befehlsübersicht: ${id}`);
     (s.blocks || []).forEach((b, i) => {
       if (b.type === 'befehl' && !LESSONS.some(l => l.id === b.id)) errs.push(`Block ${i + 1}: Kein Befehl aus der Befehlsübersicht gewählt${b.id ? ` (unbekannt: ${b.id})` : ''}.`);
@@ -735,15 +664,6 @@
     });
     if (s.type === 'info' && !(s.blocks || []).length) errs.push('Die Seite hat noch keinen Inhalt (Blöcke).');
     if (s.type === 'info') {
-=======
-    for (const id of [...(s.cmds || []), ...(s.ref || [])]) if (!LESSONS.some(l => l.id === id)) errs.push(`Unbekannter Befehl in der Befehlsübersicht: ${id}`);
-    if (s.type === 'info') {
-      if (s.demo && s.demo.trim()) {
-        const r = run(s.demo), bad = r.msgs.filter(m => m.lvl === 'err' || m.lvl === 'warn');
-        for (const m of bad.slice(0, 3)) errs.push(`Vorführprogramm, Zeile ${m.line + 1}: ${m.text}`);
-        if (!r.moves.length) errs.push('Das Vorführprogramm bewegt nichts.');
-      }
->>>>>>> Stashed changes
       return { ok: !errs.length, errs };
     }
     const t = s.task;
@@ -766,11 +686,7 @@
   }
   $('edCheckAll').addEventListener('click', () => {
     const { bad, n } = checkAll();
-<<<<<<< Updated upstream
     msgDlg('Alles prüfen', bad ? `<p>${bad} von ${n} Schritten haben Probleme. Sie sind links mit <b class="et-r bad">!</b> markiert – anklicken zeigt die Einzelheiten.</p>` : `<p>Alle ${n} Schritte sind in Ordnung: Programmbeispiele laufen, Musterlösungen werden angenommen.</p>`);
-=======
-    msgDlg('Alles prüfen', bad ? `<p>${bad} von ${n} Schritten haben Probleme. Sie sind links mit <b class="et-r bad">!</b> markiert – anklicken zeigt die Einzelheiten.</p>` : `<p>Alle ${n} Schritte sind in Ordnung: Vorführungen laufen, Musterlösungen werden angenommen.</p>`);
->>>>>>> Stashed changes
   });
 
   /* ---------- Dialoge ---------- */
@@ -791,11 +707,7 @@
   /* ---------- Neu, Öffnen, Vorlage ---------- */
   async function replace(k, name) {
     if (dirty && !await confirmDlg('Ungespeicherte Änderungen', 'Das aktuelle Tutorial wurde noch nicht gespeichert. Trotzdem fortfahren?', 'Fortfahren')) return;
-<<<<<<< Updated upstream
     K = normalize(k); fileName = name || ''; sel = { kind: 'kurs' }; results = {}; dirty = false; setDirtyUI();
-=======
-    K = k; fileName = name || ''; sel = { kind: 'kurs' }; results = {}; dirty = false; $('edDirty').hidden = true;
->>>>>>> Stashed changes
     saveDraft(); renderTree(); renderForm(); schedulePreview(true);
   }
   $('edNew').addEventListener('click', () => replace(empty(), ''));
@@ -833,11 +745,7 @@
     savedOk(`<p>Die Datei <b>${esc(name)}</b> wurde heruntergeladen.</p>`);
   }
   function savedOk(html) {
-<<<<<<< Updated upstream
     dirty = false; setDirtyUI(); saveDraft(); renderTree();
-=======
-    dirty = false; $('edDirty').hidden = true; saveDraft(); renderTree();
->>>>>>> Stashed changes
     msgDlg('Gespeichert', html + `<p>So kommt das Tutorial zu den Schülern: Datei in den Ordner <code>tutorials</code> neben <code>index.html</code> legen.</p>
       <ul><li><b>github.io:</b> Ablegen und hochladen genügt – der Simulator findet die Datei selbst (nach spätestens 10 Minuten).</li>
       <li><b>Andere Server und Moodle:</b> zusätzlich mit „Liste erstellen…“ die Datei <code>liste.json</code> aktualisieren.</li></ul>`);
@@ -877,7 +785,6 @@
   });
 
   /* ---------- Hilfe ---------- */
-<<<<<<< Updated upstream
   $('edInfo').addEventListener('click', () => msgDlg('Tutorial-Editor – so funktioniert er', `
     <p><b>Aufbau:</b> Links stehen die Kapitel und Schritte. „+ Kapitel“, „+ Info“, „+ Aufgabe“ und „+ Projekt“ fügen nach der Auswahl ein, ↑ ↓ verschieben (auch in ein anderes Kapitel).</p>
     <p><b>Schrittarten:</b> <i>Info</i> erklärt, optional mit Programmbeispiel. <i>Aufgabe</i>: einen oder wenige Sätze ergänzen – geprüft wird die Werkzeugbahn gegen die Musterlösung. <i>Projekt</i>: ganzes Programm nach Zeichnung – geprüft wird das fertige Werkstück, der Weg ist frei.</p>
@@ -945,17 +852,4 @@
   renderTree(); renderForm();
   if (dirty) setDirtyUI();
   svInit().then(() => { if (sel.kind === 'step') renderForm(); });
-=======
-  $('edHelp').addEventListener('click', () => msgDlg('So funktioniert der Editor', `
-    <p><b>Aufbau:</b> Links stehen die Kapitel und Schritte. „+ Kapitel“, „+ Info“, „+ Aufgabe“ und „+ Projekt“ fügen nach der Auswahl ein, ↑ ↓ verschieben (auch in ein anderes Kapitel).</p>
-    <p><b>Schrittarten:</b> <i>Info</i> erklärt, optional mit Vorführprogramm. <i>Aufgabe</i>: einen oder wenige Sätze ergänzen – geprüft wird die Werkzeugbahn gegen die Musterlösung. <i>Projekt</i>: ganzes Programm nach Zeichnung – geprüft wird das fertige Werkstück, der Weg ist frei.</p>
-    <p><b>Vorschau:</b> rechts läuft der echte Simulator mit deinem Tutorial. Dort kannst du Aufgaben direkt ausprobieren – es wird nichts gespeichert.</p>
-    <p><b>Prüfen:</b> „Schritt prüfen“ bzw. „Alles prüfen“ kontrolliert, ob Vorführungen laufen und Musterlösungen angenommen werden.</p>
-    <p><b>Speichern:</b> erzeugt <code>name.json</code>. Diese Datei in den Ordner <code>tutorials</code> legen. Auf github.io findet der Simulator sie selbst; sonst mit „Liste erstellen…“ die <code>liste.json</code> aktualisieren. Liegt nur ein Tutorial im Ordner, startet es direkt, bei mehreren wählen die Schüler.</p>
-    <p><b>Zwischenstand:</b> Der Editor merkt sich deine Arbeit im Browser, auch ohne Speichern. Zum Weitergeben und Sichern aber immer „Speichern“.</p>`));
-
-  window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
-  renderTree(); renderForm();
-  if (dirty) $('edDirty').hidden = false;
->>>>>>> Stashed changes
 })();

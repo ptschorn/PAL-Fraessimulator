@@ -10,11 +10,7 @@ const TUTLIB = (() => {
   const esc = LERN.esc;
   const DIR = 'tutorials/';
   const CHOICE = 'pal-tutorial-wahl', CACHE = 'pal-tutorial-cache';
-<<<<<<< Updated upstream
   const BUILTIN = { format: 'pal-tutorial', ...KURS_META, kapitel: KURS, eingebaut: true };
-=======
-  const BUILTIN = { format: 'pal-tutorial', id: 'grundkurs', titel: 'Grundkurs PAL-Fräsen', beschreibung: 'Vom ersten Satz bis zum kompletten Programm nach Zeichnung.', kapitel: KURS, eingebaut: true };
->>>>>>> Stashed changes
   let list = [BUILTIN], ready = false, source = 'eingebaut';
   const listeners = [];
 

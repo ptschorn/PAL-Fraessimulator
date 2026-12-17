@@ -19,7 +19,6 @@ const TUT = (() => {
     KAP.forEach((ch, ci) => (ch.steps || []).forEach(s => STEPS.push({ ...s, ch, ci })));
     done = PREVIEW ? {} : LERN.store.get(key('pal-kurs-fortschritt'), {});
     answers = PREVIEW ? {} : LERN.store.get(key('pal-kurs-eingaben'), {});
-<<<<<<< Updated upstream
     // Info-Seiten, die nachträglich vor bereits erledigten Schritten eingefügt wurden, sperren nichts:
     // sie gelten als gelesen, sobald ein späterer Schritt erledigt ist.
     let later = false;
@@ -28,21 +27,12 @@ const TUT = (() => {
     if (!(cur < STEPS.length)) cur = 0;
     for (const k of Object.keys(mapCache)) delete mapCache[k];
     for (const k of Object.keys(drawCache)) delete drawCache[k];
-=======
-    cur = PREVIEW ? 0 : (LERN.store.get(key('pal-kurs-letzter'), 0) || 0);
-    if (!(cur < STEPS.length)) cur = 0;
-    for (const k of Object.keys(mapCache)) delete mapCache[k];
->>>>>>> Stashed changes
     started = false;
   }
   const lessonIdx = id => LESSONS.findIndex(l => l.id === id);
   const firstOpen = () => { const i = STEPS.findIndex(s => !done[s.id]); return i < 0 ? STEPS.length - 1 : i; };
   const open_ = i => free || i <= firstOpen();
-<<<<<<< Updated upstream
   const mapCache = {}, drawCache = {};
-=======
-  const mapCache = {};
->>>>>>> Stashed changes
   build(KURS, 'grundkurs', { titel: 'Grundkurs' });
   const preview = LERN.makePreview($('kPrev'), code => SIMAPP.open(code, `Tutorial – ${STEPS[cur].t}`, 'tutorial'));
   $('kFree').checked = free;
@@ -204,7 +194,6 @@ const TUT = (() => {
   });
 
   /* ---------- Zeichnung (Draufsicht des fertigen Werkstücks mit Maßen) ---------- */
-<<<<<<< Updated upstream
   /* ---------- Zeichnung: Draufsicht des fertigen Werkstücks mit klaren Kanten ----------
      Die Flächen kommen aus der Tiefenkarte der Musterlösung (fein aufgelöst, geglättet), die Kanten als
      Höhenlinien (Marching Squares). Dazu Maße, Mittellinien, Teilkreise, Beschriftungen und – je nach Aufgabe –
@@ -236,8 +225,6 @@ const TUT = (() => {
     }
     return [...lv.entries()].sort((p, q) => q[0] - p[0]).map(([z, byR]) => ({ z, byR: [...byR.entries()] }));
   }
-=======
->>>>>>> Stashed changes
   function drawZeichnung() {
     const s = STEPS[cur], Z = s.zeichnung; if (!Z) return;
     const cv = $('kDraw'), box = $('kDrawBox');

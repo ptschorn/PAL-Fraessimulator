@@ -1,18 +1,6 @@
 /* ===== Tutorial-Editor ===== */
 html, body.ed { height: 100%; margin: 0; }
 body.ed { display: flex; flex-direction: column; background: var(--bg); color: var(--ink); font: 15px/1.45 var(--f-ui); overflow: hidden; }
-<<<<<<< Updated upstream
-=======
-.ed-top { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 10px 14px; border-bottom: 1px solid var(--line-2); background: var(--top); flex: none; flex-wrap: wrap; }
-.ed-brand { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
-.ed-brand b { font: 600 18px var(--f-ui); }
-.ed-brand #edFile { font: 500 13px var(--f-mono); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ed-dirty { font-size: 12px; font-weight: 600; color: var(--warn-ink); background: rgba(226, 169, 71, .14); border-radius: 999px; padding: 1px 9px; }
-.ed-tools { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.ed-tools .btn { height: 34px; padding: 0 12px; text-decoration: none; display: inline-flex; align-items: center; }
-.ed-sep { width: 1px; height: 22px; background: var(--line-2); margin: 0 4px; }
-#edPrevTog[aria-pressed="true"] { border-color: var(--accent-line); color: var(--accent-2); }
->>>>>>> Stashed changes
 
 .ed-main { flex: 1; min-height: 0; display: grid; grid-template-columns: 290px minmax(380px, 1fr) minmax(420px, 1.15fr); gap: 10px; padding: 10px; }
 .ed-main.noprev { grid-template-columns: 290px 1fr; }
@@ -20,7 +8,6 @@ body.ed { display: flex; flex-direction: column; background: var(--bg); color: v
 .ed-main > .win { min-height: 0; display: flex; flex-direction: column; }
 .ed-main .scroll { flex: 1; min-height: 0; overflow: auto; }
 
-<<<<<<< Updated upstream
 /* Untere Leiste wie im Simulator */
 .ed-keys { flex: none; grid-template-columns: repeat(8, minmax(0, 1fr)) minmax(0, .3fr) minmax(0, 1.25fr) auto; }
 .ed-keys a.sk { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
@@ -40,8 +27,6 @@ body.ed { display: flex; flex-direction: column; background: var(--bg); color: v
 .edset .seg button + button { border-left: 1px solid var(--line-2); }
 .edset .seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
 
-=======
->>>>>>> Stashed changes
 /* Baum */
 .ed-tbar { display: flex; flex-wrap: wrap; gap: 5px; padding: 8px 10px; border-bottom: 1px solid var(--line); flex: none; }
 .ed-tbar2 { border-bottom: 0; border-top: 1px solid var(--line); }
@@ -102,13 +87,9 @@ body.ed { display: flex; flex-direction: column; background: var(--bg); color: v
 
 /* Vorschau */
 .ed-prev .wh .whbtn + .whbtn { margin-left: 6px; }
-<<<<<<< Updated upstream
 .ed-prevwrap { flex: 1; min-height: 0; overflow-x: auto; overflow-y: hidden; border-radius: 0 0 10px 10px; }
 /* Breite wie ein Desktop-Bildschirm: Text links, Simulator-Vorschau rechts in voller Höhe; schmaler → waagerecht scrollen */
 .ed-prev iframe { display: block; width: max(1200px, 100%); height: 100%; border: 0; background: var(--bg); }
-=======
-.ed-prev iframe { flex: 1; width: 100%; border: 0; border-radius: 0 0 10px 10px; background: var(--bg); }
->>>>>>> Stashed changes
 
 /* Dialoge */
 .ed-dlg { width: min(620px, 94vw); padding-bottom: 6px; }
@@ -117,7 +98,6 @@ body.ed { display: flex; flex-direction: column; background: var(--bg); color: v
 .ed-dlg .wfoot { padding: 10px 26px 16px; display: flex; justify-content: flex-end; gap: 8px; }
 
 @media (max-width: 1200px) { .ed-main { grid-template-columns: 250px 1fr; } .ed-main .ed-prev { display: none; } }
-<<<<<<< Updated upstream
 .ef-tb .ef-detsel { width: auto; max-width: 300px; padding: 3px 8px; font-size: 12.5px; margin-left: 4px; }
 
 /* Auswahlfelder: Pfeil nicht kacheln (Kurzschreibweise „background“ setzte das Wiederholen zurück) */
@@ -204,5 +184,3 @@ body.ed { display: flex; flex-direction: column; background: var(--bg); color: v
 .bk-keys { grid-template-columns: repeat(6, minmax(0, 1fr)) minmax(0, .2fr) auto auto; }
 .bk-calls { margin: 2px 0 8px 22px; padding: 6px 8px; border-left: 2px solid var(--line, #3a4350); grid-template-columns: 1fr 1fr; }
 .bk-calls > span { grid-column: 1 / -1; font-size: 12px; opacity: .75; }
-=======
->>>>>>> Stashed changes
