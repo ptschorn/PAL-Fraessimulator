@@ -116,13 +116,14 @@
     try { s = JSON.parse(localStorage.getItem(STORE_KEY)); } catch (e) { s = null; }
     const d = clone(DEFAULTS);
     // erster Start: kein Projekt geladen – leeres Programm mit Standard-Werkzeugtabelle
-    if (!s || !s.tools) return { ...d, ...clone(EXAMPLES.find(x => x.id === 'vorlage').setup), code: '', cur: { id: null, name: '' }, v: 7, ui: { help: true, keys: true, keysTools: true, font: 16, dec: '.', nStep: 10, keysStart: 'last', speed0: 5, sp5: 1, def365: 1, def366: 1, stopWarn: true, cabinStart: 'last' }, snd: { vol: 60, spin: false, cut: false, rap: false, cool: false, v: 2 } };
+    if (!s || !s.tools) return { ...d, ...clone(EXAMPLES.find(x => x.id === 'vorlage').setup), code: '', cur: { id: null, name: '' }, v: 7, ui: { help: true, keys: true, keysTools: true, font: 16, dec: '.', nStep: 10, keysStart: 'last', speed0: 5, sp5: 1, def365: 1, def366: 1, def367: 1, stopWarn: true, cabinStart: 'last' }, snd: { vol: 60, spin: false, cut: false, rap: false, cool: false, v: 2 } };
     if (!(s.v >= 2)) { for (const t of d.tools) if (!s.tools.some(x => x.nr === t.nr)) s.tools.push(t); s.v = 2; }
     const v0 = s.v || 0;
     if (!(v0 >= 4)) migrateMks(s); else if (v0 === 6) unshiftVise(s);
     if (!(v0 >= 5)) { if (s.machine && (!s.machine.res || s.machine.res === 360)) s.machine.res = 560; }   // Standard jetzt „fein“
     if (s.ui && !s.ui.sp5) { if (s.ui.speed0 === 10) s.ui.speed0 = 5; s.ui.sp5 = 1; }   // Standard jetzt 5×
     // neue Grundeinstellungen (einmalig): Späne aus, Dezimalpunkt, Akzentfarbe Orange
+    if (!(s.ui && s.ui.def367)) { s.ui = { ...(s.ui || {}), def367: 1 }; s.showContour = false; migrated = true; }   // einmalig: Kontur aus
     if (!(s.ui && s.ui.def366)) { s.ui = { ...(s.ui || {}), stopWarn: true, def366: 1 }; migrated = true; }   // einmalig: bei Warnungen anhalten
     if (!(s.ui && s.ui.def365)) {
       s.ui = { ...(s.ui || {}), dec: '.', def365: 1 }; s.showChips = false; migrated = true;
@@ -972,7 +973,7 @@
   let canvas = $('gl');
   const G3 = { buildStock() {}, fit() {}, draw() {} };   // wird nach dem (asynchronen) Start von WebGPU gefüllt
   function syncPath() { $('btnPath').setAttribute('aria-pressed', String(GFX.showPath)); $('pathLegend').hidden = !(GFX.showPath || (GFX.showContour && SIM.res && SIM.res.contours && SIM.res.contours.length)); }
-  const GFX = { dirty: true, toolMeshes: {}, showPath: S.showPath === true, showContour: S.showContour !== false, buildStock() {}, buildFixture() {}, buildPath() {}, fit() {} };
+  const GFX = { dirty: true, toolMeshes: {}, showPath: S.showPath === true, showContour: S.showContour === true, buildStock() {}, buildFixture() {}, buildPath() {}, fit() {} };
   /* Programmierte Kontur bei G41/G42: zeigt, dass der Fräser daneben fährt */
   $('btnPath').addEventListener('click', () => { GFX.showPath = !GFX.showPath; S.showPath = GFX.showPath; saveState(); syncPath(); GFX.dirty = true; });
   $('btnContour').setAttribute('aria-pressed', String(GFX.showContour));
