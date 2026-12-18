@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<script>try { const t = localStorage.getItem('pal-theme'); if (t === 'light' || t === 'grey') document.documentElement.dataset.theme = t; else if (t === 'system' && matchMedia('(prefers-color-scheme: light)').matches) document.documentElement.dataset.theme = 'light'; if (localStorage.getItem('pal-accent') === 'orange') document.documentElement.dataset.accent = 'orange'; } catch (e) { /* ohne Speicher */ }</script>
+<script>try { const t = localStorage.getItem('pal-theme'); if (t === 'light' || t === 'grey') document.documentElement.dataset.theme = t; else if (t === 'system' && matchMedia('(prefers-color-scheme: light)').matches) document.documentElement.dataset.theme = 'light'; if (localStorage.getItem('pal-accent') !== 'green') document.documentElement.dataset.accent = 'orange'; } catch (e) { /* ohne Speicher */ }</script>
 <link rel="stylesheet" href="css/simulator.css">
 <link rel="stylesheet" href="css/lernen.css">
 <link rel="stylesheet" href="css/start.css">
@@ -958,7 +958,7 @@
       Alle Daten bleiben in diesem Browser bzw. in den gespeicherten Projektdateien.
     </div>
     <dl class="about-meta">
-      <dt>Version</dt><dd>0.3.65</dd>
+      <dt>Version</dt><dd>0.3.68</dd>
       <dt>Entwicklung</dt><dd>Patrick Tschorn</dd>
       <dt>Hinweis</dt><dd>Lehr- und Übungswerkzeug – ersetzt keine Prüfung an der echten Maschine.</dd>
       <dt>Bibliotheken</dt><dd>Manifold (Fertigteil-Berechnung) – Apache License 2.0, siehe js/lib/manifold-LICENSE.txt</dd>

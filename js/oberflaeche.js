@@ -93,7 +93,9 @@
   /* ---------------- Zustand ---------------- */
   const STORE_KEY = 'pal-fraessim-v1';
   let LESSON = null;   // Programm aus Befehlsübersicht/Tutorial: { back, snap } – eigenes Projekt wird danach wiederhergestellt
+  let migrated = false;   // loadState hat Grundeinstellungen umgestellt: sofort speichern
   let S = loadState();
+  if (migrated) { try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch (e) { /* ohne Speicher */ } }
   // Ton-Einstellungen getrennt gespeichert: gelten auch in Lektionsprogrammen, deren Zustand nicht gespeichert wird
   function loadTon() { try { const t = JSON.parse(localStorage.getItem('pal-ton')); if (t && t.snd && t.snd.v >= 2) { S.sound = t.sound === true; S.snd = { ...S.snd, ...t.snd }; } } catch (e) { /* ohne Speicher */ } }
   function saveTon() { try { localStorage.setItem('pal-ton', JSON.stringify({ sound: S.sound === true, snd: S.snd })); } catch (e) { /* ohne Speicher */ } }
@@ -114,18 +116,24 @@
     try { s = JSON.parse(localStorage.getItem(STORE_KEY)); } catch (e) { s = null; }
     const d = clone(DEFAULTS);
     // erster Start: kein Projekt geladen – leeres Programm mit Standard-Werkzeugtabelle
-    if (!s || !s.tools) return { ...d, ...clone(EXAMPLES.find(x => x.id === 'vorlage').setup), code: '', cur: { id: null, name: '' }, v: 7, ui: { help: true, keys: true, keysTools: true, font: 16, dec: ',', nStep: 10, keysStart: 'last', speed0: 5, sp5: 1, stopWarn: false, cabinStart: 'last' }, snd: { vol: 60, spin: false, cut: false, rap: false, cool: false, v: 2 } };
+    if (!s || !s.tools) return { ...d, ...clone(EXAMPLES.find(x => x.id === 'vorlage').setup), code: '', cur: { id: null, name: '' }, v: 7, ui: { help: true, keys: true, keysTools: true, font: 16, dec: '.', nStep: 10, keysStart: 'last', speed0: 5, sp5: 1, def365: 1, def366: 1, stopWarn: true, cabinStart: 'last' }, snd: { vol: 60, spin: false, cut: false, rap: false, cool: false, v: 2 } };
     if (!(s.v >= 2)) { for (const t of d.tools) if (!s.tools.some(x => x.nr === t.nr)) s.tools.push(t); s.v = 2; }
     const v0 = s.v || 0;
     if (!(v0 >= 4)) migrateMks(s); else if (v0 === 6) unshiftVise(s);
     if (!(v0 >= 5)) { if (s.machine && (!s.machine.res || s.machine.res === 360)) s.machine.res = 560; }   // Standard jetzt „fein“
     if (s.ui && !s.ui.sp5) { if (s.ui.speed0 === 10) s.ui.speed0 = 5; s.ui.sp5 = 1; }   // Standard jetzt 5×
+    // neue Grundeinstellungen (einmalig): Späne aus, Dezimalpunkt, Akzentfarbe Orange
+    if (!(s.ui && s.ui.def366)) { s.ui = { ...(s.ui || {}), stopWarn: true, def366: 1 }; migrated = true; }   // einmalig: bei Warnungen anhalten
+    if (!(s.ui && s.ui.def365)) {
+      s.ui = { ...(s.ui || {}), dec: '.', def365: 1 }; s.showChips = false; migrated = true;
+      try { localStorage.removeItem('pal-accent'); document.documentElement.dataset.accent = 'orange'; } catch (e) { /* ohne Speicher */ }
+    }
     s.v = 7;
     return { v: 7,
       stock: { ...d.stock, ...s.stock }, zero: { ...d.zero, ...s.zero },
       machine: { ...d.machine, ...s.machine, tcp: { ...d.machine.tcp, ...(s.machine || {}).tcp } },
       tools: s.tools, code: typeof s.code === 'string' ? s.code : EXAMPLES[0].code, cur: s.cur || { id: null, name: '' },
-      showMachine: s.showMachine, showTable: s.showTable, showWks: s.showWks, showChips: s.showChips, showCoolant: s.showCoolant, showColors: s.showColors, showPath: s.showPath, showContour: s.showContour, showEdges: s.showEdges, sound: s.snd && s.snd.v >= 2 ? s.sound === true : false, ui: { help: true, keys: true, keysTools: true, font: 16, dec: ',', nStep: 10, keysStart: 'last', speed0: 5, stopWarn: false, cabinStart: 'last', ...(s.ui || {}) }, snd: s.snd && s.snd.v >= 2 ? { vol: 60, spin: false, cut: false, rap: false, cool: false, ...s.snd } : { vol: (s.snd && s.snd.vol) ?? 60, spin: false, cut: false, rap: false, cool: false, v: 2 }
+      showMachine: s.showMachine, showTable: s.showTable, showWks: s.showWks, showChips: s.showChips === true, showCoolant: s.showCoolant, showColors: s.showColors, showPath: s.showPath, showContour: s.showContour, showEdges: s.showEdges, sound: s.snd && s.snd.v >= 2 ? s.sound === true : false, ui: { help: true, keys: true, keysTools: true, font: 16, dec: '.', nStep: 10, keysStart: 'last', speed0: 5, stopWarn: true, cabinStart: 'last', ...(s.ui || {}) }, snd: s.snd && s.snd.v >= 2 ? { vol: 60, spin: false, cut: false, rap: false, cool: false, ...s.snd } : { vol: (s.snd && s.snd.vol) ?? 60, spin: false, cut: false, rap: false, cool: false, v: 2 }
     };
   }
   function migrateMks(s) {

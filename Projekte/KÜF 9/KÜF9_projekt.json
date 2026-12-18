@@ -1,0 +1,102 @@
+{
+  "app": "pal-fraessimulator",
+  "v": 7,
+  "typ": "projekt",
+  "name": "KÜF9",
+  "code": "N1 G54\nN2 T1 TC1 M6\nN3 G94 F100 S1000 M13\nN4 G0 X-15 Y-15 Z2\nN5 G0 Z-8\nN6 G41 G45 D31 X10 Y16\nN7 G1 Y70\nN8 G3 X25 Y85 R15\nN9 G1 X45\nN10 G3 X75 Y85 R30\nN11 G1 X95\nN12 G3 X110 Y70 R15\nN13 G1 Y16\nN14 G1 X102 Y8\nN15 G1 X18\nN16 G1 X10 Y16\nN17 G46 G40 RR25\nN18 G0 Z2\nN19 G0 X-5 Y-5\nN20 G0 Z-5\nN21 G41 G45 D21 X18 Y8\nN22 G1 Y55 RN12\nN23 G1 X45 Y70\nN24 G1 X75\nN25 G1 X102 Y55 RN12\nN26 G1 Y8\nN27 G46 G40 RR15\nN28 G0 Z2\nN29 T2 TC1 M6\nN30 G94 F100 S2000 M13\nN31 G72 ZA-5 LP35.4 BP35.4 D2.5 V2 RN4 W2 AK0\nN32 G79 X60 Y39 Z0 AR45 W2\nN33 T3 TC1 M6\nN34 G94 F80 S1000 M13\nN35 G81 ZA-9.5 V2 W2\nN36 G77 R14 AN0 AI90 O4 IA60 JA39 Z-5\nN37 T4 TC1 M6\nN38 G94 F80 S1500 M13\nN39 G81 ZA-20 V2 W2\nN40 G77 R14 AN0 AI90 O4 IA60 JA39 Z-5\nZ100\nN41 M30",
+  "tools": [
+    {
+      "nr": 1,
+      "name": "Schaftfräser",
+      "type": "flat",
+      "D": 25,
+      "rc": 0,
+      "angle": 118,
+      "tipD": 0,
+      "lc": 35,
+      "L": 55,
+      "z": 4
+    },
+    {
+      "nr": 2,
+      "name": "Schaftfräser",
+      "type": "flat",
+      "D": 8,
+      "rc": 0,
+      "angle": 118,
+      "tipD": 0,
+      "lc": 20,
+      "L": 35,
+      "z": 4
+    },
+    {
+      "nr": 3,
+      "name": "NC-Anbohrer",
+      "type": "center",
+      "D": 12,
+      "rc": 0,
+      "angle": 90,
+      "tipD": 0,
+      "lc": 20,
+      "L": 55,
+      "z": 2
+    },
+    {
+      "nr": 4,
+      "name": "Spiralbohrer",
+      "type": "drill",
+      "D": 8,
+      "rc": 0,
+      "angle": 118,
+      "tipD": 0,
+      "lc": 40,
+      "L": 50,
+      "z": 2
+    }
+  ],
+  "stock": {
+    "L": 120,
+    "B": 90,
+    "H": 15,
+    "x0": 160,
+    "y0": 75,
+    "mat": "alu",
+    "D": 80,
+    "SW": 80,
+    "n": 6
+  },
+  "zero": {
+    "G54": {
+      "x": 160,
+      "y": 75,
+      "z": 27
+    },
+    "G55": {
+      "x": 210,
+      "y": 115,
+      "z": 32
+    },
+    "G56": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "G57": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    }
+  },
+  "machine": {
+    "rapid": 8000,
+    "tcp": {
+      "x": 150,
+      "y": 75,
+      "z": 150
+    },
+    "maxRpm": 24000,
+    "res": 560,
+    "vise": false,
+    "chuck": false
+  }
+}

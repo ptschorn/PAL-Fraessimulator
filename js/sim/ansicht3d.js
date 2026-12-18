@@ -1182,7 +1182,7 @@
     GFX.showColors = S.showColors !== false;
     $('btnCols').hidden = false; $('btnCols').setAttribute('aria-pressed', String(GFX.showColors));
     $('btnCols').addEventListener('click', e => { GFX.showColors = !GFX.showColors; S.showColors = GFX.showColors; saveState(); e.currentTarget.setAttribute('aria-pressed', String(GFX.showColors)); GFX.dirty = true; });
-    GFX.showChips = S.showChips !== false; GFX.showCoolant = S.showCoolant !== false;
+    GFX.showChips = S.showChips === true;   // Späne standardmäßig aus GFX.showCoolant = S.showCoolant !== false;
     $('btnChips').hidden = false; $('btnCool').hidden = false; if (!VIEW2D) $('vsecFx').hidden = false; else hid3.set($('vsecFx'), false);
     $('btnChips').setAttribute('aria-pressed', String(GFX.showChips));
     $('btnCool').setAttribute('aria-pressed', String(GFX.showCoolant));
