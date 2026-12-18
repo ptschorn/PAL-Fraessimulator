@@ -824,14 +824,15 @@
     }
   }
   // Farbschema wie im Simulator (gemeinsame Einstellung „pal-theme“)
-  const themePref = () => { try { const t = localStorage.getItem('pal-theme'); return t === 'light' || t === 'system' ? t : 'dark'; } catch (e) { return 'dark'; } };
+  const themePref = () => { try { const t = localStorage.getItem('pal-theme'); return t === 'light' || t === 'grey' || t === 'system' ? t : 'dark'; } catch (e) { return 'dark'; } };
   const mqLight = matchMedia('(prefers-color-scheme: light)');
-  const applyTheme = () => { const t = themePref(); if (t === 'light' || (t === 'system' && mqLight.matches)) document.documentElement.dataset.theme = 'light'; else delete document.documentElement.dataset.theme; };
+  const applyTheme = () => { const t = themePref(), th = t === 'system' ? (mqLight.matches ? 'light' : '') : t === 'dark' ? '' : t; if (th) document.documentElement.dataset.theme = th; else delete document.documentElement.dataset.theme; };
   try { mqLight.addEventListener('change', () => { if (themePref() === 'system') applyTheme(); }); } catch (e) { /* alter Browser */ }
   $('edSet').addEventListener('click', () => {
     const seg = (key, opts, cur) => `<div class="seg" data-set="${key}">${opts.map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="${v === cur}">${t}</button>`).join('')}</div>`;
     const body = () => `<div class="edset">
-      <div class="edset-r"><div><b>Farbschema</b><span>gilt auch für den Simulator</span></div>${seg('theme', [['dark', 'Dunkel'], ['light', 'Hell'], ['system', 'System']], themePref())}</div>
+      <div class="edset-r"><div><b>Farbschema</b><span>gilt auch für den Simulator</span></div>${seg('theme', [['light', 'Hell'], ['grey', 'Grau'], ['dark', 'Dunkel'], ['system', 'System']], themePref())}</div>
+      <div class="edset-r"><div><b>Akzentfarbe</b><span>gilt auch für den Simulator</span></div>${seg('accent', [['green', 'Grün'], ['orange', 'Orange']], document.documentElement.dataset.accent === 'orange' ? 'orange' : 'green')}</div>
       <div class="edset-r"><div><b>Vorschau</b><span>rechts neben dem Formular oder in eigenem Fenster</span></div>${seg('prev', [['an', 'Anzeigen'], ['aus', 'Ausblenden'], ['fenster', 'Eigenes Fenster']], detached() ? 'fenster' : $('edPrevTog').getAttribute('aria-pressed') === 'true' ? 'an' : 'aus')}</div>
       <div class="edset-r"><div><b>Gespeicherte Blöcke</b><span>${whereTxt()}</span></div><button type="button" class="btn" data-sv>Verwalten …</button></div>
     </div>`;
@@ -841,6 +842,7 @@
       if (b.dataset.sv !== undefined) { B.removeEventListener('click', onClick); manageSaved(); return; }
       const k = b.parentElement.dataset.set; if (!k) return;
       if (k === 'theme') { try { localStorage.setItem('pal-theme', b.dataset.v); } catch (er) { /* ohne Speicher */ } applyTheme(); if (!detached()) $('edFrame').src = PREVURL(); else POP.location.href = PREVURL(); }
+      if (k === 'accent') { try { localStorage.setItem('pal-accent', b.dataset.v); } catch (er) { /* ohne Speicher */ } if (b.dataset.v === 'orange') document.documentElement.dataset.accent = 'orange'; else delete document.documentElement.dataset.accent; if (!detached()) $('edFrame').src = PREVURL(); else POP.location.href = PREVURL(); }
       if (k === 'prev') { if (b.dataset.v === 'fenster') detach(); else { if (detached()) { POP.close(); reattach(); } setInline(b.dataset.v === 'an'); } }
       B.innerHTML = body();
     };

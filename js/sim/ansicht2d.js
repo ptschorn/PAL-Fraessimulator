@@ -16,7 +16,7 @@
       full = true; GFX.dirty = true;
     };
     readCols();
-    new MutationObserver(readCols).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'style'] });   // style: Werkstofffarbe (--stock)
+    new MutationObserver(readCols).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-accent', 'style'] });   // style: Werkstofffarbe (--stock)
     const buildStock = () => {
       off = document.createElement('canvas'); off.width = UI.stock.nx; off.height = UI.stock.ny;
       offCtx = off.getContext('2d'); img = offCtx.createImageData(UI.stock.nx, UI.stock.ny);

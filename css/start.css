@@ -3,7 +3,7 @@
    Links Titel und Einstieg, rechts eine technische Zeichnung des Werkstücks, darunter die vier Bereiche. */
 #scr-start { padding: 0; overflow: auto; color: #e9ecef;
   background:
-    radial-gradient(1200px 600px at 78% 18%, rgba(5, 139, 140, .14), transparent 60%),
+    radial-gradient(1200px 600px at 78% 18%, rgba(var(--acc-rgb), .14), transparent 60%),
     #171b20; }
 .st { width: min(1240px, 100%); margin: 0 auto; padding: clamp(16px, 3vh, 40px) clamp(18px, 3vw, 40px) clamp(44px, 7vh, 80px); display: flex; flex-direction: column; gap: clamp(16px, 3vh, 34px); min-height: 100%; justify-content: flex-start; }
 /* senkrecht mittig, aber nie oben abgeschnitten (zentrierter Flex-Inhalt ließe sich auf kleinen Bildschirmen nicht nach oben scrollen) */
@@ -13,8 +13,8 @@
 .st-lead { margin: 18px 0 0; font-size: clamp(16px, 1.35vw, 19px); line-height: 1.55; color: #aeb6bf; max-width: 34em; }
 .st-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
 .st-cta, .st-sec { height: 50px; padding: 0 22px; border-radius: 10px; font: 600 16px var(--f-ui); cursor: pointer; transition: background .15s, border-color .15s, transform .15s; }
-.st-cta { border: 0; background: var(--accent); color: #fff; box-shadow: 0 8px 24px rgba(5, 139, 140, .3); }
-.st-cta:hover { background: #0a9a9b; transform: translateY(-1px); }
+.st-cta { border: 0; background: var(--accent); color: #fff; box-shadow: 0 8px 24px rgba(var(--acc-rgb), .3); }
+.st-cta:hover { background: var(--acc-hov); transform: translateY(-1px); }
 .st-sec { border: 1px solid rgba(255, 255, 255, .18); background: transparent; color: #e9ecef; }
 .st-sec:hover { border-color: rgba(255, 255, 255, .4); background: rgba(255, 255, 255, .04); }
 .st-meta { margin: 14px 0 0; font: 500 13px var(--f-mono); color: #8a939d; min-height: 1em; }
@@ -27,22 +27,22 @@
 .st-card { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; text-align: left; padding: 20px 20px 18px; 
   border-radius: 14px; border: 1px solid rgba(255, 255, 255, .08); background: rgba(255, 255, 255, .035); color: inherit; cursor: pointer;
   transition: border-color .18s, background .18s, transform .18s; }
-.st-card:hover { border-color: rgba(5, 139, 140, .6); background: rgba(255, 255, 255, .06); transform: translateY(-2px); }
+.st-card:hover { border-color: rgba(var(--acc-rgb), .6); background: rgba(255, 255, 255, .06); transform: translateY(-2px); }
 /* einheitlicher Tastaturfokus auf der Startseite */
-#scr-start .st-card:focus-visible { outline: 2px solid #3cc0bf; outline-offset: 3px; }
+#scr-start .st-card:focus-visible { outline: 2px solid var(--acc-hi); outline-offset: 3px; }
 .st-pic { display: block; width: calc(100% + 40px); height: clamp(128px, 19vh, 180px); margin: -20px -20px 10px; border-radius: 13px 13px 0 0; background: #1d2228; border-bottom: 1px solid rgba(255, 255, 255, .06); }
 .st-pic .pl { font: 600 10px var(--f-ui); fill: #8a939d; }
 .st-pic .ph { font: 600 9.5px var(--f-ui); letter-spacing: .08em; fill: #7d8792; }
 .st-pic .pn { font: 700 12px var(--f-ui); fill: #fff; }
 .st-pic .pc { font: 600 12px var(--f-mono); fill: #e9ecef; }
-.st-pic .g { fill: #6fb1ff; } .st-pic .a { fill: #3cc0bf; }
+.st-pic .g { fill: #6fb1ff; } .st-pic .a { fill: var(--acc-hi); }
 .st-pic .pm { font: 500 10.5px var(--f-mono); fill: #8a939d; }
-.st-pic .pa { font: 700 11px var(--f-mono); fill: #3cc0bf; }
+.st-pic .pa { font: 700 11px var(--f-mono); fill: var(--acc-hi); }
 .st-pic .pk { font: 700 10px var(--f-ui); fill: #fff; }
 .st-t { font: 600 19px var(--f-ui); color: #fff; }
 .st-d { font-size: 14.5px; line-height: 1.5; color: #a3acb6; }
 .st-s { margin-top: auto; padding-top: 8px; font: 500 12.5px var(--f-mono); color: #8a939d; }
-.st-go { position: absolute; right: 18px; bottom: 16px; font-size: 20px; color: #3cc0bf; opacity: 0; transform: translateX(-4px); transition: opacity .18s, transform .18s; }
+.st-go { position: absolute; right: 18px; bottom: 16px; font-size: 20px; color: var(--acc-hi); opacity: 0; transform: translateX(-4px); transition: opacity .18s, transform .18s; }
 #scr-start .st-card:hover .st-go, #scr-start .st-card:focus-visible .st-go { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) { .st-card, .st-cta, .st-go { transition: none; } .st-card:hover, .st-cta:hover { transform: none; } }
 
@@ -107,5 +107,5 @@ body[data-area="tutorial"] .softkeys .sk.ak-tutorial { display: block; }
 .st-lead2 { margin-top: 10px; }
 
 /* Einstiegspunkt (Tutorial, Freies Fräsen): hervorgehoben in der Farbe des Pfeils */
-.st-s.st-hl { font: 600 13.5px var(--f-ui); color: #3cc0bf; padding-right: 26px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-s.st-hl { font: 600 13.5px var(--f-ui); color: var(--acc-hi); padding-right: 26px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .st-s.st-hl:empty { display: none; }

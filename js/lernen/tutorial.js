@@ -265,7 +265,7 @@ const TUT = (() => {
     c.setLineDash([]);
     // Nullpunkt
     const [wx, wy] = T(0, 0);
-    c.fillStyle = '#058b8c'; c.beginPath(); c.arc(wx, wy, 5, 0, 7); c.fill();
+    c.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#058b8c'; c.beginPath(); c.arc(wx, wy, 5, 0, 7); c.fill();
     c.font = '600 12px IBM Plex Sans, sans-serif'; c.fillStyle = '#1c232b'; c.fillText('W', wx - 16, wy - 6);
     // Maße
     c.strokeStyle = '#1d4f86'; c.fillStyle = '#1d4f86'; c.lineWidth = 1; c.font = '600 12px IBM Plex Mono, monospace';

@@ -702,7 +702,7 @@
         cylGeo(gb, sy, zA, sg < 0 ? x - 34 : x + 26, sg < 0 ? x - 26 : x + 34, 60, CAST, 48, 'x');
         cylGeo(gb, sy, zA, sg < 0 ? x - 36 : x + 34, sg < 0 ? x - 34 : x + 36, 20, DARK, 24, 'x');
       }
-      cylGeo(gb, sy, zA - 150, wx0 - 130, wx0 - 2, 46, DARK, 40, 'x');
+      cylGeo(gb, sy, zA - 150, wx0 - 66, wx0 - 2, 46, DARK, 40, 'x');   // Motor (kurz)
       rboxGeo(gb, wx0 - 40, sy - 40, zA - 170, wx0 - 2, sy + 40, zA - 60, 8, DARK);
       // hinterer Bettblock, trägt den feststehenden Ständer
       const yk0 = yC0 - 40;
@@ -787,12 +787,14 @@
       const pw = 190, pcx = xe1 + 200, py = ye0 - 190, pz = zBT0 - 20, ARM = [0.25, 0.27, 0.3];
       rboxGeo(gp, xe1 - 6, ye0 + 40, pz + 120, pcx + 30, ye0 + 100, pz + 180, 14, ARM, 'x');                // Arm aus der Seitenwand
       rboxGeo(gp, pcx - 30, py + 20, pz + 120, pcx + 30, ye0 + 100, pz + 180, 14, ARM, 'y');               // Arm nach vorn zum Pult
-      rboxGeo(gp, pcx - pw, py - 40, pz - 20, pcx + pw, py + 30, pz + 170, 16, [0.2, 0.21, 0.23], 'y');     // Tastatur
-      boxGeo(gp, pcx - pw + 15, py - 42, pz, pcx + pw - 15, py - 38, pz + 150, [0.32, 0.34, 0.37]);
-      cylGeo(gp, pcx - pw + 45, pz + 40, py - 60, py - 42, 18, [0.85, 0.1, 0.12], 28, 'y');
-      rboxGeo(gp, pcx - pw, py - 30, pz + 175, pcx + pw, py + 30, pz + 430, 18, SILV, 'y');                 // Bildschirm
-      boxGeo(gp, pcx - pw + 18, py - 32, pz + 195, pcx + pw - 18, py - 30, pz + 410, [0.92, 0.94, 0.97]);
-      for (let r = 0; r < 3; r++) for (let k = 0; k < 6; k++) { const bx = pcx - pw + 50 + k * (2 * pw - 100) / 5, bz = pz + 360 - r * 50; boxGeo(gp, bx - 10, py - 33, bz - 10, bx + 10, py - 32, bz + 10, [0.3 + 0.1 * k % 0.5, 0.5, 0.75]); }
+      // Pult wie in der ersten Version: ein dunkles Gehäuse, oben Bildschirm, unten links Tastatur, rechts gelbes Not-Halt-Feld
+      const PDARK = [0.2, 0.22, 0.25];
+      rboxGeo(gp, pcx - pw, py - 40, pz - 20, pcx + pw, py + 30, pz + 430, 16, PDARK, 'y');                // Pultgehäuse
+      boxGeo(gp, pcx - pw + 22, py - 42, pz + 175, pcx + pw - 22, py - 38, pz + 405, [0.05, 0.09, 0.14]);   // Bildschirm
+      const kx1 = pcx + pw * 0.38;
+      boxGeo(gp, pcx - pw + 22, py - 42, pz + 10, kx1, py - 38, pz + 150, [0.55, 0.58, 0.62]);              // Tastatur
+      boxGeo(gp, kx1 + 18, py - 42, pz + 10, pcx + pw - 22, py - 38, pz + 150, [0.85, 0.75, 0.15]);         // Not-Halt-Feld
+      cylGeo(gp, (kx1 + 18 + pcx + pw - 22) / 2, pz + 80, py - 64, py - 42, 26, [0.85, 0.1, 0.12], 28, 'y'); // Not-Halt
       // Spindelkopf: fester Teil (Z-Schlitten mit Gabel) und Schwenkteil (Achse B, parallel zu Y) mit Drehpunkt PV über der Spindelnase
       const PV = PV0, D = PV + 14;
       const gh = { p: [], n: [], c: [] }, gw = { p: [], n: [], c: [] };
@@ -1301,16 +1303,20 @@
       const Rf = cs.m && cs.m.frame && cs.m.frame.R ? cs.m.frame.R : null;
       const hasTool = cs.tool >= 0 && S.tools[cs.tool];
       const LtT = hasTool ? (P => P[P.length - 1].z)(PAL.toolOutline(S.tools[cs.tool])) : 0;
-      let TM = M_ID, TA = M_ID, beta = 0;
+      let TM = M_ID, TA = M_ID, TM0 = M_ID, beta = 0;
       if (M && GFX.swivel) {
-        const [ax, b, cz] = swivelAngles(cs);
-        beta = b;
-        const sw = GFX.swivel;
-        TA = Math.abs(ax) > 1e-9 ? rotM('x', -ax, [0, sw.yA, sw.zA]) : M_ID;
-        const TC = Math.abs(cz) > 1e-9 ? rotM('z', -cz, [sw.xc, sw.yc, 0]) : M_ID;
-        TM = mulM(TA, TC);
+        const [ax0, b0, cz0] = swivelAngles(cs);
+        const sw = GFX.swivel, tabM = (ax, cz) => {
+          const A = Math.abs(ax) > 1e-9 ? rotM('x', -ax, [0, sw.yA, sw.zA]) : M_ID;
+          return [A, mulM(A, Math.abs(cz) > 1e-9 ? rotM('z', -cz, [sw.xc, sw.yc, 0]) : M_ID)];
+        };
+        TM0 = tabM(ax0, cz0)[1];   // Lage aus dem Programm: dort steht das Werkzeug
+        // Handbetrieb der Drehachsen (Grad): Tisch bzw. Kopf drehen weiter, die Werkzeugspitze bleibt stehen
+        const J = UI.SIM ? UI.SIM.jog : null, r = Math.PI / 180;
+        [TA, TM] = tabM(ax0 + (J ? J.a * r : 0), cz0 + (J ? J.c * r : 0));
+        beta = b0 + (J ? J.b * r : 0);
       }
-      const tipT = M ? apM(TM, [cs.pos.x, cs.pos.y, cs.pos.z]) : [cs.pos.x, cs.pos.y, cs.pos.z];
+      const tipT = M ? apM(TM0, [cs.pos.x, cs.pos.y, cs.pos.z]) : [cs.pos.x, cs.pos.y, cs.pos.z];
       const hv = [Math.sin(beta), 0, Math.cos(beta)];
       // Werkzeugachse ohne Maschine: wie programmiert (Werkstück bleibt liegen)
       const piv = M ? [tipT[0] + hv[0] * (LtT + M.PV), tipT[1] + hv[1] * (LtT + M.PV), tipT[2] + hv[2] * (LtT + M.PV)] : null;

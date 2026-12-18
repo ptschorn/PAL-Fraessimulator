@@ -114,17 +114,18 @@
     try { s = JSON.parse(localStorage.getItem(STORE_KEY)); } catch (e) { s = null; }
     const d = clone(DEFAULTS);
     // erster Start: kein Projekt geladen – leeres Programm mit Standard-Werkzeugtabelle
-    if (!s || !s.tools) return { ...d, ...clone(EXAMPLES.find(x => x.id === 'vorlage').setup), code: '', cur: { id: null, name: '' }, v: 7, ui: { help: true, keys: true, keysTools: true, font: 16, dec: ',', nStep: 10, keysStart: 'last', speed0: 10, stopWarn: false, cabinStart: 'last' }, snd: { vol: 60, spin: false, cut: false, rap: false, cool: false, v: 2 } };
+    if (!s || !s.tools) return { ...d, ...clone(EXAMPLES.find(x => x.id === 'vorlage').setup), code: '', cur: { id: null, name: '' }, v: 7, ui: { help: true, keys: true, keysTools: true, font: 16, dec: ',', nStep: 10, keysStart: 'last', speed0: 5, sp5: 1, stopWarn: false, cabinStart: 'last' }, snd: { vol: 60, spin: false, cut: false, rap: false, cool: false, v: 2 } };
     if (!(s.v >= 2)) { for (const t of d.tools) if (!s.tools.some(x => x.nr === t.nr)) s.tools.push(t); s.v = 2; }
     const v0 = s.v || 0;
     if (!(v0 >= 4)) migrateMks(s); else if (v0 === 6) unshiftVise(s);
     if (!(v0 >= 5)) { if (s.machine && (!s.machine.res || s.machine.res === 360)) s.machine.res = 560; }   // Standard jetzt „fein“
+    if (s.ui && !s.ui.sp5) { if (s.ui.speed0 === 10) s.ui.speed0 = 5; s.ui.sp5 = 1; }   // Standard jetzt 5×
     s.v = 7;
     return { v: 7,
       stock: { ...d.stock, ...s.stock }, zero: { ...d.zero, ...s.zero },
       machine: { ...d.machine, ...s.machine, tcp: { ...d.machine.tcp, ...(s.machine || {}).tcp } },
       tools: s.tools, code: typeof s.code === 'string' ? s.code : EXAMPLES[0].code, cur: s.cur || { id: null, name: '' },
-      showMachine: s.showMachine, showTable: s.showTable, showWks: s.showWks, showChips: s.showChips, showCoolant: s.showCoolant, showColors: s.showColors, showPath: s.showPath, showContour: s.showContour, showEdges: s.showEdges, sound: s.snd && s.snd.v >= 2 ? s.sound === true : false, ui: { help: true, keys: true, keysTools: true, font: 16, dec: ',', nStep: 10, keysStart: 'last', speed0: 10, stopWarn: false, cabinStart: 'last', ...(s.ui || {}) }, snd: s.snd && s.snd.v >= 2 ? { vol: 60, spin: false, cut: false, rap: false, cool: false, ...s.snd } : { vol: (s.snd && s.snd.vol) ?? 60, spin: false, cut: false, rap: false, cool: false, v: 2 }
+      showMachine: s.showMachine, showTable: s.showTable, showWks: s.showWks, showChips: s.showChips, showCoolant: s.showCoolant, showColors: s.showColors, showPath: s.showPath, showContour: s.showContour, showEdges: s.showEdges, sound: s.snd && s.snd.v >= 2 ? s.sound === true : false, ui: { help: true, keys: true, keysTools: true, font: 16, dec: ',', nStep: 10, keysStart: 'last', speed0: 5, stopWarn: false, cabinStart: 'last', ...(s.ui || {}) }, snd: s.snd && s.snd.v >= 2 ? { vol: 60, spin: false, cut: false, rap: false, cool: false, ...s.snd } : { vol: (s.snd && s.snd.vol) ?? 60, spin: false, cut: false, rap: false, cool: false, v: 2 }
     };
   }
   function migrateMks(s) {
@@ -155,7 +156,7 @@
     saveTimer = setTimeout(() => { if (window.__palNoSave) return; try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch (e) { /* ohne Speicher */ } }, 400);
   }
 
-  const SIM = { res: null, T: 0, playing: false, stopAt: null, speed: 10, single: false, cur: { mi: 0, u: 0 }, dyn: [], dynKeys: new Set(), profs: [], status: 'Bereit', flash: 0, jog: { x: 0, y: 0, z: 0 } };
+  const SIM = { res: null, T: 0, playing: false, stopAt: null, speed: 5, single: false, cur: { mi: 0, u: 0 }, dyn: [], dynKeys: new Set(), profs: [], status: 'Bereit', flash: 0, jog: { x: 0, y: 0, z: 0, a: 0, b: 0, c: 0 } };   // a, b, c: Drehachsen in Grad
   let stock = null;
   let screen = 'prog';
 
@@ -405,7 +406,8 @@
     if (SIM.T < m.t0) return { pos: add(m.pts[0]), m, tool: m.tool };
     return { pos: add(posAt(m, SIM.T)), m, tool: m.tool };
   }
-  const jogZero = () => { const j = SIM.jog; if (j.x || j.y || j.z) { j.x = j.y = j.z = 0; GFX.dirty = true; if (jogSyncFn) jogSyncFn(); } };
+  const jogOn = () => { const j = SIM.jog; return !!(j.x || j.y || j.z || j.a || j.b || j.c); };
+  const jogZero = () => { const j = SIM.jog; if (jogOn()) { j.x = j.y = j.z = j.a = j.b = j.c = 0; GFX.dirty = true; if (jogSyncFn) jogSyncFn(); } };
   let jogSyncFn = null;   // Anzeige des Handbetriebs aktualisieren (gesetzt weiter unten)
 
   /* ---------------- Meldungen ---------------- */
@@ -515,7 +517,7 @@
   $('btnEnd').addEventListener('click', toEnd);
   $('btnReset').addEventListener('click', () => { SIM.playing = false; resetSim(); setStatus('Bereit'); renderMessages(); renderEditor(); renderPlist(); });
   $('speedSel').addEventListener('change', e => { SIM.speed = +e.target.value; });
-  $('speedSel').value = String(S.ui.speed0 || 10); if (!$('speedSel').value) $('speedSel').value = '10';
+  $('speedSel').value = String(S.ui.speed0 || 5); if (!$('speedSel').value) $('speedSel').value = '5';
   SIM.speed = +$('speedSel').value;
   const tl = $('timeline');
   tl.addEventListener('input', () => { SIM.playing = false; seek(+tl.value / 1000 * SIM.res.total); setStatus('Pause'); });
@@ -632,6 +634,9 @@
      der Versatz gilt bis „Zurück zur Programmposition“, Reset oder Zyklus-Start. Es wird nicht zerspant. */
   {
     let inc = 1, rep = null, endMsg = '';
+    const ROT_LIM = { a: 110, b: 90, c: 0 };   // Schwenkbereich der Wiege (A) und des Kopfes (B); C ohne Anschlag
+    // aktuelle Winkel der Drehachsen in Grad (Programm + Handbetrieb)
+    const angNow = () => { const r = SIM.res ? swivelAngles(currentState()) : [0, 0, 0], j = SIM.jog, d = 180 / Math.PI; return { a: r[0] * d + j.a, b: r[1] * d + j.b, c: r[2] * d + j.c }; };
     // Software-Endschalter: Werkzeugspitze bleibt über dem Tisch (Tischfläche in X/Y, Z ab Tischoberfläche bis über den Wechselpunkt)
     const limits = () => {
       const T = GFX.tableRect || { x0: MO.x, y0: MO.y, x1: MO.x + 420, y1: MO.y + 230 };
@@ -642,12 +647,15 @@
     };
     const note = $('jogNote'), back = $('jogBack');
     const sync = () => {
-      const j = SIM.jog, on = !!(j.x || j.y || j.z);
+      const j = SIM.jog, on = jogOn(), rot = !!(j.a || j.b || j.c);
       back.disabled = !on;
+      const ang = angNow();
+      for (const k of ['a', 'b', 'c']) $('jogAng' + k.toUpperCase()).textContent = `${k.toUpperCase()} ${fmt(ang[k])}°`;
       $('jogInfo').textContent = on ? 'verfahren' : '';
       // Werkzeugspitze gegen das Rohteil prüfen (Höhenfeld): angekratzt oder im Material
       let msg = 'Taste kurz tippen: ein Schritt. Gedrückt halten: fährt weiter.', cls = '';
-      if (on && stock) {
+      if (rot) msg = GFX.showMachine ? 'Drehachsen verfahren: Tisch (A, C) bzw. Kopf (B) sind geschwenkt.' : 'Drehachsen verfahren – sichtbar nur mit eingeblendeter Maschine (Ansicht → Maschine).';
+      else if (on && stock) {
         const p = currentState().pos, i = Math.floor((p.x - stock.x0) / stock.cx), k = Math.floor((p.y - stock.y0) / stock.cy);
         const t = currentState().tool, R = t >= 0 && S.tools[t] ? S.tools[t].D / 2 : 0;
         let top = -Infinity;   // höchste Stelle des Rohteils unter dem Werkzeug
@@ -671,6 +679,20 @@
     jogSyncFn = sync;
     const step = (ax, dir) => {
       if (SIM.playing) { pause(); }
+      if (ax === 'a' || ax === 'b' || ax === 'c') {
+        // Drehachsen in Grad; Grenzen gelten für den Gesamtwinkel (Programm + Handbetrieb)
+        const tot = angNow()[ax], prog = tot - SIM.jog[ax], lim = ROT_LIM[ax];
+        let want = tot + dir * inc;
+        endMsg = '';
+        if (lim && (want > lim + 1e-9 || want < -lim - 1e-9)) {
+          want = Math.min(lim, Math.max(-lim, want));
+          endMsg = `Software-Endschalter ${ax.toUpperCase()}${dir > 0 ? '+' : '−'} erreicht (±${lim}°).`;
+          stopRep();
+        }
+        if (!lim) want = ((want + 180) % 360 + 360) % 360 - 180;   // C dreht endlos, Anzeige −180 … 180°
+        SIM.jog[ax] = Math.round((want - prog) * 1e4) / 1e4;
+        GFX.dirty = true; sync(); return;
+      }
       const cur = currentState().pos[ax], base = cur - SIM.jog[ax], [lo, hi] = limits()[ax];
       let want = cur + dir * inc;
       endMsg = '';
@@ -720,23 +742,25 @@
       sel.hidden = true; sel.after(seg); sel._seg = seg;
     }
     const syncSegs = () => { for (const sel of segSels) for (const b of sel._seg.children) b.setAttribute('aria-pressed', String(b.dataset.v === sel.value)); };
-    // Farbschema: hell, dunkel oder wie das Betriebssystem
-    const themePref = () => { try { const t = localStorage.getItem('pal-theme'); return t === 'light' || t === 'system' ? t : 'dark'; } catch (e) { return 'dark'; } };
+    // Farbschema: hell, grau, dunkel oder wie das Betriebssystem
+    const themePref = () => { try { const t = localStorage.getItem('pal-theme'); return t === 'light' || t === 'grey' || t === 'system' ? t : 'dark'; } catch (e) { return 'dark'; } };
     const mqLight = matchMedia('(prefers-color-scheme: light)');
     const applyTheme = () => {
-      const t = themePref(), light = t === 'light' || (t === 'system' && mqLight.matches);
-      if (light) document.documentElement.dataset.theme = 'light'; else delete document.documentElement.dataset.theme;
+      const t = themePref(), th = t === 'system' ? (mqLight.matches ? 'light' : '') : t === 'dark' ? '' : t;
+      if (th) document.documentElement.dataset.theme = th; else delete document.documentElement.dataset.theme;
     };
     try { mqLight.addEventListener('change', () => { if (themePref() === 'system') { applyTheme(); GFX.dirty = true; } }); } catch (e) { /* alter Browser */ }
     const syncSet = () => {
       const th = themePref();
       for (const b of $$('#setTheme [data-th]')) b.setAttribute('aria-pressed', String(b.dataset.th === th));
+      const acc = document.documentElement.dataset.accent === 'orange' ? 'orange' : 'green';
+      for (const b of $$('#setAccent [data-acc]')) b.setAttribute('aria-pressed', String(b.dataset.acc === acc));
       $('setRes').value = String(S.machine.res);
       $('setFont').value = String(S.ui.font || 16);
       press('#setDec', 'data-dec', S.ui.dec === '.' ? '.' : ',');
       $('setNStep').value = String(S.ui.nStep ?? 10);
       $('setKeys').value = S.ui.keysStart || 'last';
-      $('setSpeed').value = String(S.ui.speed0 || 10);
+      $('setSpeed').value = String(S.ui.speed0 || 5);
       press('#setStopWarn', 'data-v', S.ui.stopWarn ? '1' : '0');
       $('setCabin').value = S.ui.cabinStart || 'last';
       $('setVol').value = String(S.snd.vol ?? 60);
@@ -754,6 +778,12 @@
       const b = e.target.closest('[data-th]'); if (!b) return;
       try { localStorage.setItem('pal-theme', b.dataset.th); } catch (er) { /* ohne Speicher */ }
       applyTheme(); syncSet(); GFX.dirty = true;
+    });
+    $('setAccent').addEventListener('click', e => {
+      const b = e.target.closest('[data-acc]'); if (!b) return;
+      try { localStorage.setItem('pal-accent', b.dataset.acc); } catch (er) { /* ohne Speicher */ }
+      if (b.dataset.acc === 'orange') document.documentElement.dataset.accent = 'orange'; else delete document.documentElement.dataset.accent;
+      syncSet(); GFX.dirty = true;
     });
     $('setFont').addEventListener('change', e => { S.ui.font = +e.target.value; saveState(); applyFont(); renderEditor(); });
     $('setDec').addEventListener('click', e => {
@@ -860,7 +890,7 @@
     const p = cs.pos, w = m ? PAL.toWks(m.frame, p) : p;
     $('droX').textContent = fmt(w.x); $('droY').textContent = fmt(w.y); $('droZ').textContent = fmt(w.z);
     let rw = { x: 0, y: 0, z: 0 };
-    if (m && SIM.T < m.t1 - 1e-9 && (SIM.T > 0 || SIM.playing) && !(SIM.jog.x || SIM.jog.y || SIM.jog.z)) { const e = PAL.toWks(m.frame, m.pts[m.pts.length - 1]); rw = { x: e.x - w.x, y: e.y - w.y, z: e.z - w.z }; }
+    if (m && SIM.T < m.t1 - 1e-9 && (SIM.T > 0 || SIM.playing) && !jogOn()) { const e = PAL.toWks(m.frame, m.pts[m.pts.length - 1]); rw = { x: e.x - w.x, y: e.y - w.y, z: e.z - w.z }; }
     $('rwX').textContent = fmt(rw.x); $('rwY').textContent = fmt(rw.y); $('rwZ').textContent = fmt(rw.z);
     const ang = m ? swivelAngles(cs) : [0, 0, 0], pm = swivelTip(p, ang), dg = v => fmt(v * 180 / Math.PI, 1).replace(/,0$/, '') + '°';
     const angTxt = [['A', ang[0]], ['B', ang[1]], ['C', ang[2]]].filter(q => Math.abs(q[1]) > 1e-6).map(q => `  ${q[0]} ${dg(q[1])}`).join('');

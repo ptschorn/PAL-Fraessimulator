@@ -217,11 +217,11 @@ const LERN = (() => {
     const readTH = () => {
       const cs = getComputedStyle(document.documentElement), g = n => cs.getPropertyValue(n).trim();
       const light = document.documentElement.dataset.theme === 'light';
-      TH = { stock: g('--cv-stock') || '#69737e', line: g('--cv-stock-line'), sep: g('--cv-sep'), faint: g('--cv-faint'), label: g('--cv-label'), bg: g('--view-bg'),
+      TH = { acc: g('--accent') || '#058b8c', hi: g('--acc-hi') || '#3cc0bf', rgb: g('--acc-rgb') || '5, 139, 140', hrgb: g('--acc-hi-rgb') || '79, 195, 194', stock: g('--cv-stock') || '#69737e', line: g('--cv-stock-line'), sep: g('--cv-sep'), faint: g('--cv-faint'), label: g('--cv-label'), bg: g('--view-bg'),
         a: light ? [150, 159, 169] : [70, 79, 90], b: light ? [96, 106, 117] : [34, 40, 48] };
       P.dirty = true;
     };
-    new MutationObserver(readTH).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    new MutationObserver(readTH).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-accent'] });
     function shade(z) {
       const f = Math.max(0, Math.min(1, -z / ST.H)), a = TH.a, b = TH.b;
       return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * f)).join(',')})`;
@@ -328,7 +328,7 @@ const LERN = (() => {
       ctx.lineWidth = 2;
       ctx.strokeStyle = '#ee6262'; ctx.beginPath(); ctx.moveTo(wx, wy); ctx.lineTo(wx + 26, wy); ctx.stroke();
       ctx.strokeStyle = '#46b862'; ctx.beginPath(); ctx.moveTo(wx, wy); ctx.lineTo(wx, wy - 26); ctx.stroke();
-      ctx.fillStyle = '#058b8c'; ctx.beginPath(); ctx.arc(wx, wy, 4.5, 0, 7); ctx.fill();
+      ctx.fillStyle = TH.acc; ctx.beginPath(); ctx.arc(wx, wy, 4.5, 0, 7); ctx.fill();
       ctx.font = '600 11px IBM Plex Mono, monospace';
       ctx.fillStyle = '#ee6262'; ctx.fillText('X+', wx + 28, wy + 4); ctx.fillStyle = '#46b862'; ctx.fillText('Y+', wx - 8, wy - 30);
       ctx.fillStyle = TH.label; ctx.fillText('W', wx - 14, wy + 14);
@@ -340,7 +340,7 @@ const LERN = (() => {
         const off = document.createElement('canvas'); off.width = cv.width; off.height = cv.height;
         const oc = off.getContext('2d'); oc.setTransform(dpr, 0, 0, dpr, 0, 0); oc.lineCap = oc.lineJoin = 'round';
         oc.beginPath(); oc.rect(ax, by, bx - ax, ay - by); oc.clip();
-        oc.strokeStyle = oc.fillStyle = '#3cc0bf';
+        oc.strokeStyle = oc.fillStyle = TH.hi;
         for (const m of P.ghost.moves) {
           const tl = SETUP.tools[m.tool]; if (m.kind === 'WZW' || !tl) continue;
           for (let i = 1; i < m.pts.length; i++) {
@@ -355,7 +355,7 @@ const LERN = (() => {
       // Ziel gestrichelt
       if (P.ghost && !P.ghostCut) for (const [map, clip] of clips) {
         ctx.save(); ctx.beginPath(); ctx.rect(...clip); ctx.clip();
-        ctx.setLineDash([5, 5]); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(79, 195, 194,.85)';
+        ctx.setLineDash([5, 5]); ctx.lineWidth = 3; ctx.strokeStyle = `rgba(${TH.hrgb},.85)`;
         for (const m of P.ghost.moves) if (m.kind !== 'WZW' && m.kind !== 'G0') strokePts(m.pts, map);
         ctx.restore();
       }
@@ -379,7 +379,7 @@ const LERN = (() => {
           for (let i = 1; i < pts.length; i++) {
             const a = toW(pts[i - 1]), b = toW(pts[i]); acc += Math.hypot(b.x - a.x, b.y - a.y);
             if (acc < 9) continue; acc = 0;
-            const [x, y] = Lo.T(b); ctx.strokeStyle = 'rgba(79, 195, 194,.6)';
+            const [x, y] = Lo.T(b); ctx.strokeStyle = `rgba(${TH.hrgb},.6)`;
             ctx.beginPath(); ctx.arc(x, y, tl.D / 2 * Lo.s, 0, 7); ctx.stroke();
           }
         });
@@ -392,16 +392,16 @@ const LERN = (() => {
       const c = cs(); if (!c) return;
       const tl = SETUP.tools[c.m.tool], r = tl ? tl.D / 2 : 2, p = toW(c.pos);
       const [tx, ty] = Lo.T(p);
-      ctx.setLineDash([]); ctx.lineWidth = 2; ctx.fillStyle = 'rgba(79, 195, 194,.22)'; ctx.strokeStyle = '#4fc3c2';
+      ctx.setLineDash([]); ctx.lineWidth = 2; ctx.fillStyle = `rgba(${TH.rgb},.22)`; ctx.strokeStyle = TH.hi;
       ctx.beginPath(); ctx.arc(tx, ty, Math.max(3, r * Lo.s), 0, 7); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#4fc3c2'; ctx.beginPath(); ctx.arc(tx, ty, 2, 0, 7); ctx.fill();
+      ctx.fillStyle = TH.hi; ctx.beginPath(); ctx.arc(tx, ty, 2, 0, 7); ctx.fill();
       ctx.save(); ctx.beginPath(); ctx.rect(0, Lo.topH + 4, w, Lo.sideH); ctx.clip();
       const [sx1, sz1] = Lo.S({ x: p.x - r, z: p.z }), [sx2] = Lo.S({ x: p.x + r, z: p.z });
-      ctx.fillStyle = 'rgba(5, 139, 140,.35)'; ctx.fillRect(sx1, sz1 - 40, sx2 - sx1, 40); ctx.strokeRect(sx1, sz1 - 40, sx2 - sx1, 40);
+      ctx.fillStyle = `rgba(${TH.rgb},.35)`; ctx.fillRect(sx1, sz1 - 40, sx2 - sx1, 40); ctx.strokeRect(sx1, sz1 - 40, sx2 - sx1, 40);
       ctx.restore();
       if (p.z > Lo.zTop + 6) {
         const [ux, uz] = Lo.S({ x: p.x, z: Lo.zTop + 6 });
-        ctx.fillStyle = '#4fc3c2'; ctx.font = '600 11px IBM Plex Sans, sans-serif'; ctx.fillText(`↑ Z ${nS(p.z)}`, ux + Math.max(6, r * Lo.s + 4), uz + 12);
+        ctx.fillStyle = TH.hi; ctx.font = '600 11px IBM Plex Sans, sans-serif'; ctx.fillText(`↑ Z ${nS(p.z)}`, ux + Math.max(6, r * Lo.s + 4), uz + 12);
       }
     }
 

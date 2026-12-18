@@ -209,7 +209,7 @@ textarea.ans:focus { box-shadow: 0 0 0 3px var(--accent-line); }
 .htab td { padding: 7px 10px; border-top: 1px solid var(--line); vertical-align: top; }
 .htab tr:first-child td { border-top: 0; }
 .htab td:first-child { width: 190px; font-weight: 600; color: var(--ink); white-space: nowrap; }
-.hbox { background: rgba(5, 139, 140, .1); border: 1px solid rgba(5, 139, 140, .4); border-radius: 10px; padding: 12px 14px; margin: 10px 0; }
+.hbox { background: rgba(var(--acc-rgb), .1); border: 1px solid rgba(var(--acc-rgb), .4); border-radius: 10px; padding: 12px 14px; margin: 10px 0; }
 .hrow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
 .hrow .hfig { margin-top: 4px; }
 @media (max-width: 900px) { .hrow { grid-template-columns: minmax(0, 1fr); } .htab td:first-child { width: auto; white-space: normal; } .hart { padding: 14px 16px 40px; } }
