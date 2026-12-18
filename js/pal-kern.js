@@ -305,6 +305,8 @@ const PAL = (() => {
       let dur = feed > 0 ? L / feed * 60 : 0;
       if (extra.dwell) dur += extra.dwell;
       if (L < 1e-9 && !extra.dwell) return;
+      // Drehzahl darf nach M3/M4 (M13/M14) auch in einem späteren Satz kommen – sie muss aber vor der ersten Arbeitsbewegung stehen
+      if (kind !== 'G0' && kind !== 'WZW' && !extra.dwell && sn.spindle !== 'M5' && !(sn.n > 0)) msg('warn', line, 'Bewegung im Arbeitsgang ohne Drehzahl: S fehlt (z. B. S1500 vor oder in diesem Satz).', 'noS' + sn.tool);
       moves.push({
         kind, line, pts, cl, len: L, dur, t0: t, t1: t + dur, ...sn,
         tool: extra.tool !== undefined ? extra.tool : sn.tool,
@@ -1657,7 +1659,6 @@ const PAL = (() => {
         if (m === 14) { st.spindle = 'M4'; st.coolant = true; }
         if (m === 8) st.coolant = true;
       }
-      if (st.spindle !== 'M5' && rpm() <= 0 && ms.some(m => [3, 4, 13, 14].includes(m))) msg('warn', ln, 'Spindel eingeschaltet, aber keine Drehzahl S programmiert.');
       if (st.spMode === 96 && rpm() >= st.maxRpm - 1e-6 && st.S > 0) msg('warn', ln, `G96: Die Drehzahl wird auf die Höchstdrehzahl ${st.maxRpm} 1/min begrenzt.`, 'maxrpm');
 
       // ---- Sonderfunktionen
