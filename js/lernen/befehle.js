@@ -13,7 +13,7 @@ const BEF = (() => {
     ['Nullpunkte und Transformationen', [['G50', 'Verschiebungen und Drehungen aufheben', 'g50'], ['G51', 'einstellbaren Nullpunkt setzen', 'g51'], ['G53', 'alle Nullpunkte aufheben', 'g53'], ['G54 … G57', 'einstellbare Nullpunkte', 'g54'],
       ['G58', 'Nullpunkt polar verschieben / drehen', 'g58'], ['G59', 'Nullpunkt verschieben / drehen', 'g59'], ['G15 G16', 'Bearbeitungsebene schwenken', 'g1516'], ['G66', 'Spiegeln an X und/oder Y', 'g66']]],
     ['Maßangaben und Ebenen', [['G70 G71', 'Maße in Zoll / Millimeter', 'g7071'], ['G90 G91', 'Absolutmaß / Kettenmaß', 'g9091'], ['G17 G18 G19', 'Bearbeitungsebene XY / ZX / YZ', 'ebenen']]],
-    ['Schnittgrößen', [['G94 G95', 'Vorschub in mm/min / mm/U', 'g9495'], ['G96 G97', 'Schnittgeschwindigkeit / Drehzahl', 'g9697'], ['G92', 'Drehzahlbegrenzung', 'g9697']]],
+    ['Schnittgrößen', [['G94 G95', 'Vorschub in mm/min / mm/U', 'g9495'], ['G97 G96', 'Drehzahl in 1/min / vc in m/min', 'g9697'], ['G92', 'Drehzahlbegrenzung', 'g9697']]],
     ['Programmtechniken', [['%  N  M30', 'Aufbau eines Programms', 'aufbau'], ['G22', 'Unterprogrammaufruf', 'g22'], ['G23', 'Programmteilwiederholung', 'g23']]],
     ['Konturtaschenzyklus', [['G34', 'Eröffnung des Konturtaschenzyklus', 'g34'], ['G35', 'Schrupptechnologie', 'g34'], ['G36', 'Restschruppen', 'g34'], ['G37', 'Schlichttechnologie', 'g34'],
       ['G38', 'Konturbeschreibung Tasche / Insel', 'g38'], ['G80', 'Abschluss der Konturbeschreibung', 'g38'], ['G39', 'Aufruf des Konturtaschenzyklus', 'g39']]],
