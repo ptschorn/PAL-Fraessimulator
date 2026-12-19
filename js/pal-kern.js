@@ -681,7 +681,7 @@ const PAL = (() => {
       const { p, zS, zSafe, zBot, vf, tl, cl, go } = cx;
       if (!tl) fail(cx.ln, 'Taschenzyklus ohne Werkzeug.');
       const rt = tl.D / 2, step = Math.max(0.2, 0.7 * tl.D);
-      if (['drill', 'center', 'tap'].includes(tl.type) || (tl.type === 'chamfer' && W.QM !== -1))
+      if (['drill', 'tap'].includes(tl.type) || ((tl.type === 'chamfer' || tl.type === 'center') && W.QM !== -1))   // Fasen (QM−1) auch mit NC-Anbohrer
         msg('warn', cx.ln, `T${tl.nr} ist ein ${TOOLNAME[tl.type]} – Taschen und Nuten fräst man mit einem Schaftfräser. Wegen der Werkzeugspitze bleibt der Boden uneben und wirkt weniger tief.`, 'pkt' + cx.ln + '_' + tl.nr);
       const AK = W.AK || 0, AL = W.AL || 0, E = W.E > 0 ? W.E : vf;
       const H = W.H === undefined ? 1 : W.H;
@@ -878,6 +878,13 @@ const PAL = (() => {
         const tip = zTop => zTop - CB * k / 2 - (rc - r0) * k;
         const dIn = rc - CB / 2;          // Abstand Bahn ↔ Kante (positiv: Bahn liegt in der Tasche)
         const zTopP = zS;
+        // Spitze unter dem Taschenboden? Dann fräst die Fase eine Rille in den Boden (Arbeitspunkt CM zu weit außen)
+        const dip = zBot - tip(zTopP);
+        if (dip > 1e-3) {
+          const cmMax = Math.floor(100 * ((zTopP - zBot - CB * k / 2) / k) / (rt - r0)), cmMin = Math.ceil(100 * (CB / 2) / (rt - r0));
+          msg('warn', cl, `QM-1: Die Spitze von T${tl.nr} taucht ${fmt(dip)} mm unter den Taschenboden – die Fase fräst eine Rille in den Boden. `
+            + (cmMax >= cmMin ? `Abhilfe: CM kleiner wählen (CM${cmMin} bis CM${cmMax}).` : `Die Tasche ist für diese Fase zu flach: CB verkleinern oder ein Werkzeug mit stumpfer Spitze (Fasfräser) nehmen.`), 'cbdip' + cl);
+        }
         const run = (fn, sx, sy, zt) => { up(); enter(sx, sy, zt, true); fn(zt); up(); };
         if (g === 72 || g === 74) {
           const rcIn = g === 74 ? W.BP / 2 : (W.RN || 0);

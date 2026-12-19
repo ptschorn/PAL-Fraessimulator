@@ -39,7 +39,7 @@ N90 M30 (PROGRAMMENDE)`,
 <p>Eilgang ist zum <b>Positionieren</b> da: zum Werkzeugwechsel, über den nächsten Bearbeitungspunkt, nach oben aus dem Material. Im Material darf nie im Eilgang gefahren werden – der Simulator meldet dann eine Kollision.</p>
 <p>Mit <code>X Y Z</code> wird der Zielpunkt angegeben. Fehlt eine Achse, bleibt sie stehen. In der Vorschau ist der Eilgang <b>rot gestrichelt</b>.</p>
 <p>Nach PAL 2020 gibt es bei G0 <b>keine Positionierlogik</b> mehr: Mit X, Y und Z in einem Satz fahren alle Achsen gleichzeitig auf einer Geraden. Deshalb in zwei Sätzen programmieren – beim Anfahren erst X/Y, dann Z, beim Wegfahren erst Z, dann X/Y.</p>`,
-    p: [['X Y Z', 'Zielpunkt (G90 absolut, G91 inkremental)'], ['XA XI …', 'eine Achse absolut bzw. inkremental']],
+    p: [['X Y Z', 'Zielpunkt (G90 absolut, G91 inkremental)'], ['XA XI …', 'einzelne Achse absolut bzw. inkremental']],
     m: 'Erst in Z auf sichere Höhe, dann in X/Y – und nur außerhalb des Materials im Eilgang fahren.',
     ex: T1 + `G0 X10 Y10 Z50 (UEBER DEN ERSTEN PUNKT)
 G0 Z2 (SICHERHEITSABSTAND)
@@ -59,7 +59,7 @@ M30`,
 <p>Der Vorschub steht im selben oder einem früheren Satz, z. B. <code>F300</code> = 300 mm/min (bei G94). Er ist modal und gilt, bis ein neuer Wert kommt.</p>
 <p>G1 ist der <b>Einschaltzustand</b>: Steht beim Programmstart noch keine Wegbedingung, gilt G1 (mit F0 – also erst einen Vorschub programmieren).</p>
 <p>In der Vorschau sind G1-Bahnen <b>grün</b>; das zerspante Material wird dunkler dargestellt.</p>`,
-    p: [['X Y Z', 'Endpunkt der Geraden'], ['D AS', 'Länge und Winkel (eigene Lektion)'], ['RN', 'Rundung / Fase zum nächsten Element']],
+    p: [['X Y Z', 'Endpunkt der Geraden'], ['D AS', 'Länge und Winkel (eigene Lektion)'], ['RN', 'Rundung (+) / Fase (−) zum nächsten Element'], ['F', 'Vorschub in mm/min (modal, gilt weiter)']],
     m: 'Ohne Vorschub F kann G1 nicht fahren – F einmal setzen, danach gilt er weiter.',
     ex: T1 + `G0 X20 Y20 Z2
 G1 Z-2 F150 (EINTAUCHEN MIT KLEINEM VORSCHUB)
@@ -102,7 +102,7 @@ M30`,
 <p>Angegeben werden der <b>Endpunkt X Y</b> und der <b>Mittelpunkt</b>. Mit <code>I</code> und <code>J</code> wird der Mittelpunkt <b>inkremental vom Startpunkt</b> aus angegeben: I ist der Abstand in X, J der Abstand in Y – jeweils mit Vorzeichen.</p>
 <p>Beispiel: Start X20 Y40, Mittelpunkt X40 Y40 → <code>I20 J0</code>. Ist ein Wert 0, darf er entfallen: <code>I20</code> genügt. In der Vorschau sind G2-Bögen <b>blau</b>.</p>
 <p>Statt I/J kann der Bogen auch über den <b>Radius R</b> (eigener Eintrag „Kreisbögen mit Radius R“) oder den absoluten Mittelpunkt IA/JA programmiert werden.</p>`,
-    p: [['X Y', 'Endpunkt des Bogens'], ['I J', 'Mittelpunkt, inkremental vom Startpunkt (ein Wert 0 darf entfallen)']],
+    p: [['X Y', 'Endpunkt des Bogens'], ['I J', 'Mittelpunkt, inkremental vom Startpunkt (ein Wert 0 darf entfallen)'], ['IA JA', 'Mittelpunkt absolut (statt I J)'], ['R', 'Radius statt Mittelpunkt (R− für Bogen > 180°, eigene Lektion)'], ['AO', 'Öffnungswinkel (statt Endpunkt)'], ['RN', 'Rundung (+) / Fase (−) zum nächsten Element'], ['AS', 'Anstiegswinkel der Verfahrstrecke']],
     m: 'I und J immer vom Startpunkt des Bogens zum Mittelpunkt messen – nicht vom Nullpunkt.',
     ex: T1 + `G0 X20 Y40 Z2
 G1 Z-2
@@ -123,7 +123,7 @@ M30`,
     d: `<p><code>G3</code> fräst einen Kreisbogen <b>gegen den Uhrzeigersinn</b> – von oben auf die XY-Ebene gesehen. Die Adressen sind dieselben wie bei G2.</p>
 <p>Angegeben werden der <b>Endpunkt X Y</b> und mit <code>I</code> und <code>J</code> der <b>Mittelpunkt, inkremental vom Startpunkt</b> aus: I ist der Abstand in X, J der Abstand in Y – jeweils mit Vorzeichen.</p>
 <p>Beispiel: Start X60 Y20, Mittelpunkt X40 Y20 → <code>I-20 J0</code>. Mit I/J ist auch ein <b>Vollkreis</b> möglich: Start- und Endpunkt sind dann gleich. G3-Bögen sind in der Vorschau <b>violett</b>.</p>`,
-    p: [['X Y', 'Endpunkt des Bogens'], ['I J', 'Mittelpunkt, inkremental vom Startpunkt (ein Wert 0 darf entfallen)']],
+    p: [['X Y', 'Endpunkt des Bogens'], ['I J', 'Mittelpunkt, inkremental vom Startpunkt (ein Wert 0 darf entfallen)'], ['IA JA', 'Mittelpunkt absolut (statt I J)'], ['R', 'Radius statt Mittelpunkt (R− für Bogen > 180°, eigene Lektion)'], ['AO', 'Öffnungswinkel (statt Endpunkt)'], ['RN', 'Rundung (+) / Fase (−) zum nächsten Element'], ['AS', 'Anstiegswinkel der Verfahrstrecke']],
     m: 'G2 = Uhrzeigersinn, G3 = Gegenuhrzeigersinn – immer von oben betrachtet.',
     ex: T1 + `G0 X60 Y20 Z2
 G1 Z-2
@@ -294,7 +294,7 @@ M30`,
     d: `<p>Bei Teilen mit Winkeln und Radien ist es oft einfacher, Punkte <b>polar</b> anzugeben: über einen <b>Pol</b>, den <b>Abstand RP</b> und den <b>Winkel AP</b>.</p>
 <p><code>G10</code> fährt polar im Eilgang, <code>G11</code> polar mit Vorschub auf einer Geraden. Der Pol wird mit <code>IA JA</code> (absolut) oder <code>I J</code> (inkremental zur Werkzeugposition) gesetzt und bleibt gespeichert.</p>
 <p>AP ist der Winkel zur X-Achse, gegen den Uhrzeigersinn positiv. Mit <code>AI</code> wird der Winkel inkremental zum letzten Punkt angegeben.</p>`,
-    p: [['IA JA', 'Pol absolut'], ['I J', 'Pol inkremental zur Werkzeugposition'], ['RP', 'Polarradius (Abstand zum Pol)'], ['AP', 'Polarwinkel absolut'], ['AI', 'Polarwinkel inkremental'], ['Z', 'Höhe (bei G10)']],
+    p: [['IA JA', 'Pol absolut'], ['I J', 'Pol inkremental zur Werkzeugposition'], ['RP', 'Polarradius (Abstand zum Pol)'], ['AP', 'Polarwinkel absolut'], ['AI', 'Polarwinkel inkremental'], ['Z', 'Höhe (bei G10)'], ['RN', 'Rundung (+) / Fase (−) zum nächsten Element (G11)']],
     m: 'Der Pol bleibt gespeichert – er muss nur einmal angegeben werden.',
     ex: T1 + `G10 IA50 JA40 RP30 AP0 Z2 (POL SETZEN, ERSTER ECKPUNKT)
 G1 Z-2
@@ -318,7 +318,7 @@ M30`,
     id: 'g1213', k: 'G12 G13', t: 'G12 / G13 – Kreis um den Pol',
     d: `<p><code>G12</code> fährt einen Kreisbogen <b>um den Pol im Uhrzeigersinn</b>, <code>G13</code> <b>gegen den Uhrzeigersinn</b>. Der Pol ist dabei der Kreismittelpunkt, der Radius ergibt sich aus dem Abstand des Werkzeugs zum Pol.</p>
 <p>Angegeben wird nur der <b>Endwinkel AP</b> (absolut) oder der <b>überstrichene Winkel AI</b> (inkremental). Der Pol wird wie bei G10/G11 mit IA JA gesetzt oder bleibt vom vorherigen Satz erhalten.</p>`,
-    p: [['IA JA', 'Pol = Kreismittelpunkt'], ['AP', 'Endwinkel absolut'], ['AI', 'Winkel inkremental'], ['RP', 'Radius (optional)']],
+    p: [['IA JA', 'Pol = Kreismittelpunkt'], ['AP', 'Endwinkel absolut'], ['AI', 'Winkel inkremental'], ['RP', 'Radius (optional)'], ['RN', 'Rundung (+) / Fase (−) zum nächsten Element']],
     ex: T1 + `G0 X80 Y40 Z2
 G1 Z-2
 G13 IA50 JA40 AP180 (HALBKREIS GEGEN DEN UHRZEIGERSINN)
@@ -421,7 +421,7 @@ M30`,
     d: `<p>Programmiert wird die <b>Kontur des Werkstücks</b>. Damit sie maßhaltig wird, muss der Fräsermittelpunkt um den Fräserradius versetzt fahren. Das übernimmt die Radiuskorrektur.</p>
 <p><code>G41</code>: Werkzeug fährt <b>links</b> der Kontur, <code>G42</code>: <b>rechts</b> der Kontur – jeweils <b>in Vorschubrichtung</b> gesehen. Mit M3 ergibt G41 Gleichlauffräsen: außen im Uhrzeigersinn umfahren, innen gegen den Uhrzeigersinn.</p>
 <p>Im Satz mit G41/G42 steht der <b>erste Konturpunkt</b>. Die Korrektur bleibt aktiv, bis sie mit <code>G40</code> abgewählt wird. Mit <code>TR</code> kann ein Korrekturwert zum Radius addiert werden (z. B. für ein Aufmaß).</p>`,
-    p: [['G41', 'Werkzeug links der Kontur'], ['G42', 'Werkzeug rechts der Kontur'], ['X Y', 'erster Konturpunkt'], ['TR', 'Korrekturwert zum Werkzeugradius']],
+    p: [['G41', 'Werkzeug links der Kontur'], ['G42', 'Werkzeug rechts der Kontur'], ['X Y', 'erster Konturpunkt'], ['TR', 'Korrekturwert zum Werkzeugradius'], ['Z', 'Frästiefe'], ['G45 G46 G47', 'tangential anfahren mit DL bzw. RR (eigene Lektionen)'], ['WV', 'Sicherheitsebene'], ['O1 / O2', 'erst zustellen / Zustellung beim Anfahren']],
     m: 'Links/rechts immer in Fahrtrichtung betrachten. Programmiert wird die Werkstückkontur (gelb), der Fräser fährt um seinen Radius versetzt daneben.',
     exs: [
       { t: 'G41 – Außenkontur im Uhrzeigersinn', note: 'Fräser links der Kontur, also außen. Gleichlauf – die übliche Wahl für Außenkonturen.', code: T1 + `G0 X10 Y10 Z2
@@ -478,7 +478,7 @@ M30` }
     id: 'g40', k: 'G40', t: 'G40 – Radiuskorrektur aufheben',
     d: `<p><code>G40</code> schaltet die Fräserradiuskorrektur ab. Der Abwahlsatz fährt <b>vom letzten (korrigierten) Konturpunkt zum programmierten Punkt</b> – dieser Punkt sollte außerhalb des Werkstücks liegen.</p>
 <p>Ohne G40 rechnet die Steuerung jede weitere Bewegung versetzt – auch Positionierungen. Viele Befehle (z. B. Werkzeugwechsel, Zyklen) sind bei aktiver Korrektur nicht erlaubt.</p>`,
-    p: [['G40', 'Korrektur aus'], ['X Y', 'Punkt nach dem Abwählen'], ['G45 G46 G47', 'tangential abfahren (eigene Lektionen)']],
+    p: [['G40', 'Korrektur aus'], ['X Y', 'Punkt nach dem Abwählen'], ['G45 G46 G47', 'tangential abfahren (eigene Lektionen)'], ['WV', 'Rückzugsebene beim Abfahren']],
     ex: T1 + `G0 X-10 Y-10 Z2
 G1 Z-3 F200
 G41 G1 X10 Y10
@@ -518,7 +518,7 @@ M30`,
     id: 'g46', k: 'G46', t: 'G46 – tangential im Viertelkreis an- und abfahren',
     d: `<p><code>G46</code> fährt die Kontur <b>tangential auf einem Viertelkreis</b> an bzw. verlässt sie so. <code>RR</code> ist der Radius der Bahn des <b>Fräsermittelpunkts</b>.</p>
 <p>Der Aufbau ist wie bei G45: <code>G41 G46 RR8 X… Y… Z… WV2</code> zum Anfahren, <code>G40 G46 RR8 WV5</code> zum Abfahren.</p>`,
-    p: [['RR', 'Radius der Fräsermittelpunktsbahn'], ['X Y', 'erster Konturpunkt'], ['Z', 'Frästiefe'], ['WV', 'Sicherheits- bzw. Rückzugsebene'], ['O1 / O2', 'Zustellart']],
+    p: [['RR', 'Radius der Fräsermittelpunktsbahn'], ['X Y', 'erster Konturpunkt'], ['Z', 'Frästiefe'], ['WV', 'Sicherheits- bzw. Rückzugsebene'], ['O1 / O2', 'erst zustellen / Zustellung beim Anfahren']],
     ex: T1 + `G0 X-10 Y-10 Z5
 G41 G46 RR8 X10 Y10 Z-3 WV2
 ${KONT.replace(/X10 Y10$/, 'X20 Y10')}
@@ -580,7 +580,7 @@ M30`,
     d: `<p><code>G59</code> verschiebt den aktiven Nullpunkt zusätzlich und kann ihn <b>drehen</b>.</p>
 <p><code>XA YA ZA</code>: Verschiebung <b>absolut</b> zum eingestellten Nullpunkt (G54…). <code>XI YI ZI</code>: Verschiebung <b>inkremental</b> zur bisherigen Verschiebung. <code>WA</code> dreht das Koordinatensystem absolut, <code>WI</code> inkremental (Grad, gegen den Uhrzeigersinn positiv).</p>
 <p>Damit lässt sich eine Geometrie an anderer Stelle und unter einem Winkel wiederholen, ohne die Koordinaten umzurechnen. Aufgehoben wird mit <code>G50</code> oder <code>G53</code>.</p>`,
-    p: [['XA YA ZA', 'Verschiebung absolut zum Nullpunkt'], ['XI YI ZI', 'Verschiebung inkremental'], ['WA', 'Drehung absolut'], ['WI', 'Drehung inkremental']],
+    p: [['XA YA ZA', 'Verschiebung absolut zum Nullpunkt'], ['XI YI ZI', 'Verschiebung inkremental'], ['WA', 'Drehung absolut (Grad)'], ['WI', 'Drehung inkremental']],
     ex: T1 + `${FIG}
 G59 XA40 YA30 WA30 (VERSCHIEBEN UND 30 GRAD DREHEN)
 ${FIG}
@@ -601,7 +601,7 @@ M30`,
     id: 'g58', k: 'G58', t: 'G58 – Nullpunkt polar verschieben',
     d: `<p><code>G58</code> verschiebt den Nullpunkt <b>polar</b>: um die Strecke <code>RP</code> unter dem Winkel <code>AP</code>. Zusätzlich sind Verschiebung in Z (<code>ZI</code>/<code>ZA</code>) und eine Drehung (<code>WI</code>/<code>WA</code>) möglich.</p>
 <p>Praktisch für Geometrien, die auf einem Kreis oder unter einem Winkel angeordnet sind. Aufgehoben wird mit <code>G50</code>.</p>`,
-    p: [['RP', 'Verschiebestrecke'], ['AP', 'Winkel der Verschiebung'], ['ZI ZA', 'Verschiebung in Z'], ['WI WA', 'Drehung']],
+    p: [['RP', 'Verschiebestrecke'], ['AP', 'Winkel der Verschiebung'], ['ZI ZA', 'Verschiebung in Z'], ['WI WA', 'Drehung inkremental / absolut']],
     ex: T1 + `${FIG}
 G58 RP40 AP45 (40 MM UNTER 45 GRAD)
 ${FIG}
@@ -725,7 +725,7 @@ M30` }
     id: 'g66', k: 'G66', t: 'G66 – Spiegeln',
     d: `<p><code>G66</code> spiegelt die folgenden Bewegungen. <code>G66 X</code> kehrt das Vorzeichen der <b>X-Werte</b> um (Spiegelung an der Y-Achse), <code>G66 Y</code> das der <b>Y-Werte</b> (Spiegelung an der X-Achse), <code>G66 X Y</code> beides.</p>
 <p>Gespiegelt wird am aktuellen Nullpunkt – meist verschiebt man ihn vorher mit G59 in die Symmetrieachse. Ein neuer G66-Satz ersetzt den vorherigen; <code>G66</code> ohne Adresse hebt das Spiegeln auf. Beim Spiegeln wird aus G2 ein G3 und umgekehrt.</p>`,
-    p: [['X', 'X-Werte spiegeln (an der Y-Achse)'], ['Y', 'Y-Werte spiegeln (an der X-Achse)'], ['G66', 'ohne Adresse: Spiegeln aus']],
+    p: [['X', 'an der Y-Achse spiegeln (X wird negativ)'], ['Y', 'Y-Werte spiegeln (an der X-Achse)'], ['G66', 'ohne Adresse: Spiegeln aus']],
     ex: T1 + `G59 XA50 YA40 (NULLPUNKT IN DIE MITTE)
 G0 X10 Y10 Z2
 G1 Z-1
@@ -758,7 +758,7 @@ M30`,
     id: 'g22', k: 'G22', t: 'G22 – Unterprogramm aufrufen',
     d: `<p>Wiederkehrende Abläufe schreibt man einmal als <b>Unterprogramm</b> und ruft es mit <code>G22 L… H…</code> auf: <code>L</code> ist die Nummer, <code>H</code> die Anzahl der Durchläufe.</p>
 <p>Das Unterprogramm steht <b>unter dem Hauptprogramm</b> (nach M30), beginnt mit der Kopfzeile <code>%L10</code> und endet mit <code>M17</code>. Oft wird es inkremental (G91) geschrieben – dann setzt jeder Durchlauf dort an, wo der vorige aufgehört hat.</p>`,
-    p: [['L', 'Nummer des Unterprogramms'], ['H', 'Anzahl der Durchläufe'], ['%L…', 'Kopf des Unterprogramms'], ['M17', 'Ende des Unterprogramms']],
+    p: [['L', 'Nummer des Unterprogramms (%L…)'], ['H', 'Anzahl der Durchläufe'], ['%L…', 'Kopf des Unterprogramms'], ['M17', 'Ende des Unterprogramms']],
     m: 'Im Unterprogramm mit G91 gearbeitet? Am Ende wieder G90 – entweder im Unterprogramm oder nach dem Aufruf.',
     ex: T1 + `G0 X10 Y20 Z2
 G22 L10 H4 (UNTERPROGRAMM 4-MAL)
@@ -806,7 +806,7 @@ N80 M30`,
     id: 'g72', k: 'G72', t: 'G72 – Rechtecktasche',
     d: `<p><code>G72</code> fräst eine <b>Rechtecktasche</b> mit Länge <code>LP</code> (X), Breite <code>BP</code> (Y) und Eckenradius <code>RN</code>. Die Tiefe wird in Schritten <code>D</code> zugestellt.</p>
 <p>Mit <code>H1</code> wird geschruppt, mit <code>H4</code> geschlichtet, mit <code>H14</code> beides. <code>AK</code>/<code>AL</code> sind Aufmaße für Rand und Boden. Der Setzpunkt <code>EP</code> legt fest, welcher Punkt der Tasche beim Aufruf angefahren wird: EP0 Mitte (Standard), EP1 rechts oben, EP2 links oben, EP3 links unten, EP4 rechts unten.</p>${ZK}`,
-    p: [['LP BP', 'Länge / Breite'], ['RN', 'Eckenradius'], ['ZI ZA', 'Tiefe ab Oberfläche / absolut'], ['D', 'Zustellung'], ['V', 'Sicherheitsabstand'], ['W', 'Rückzugsebene'], ['AK AL', 'Aufmaß Rand / Boden'], ['H', '1 Schruppen, 4 Schlichten, 14 beides'], ['EP', 'Setzpunkt'], ['E', 'Eintauchvorschub']],
+    p: [['LP BP', 'Länge / Breite'], ['RN', 'Eckenradius'], ['ZI ZA', 'Tiefe ab Oberfläche / absolut'], ['D', 'Zustellung je Schnitt'], ['V', 'Sicherheitsabstand über der Oberfläche'], ['W', 'Rückzugsebene absolut'], ['AK AL', 'Aufmaß Rand / Boden'], ['H', '1 Schruppen, 4 Schlichten, 14 beides'], ['EP', 'Setzpunkt: 0 Mitte (Standard), 1 rechts oben, 2 links oben, 3 links unten, 4 rechts unten'], ['E', 'Eintauchvorschub'], ['LZ BZ', 'Länge / Breite des zentrischen Zapfens'], ['RZ', 'Verrundungsradius des Zapfens'], ['HA HI', 'Zapfenhöhe absolut / ab Taschenboden (≤ Materialoberfläche)'], ['QM', 'Bearbeitungsauswahl: 1 ohne Stufen (Standard), 2 mit Stufen, −1 Fasen'], ['BA WA', 'Stufenbreite / Stufentiefe (mit QM2)'], ['CB', 'Fasenbreite (mit QM−1, Fas- oder Zentrierwerkzeug)'], ['CM', 'Arbeitspunkt auf der Schneide des Faswerkzeugs in % (Standard 50) – bei flachen Taschen klein wählen, sonst fräst die Spitze in den Boden'], ['RM', 'Mindestradius der Schruppbahnen in % des Fräserdurchmessers']],
     ex: T1 + `G72 ZI-6 LP60 BP40 RN8 D3 V2 W10 H1 (TASCHE DEFINIEREN)
 G79 X50 Y40 Z0 (AUFRUF IN DER MITTE)
 G0 Z50
@@ -823,7 +823,7 @@ M30`,
     id: 'g73', k: 'G73', t: 'G73 – Kreistasche',
     d: `<p><code>G73</code> fräst eine <b>Kreistasche</b> mit dem Radius <code>R</code>. Aufgerufen wird sie am <b>Mittelpunkt</b>.</p>
 <p>Mit <code>RZ</code> bleibt in der Mitte ein Zapfen stehen (Ringnut). Die übrigen Adressen sind wie bei G72.</p>${ZK}`,
-    p: [['R', 'Taschenradius'], ['RZ', 'Zapfenradius (optional)'], ['ZI ZA', 'Tiefe'], ['D', 'Zustellung'], ['V', 'Sicherheitsabstand'], ['W', 'Rückzugsebene'], ['H', '1 / 4 / 14']],
+    p: [['R', 'Taschenradius'], ['RZ', 'Zapfenradius (optional)'], ['ZI ZA', 'Tiefe ab Oberfläche / absolut'], ['D', 'Zustellung je Schnitt'], ['V', 'Sicherheitsabstand über der Oberfläche'], ['W', 'Rückzugsebene absolut'], ['AK AL', 'Aufmaß Rand / Boden'], ['H', '1 Schruppen, 4 Schlichten, 14 beides'], ['E', 'Eintauchvorschub'], ['HA HI', 'Zapfenhöhe absolut / ab Taschenboden (mit RZ)'], ['QM', 'Bearbeitungsauswahl: 1 ohne Stufen (Standard), 2 mit Stufen, −1 Fasen'], ['BA WA', 'Stufenbreite / Stufentiefe (mit QM2)'], ['CB', 'Fasenbreite (mit QM−1, Fas- oder Zentrierwerkzeug)'], ['CM', 'Arbeitspunkt auf der Schneide des Faswerkzeugs in % (Standard 50) – bei flachen Taschen klein wählen, sonst fräst die Spitze in den Boden'], ['RM', 'Mindestradius der Schruppbahnen in % des Fräserdurchmessers']],
     ex: T1 + `G73 ZI-5 R20 D2.5 V2 W10 H1
 G79 X50 Y40 Z0
 G0 Z50
@@ -840,7 +840,7 @@ M30`,
     id: 'g74', k: 'G74', t: 'G74 – Nut',
     d: `<p><code>G74</code> fräst eine <b>gerade Nut mit runden Enden</b>: Länge <code>LP</code> (über alles, in X), Breite <code>BP</code>.</p>
 <p>Setzpunkt <code>EP</code>: EP3 linker Bogenmittelpunkt (Standard), EP0 Mitte der Nut, EP1 rechter Bogenmittelpunkt. Mit <code>AR</code> beim Aufruf G79 lässt sich die Nut drehen.</p>${ZK}`,
-    p: [['LP BP', 'Länge / Breite'], ['ZI ZA', 'Tiefe'], ['D', 'Zustellung'], ['V', 'Sicherheitsabstand'], ['W', 'Rückzugsebene'], ['EP', 'Setzpunkt 3 / 0 / 1'], ['H', '1 / 4 / 14']],
+    p: [['LP BP', 'Länge / Breite'], ['ZI ZA', 'Tiefe ab Oberfläche / absolut'], ['D', 'Zustellung je Schnitt'], ['V', 'Sicherheitsabstand über der Oberfläche'], ['W', 'Rückzugsebene absolut'], ['EP', 'Setzpunkt: 3 linker Bogenmittelpunkt (Standard), 0 Mitte, 1 rechter Bogenmittelpunkt'], ['H', '1 Schruppen, 4 Schlichten, 14 beides'], ['AK AL', 'Aufmaß Rand / Boden'], ['E', 'Eintauchvorschub'], ['QM', 'Bearbeitungsauswahl: 1 ohne Stufen (Standard), 2 mit Stufen, −1 Fasen'], ['BA WA', 'Stufenbreite / Stufentiefe (mit QM2)'], ['CB', 'Fasenbreite (mit QM−1, Fas- oder Zentrierwerkzeug)'], ['CM', 'Arbeitspunkt auf der Schneide des Faswerkzeugs in % (Standard 50) – bei flachen Taschen klein wählen, sonst fräst die Spitze in den Boden'], ['RM', 'Mindestradius der Schruppbahnen in % des Fräserdurchmessers']],
     ex: T1 + `G74 ZI-4 LP60 BP12 D2 V2 W10 EP0 H1
 G79 X50 Y40 Z0
 G79 X50 Y15 Z0 AR10 (GEDREHT)
@@ -858,7 +858,7 @@ M30`,
     id: 'g75', k: 'G75', t: 'G75 – Kreisbogennut',
     d: `<p><code>G75</code> fräst eine <b>Nut auf einem Kreisbogen</b>. Aufgerufen wird am <b>Kreismittelpunkt</b> (<code>EP0</code>, Standard). Mit <code>EP1</code> liegt der Aufrufpunkt in der Mitte des Nutanfangs, mit <code>EP3</code> in der Mitte des Nutendes.</p>
 <p><code>RP</code> ist der Radius der Nutmitte, <code>BP</code> die Nutbreite, <code>AN</code> der Startwinkel, <code>AO</code> der Öffnungswinkel (oder <code>AP</code> der Endwinkel).</p>${ZK}`,
-    p: [['BP', 'Nutbreite'], ['RP', 'Radius der Nutmitte'], ['AN', 'Startwinkel'], ['AO AP', 'Öffnungs- / Endwinkel'], ['ZI ZA', 'Tiefe'], ['D', 'Zustellung'], ['V', 'Sicherheitsabstand'], ['EP', 'Setzpunkt: EP0 Kreismitte · EP1 Nutanfang · EP3 Nutende']],
+    p: [['BP', 'Nutbreite'], ['RP', 'Radius der Nutmitte'], ['AN', 'Startwinkel'], ['AO AP', 'Öffnungswinkel / Endwinkel'], ['ZI ZA', 'Tiefe ab Oberfläche / absolut'], ['D', 'Zustellung je Schnitt'], ['V', 'Sicherheitsabstand über der Oberfläche'], ['EP', 'Setzpunkt: EP0 Kreismitte (Standard) · EP1 Nutanfang · EP3 Nutende'], ['W', 'Rückzugsebene absolut'], ['AK AL', 'Aufmaß Rand / Boden'], ['H', '1 Schruppen, 4 Schlichten, 14 beides'], ['E', 'Eintauchvorschub'], ['QM', 'Bearbeitungsauswahl: 1 ohne Stufen (Standard), 2 mit Stufen, −1 Fasen'], ['BA WA', 'Stufenbreite / Stufentiefe (mit QM2)'], ['CB', 'Fasenbreite (mit QM−1, Fas- oder Zentrierwerkzeug)'], ['CM', 'Arbeitspunkt auf der Schneide des Faswerkzeugs in % (Standard 50) – bei flachen Taschen klein wählen, sonst fräst die Spitze in den Boden'], ['RM', 'Mindestradius der Schruppbahnen in % des Fräserdurchmessers']],
     ex: T1 + `G75 ZI-3 BP10 RP30 AN30 AO120 D3 V2 W10
 G79 X50 Y20 Z0
 G0 Z50
@@ -907,7 +907,7 @@ M30` }
     d: `<p><code>G38</code> beschreibt eine Kontur des Konturtaschenzyklus. <code>H1</code> ist eine <b>Tasche</b>, <code>H2</code> eine <b>Insel</b> (bleibt stehen), <code>H3</code> eine Tasche in einer Insel.</p>
 <p>Nach G38 folgt der <b>Startpunkt</b> mit <code>G0</code>, dann die Konturelemente mit <code>G1</code>, <code>G2</code>, <code>G3</code> zurück zum Startpunkt, abgeschlossen mit <code>G80</code>. Zwischen zwei Elementen sind Rundungen und Fasen mit <code>RN</code> möglich. Die Sätze werden dabei nicht abgefahren, sondern nur gespeichert.</p>
 <p>Es dürfen mehrere Taschen und Inseln programmiert werden – jede mit eigenem G38 … G80. Ein Kreis wird aus zwei Halbkreisen zusammengesetzt.</p>`,
-    p: [['H', 'H1 Tasche · H2 Insel · H3 Tasche in Insel'], ['G0', 'Startpunkt der Kontur'], ['G1 G2 G3', 'Konturelemente bis zurück zum Start'], ['RN', 'Rundung / Fase zwischen zwei Elementen'], ['G80', 'Ende der Konturbeschreibung']],
+    p: [['H', 'H1 Tasche · H2 Insel · H3 Tasche in einer Insel'], ['G0', 'Startpunkt der Kontur'], ['G1 G2 G3', 'Konturelemente bis zurück zum Start'], ['RN', 'Rundung / Fase zwischen zwei Elementen'], ['G80', 'Ende der Konturbeschreibung']],
     m: 'Startpunkt mit G0, Kontur geschlossen bis zum Startpunkt, dann G80.',
     ex: KT + KC + `G38 H2 (RUNDE INSEL R8 IN DER MITTE)
 G0 X46 Y0
@@ -929,7 +929,7 @@ M30`,
     id: 'g39', k: 'G39', t: 'G39 – Konturtasche aufrufen',
     d: `<p><code>G39</code> führt den Konturtaschenzyklus aus. Mit <code>ZA</code> (absolut) bzw. <code>ZI</code> wird die <b>Materialoberfläche</b> angegeben, <code>V</code> ist der Abstand der Sicherheitsebene von der Materialoberfläche.</p>
 <p>Bearbeitet wird, was vorher festgelegt wurde: mit G35 wird geschruppt, mit G37 geschlichtet. Die Tasche wird <b>konturparallel</b> ausgeräumt.</p>`,
-    p: [['ZA ZI', 'Materialoberfläche'], ['V', 'Sicherheitsabstand']],
+    p: [['ZA ZI', 'Materialoberfläche'], ['V', 'Sicherheitsabstand über der Materialoberfläche']],
     ex: KT + KC + `G39 ZA0 V2 (AUFRUF WIE IM TABELLENBUCH)
 G0 Z50
 M30`,
@@ -945,7 +945,7 @@ M30`,
   add('Bearbeitungszyklen', {
     id: 'g81', k: 'G81', t: 'G81 – Bohren',
     d: `<p><code>G81</code> ist der einfache <b>Bohrzyklus</b>: Eilgang auf Sicherheitsabstand, mit Vorschub auf Tiefe, im Eilgang zurück.</p>${ZK}<p>Die Bohrtiefe <code>ZI</code> gilt bis zur <b>Bohrerspitze</b>.</p>`,
-    p: [['ZI ZA', 'Bohrtiefe'], ['V', 'Sicherheitsabstand'], ['W', 'Rückzugsebene']],
+    p: [['ZI ZA', 'Bohrtiefe ab Oberfläche / absolut'], ['V', 'Sicherheitsabstand über der Oberfläche'], ['W', 'Rückzugsebene absolut'], ['F', 'Vorschub']],
     ex: T2 + `G81 ZI-15 V2 W10
 G79 X20 Y20 Z0
 G79 X80 Y20 Z0
@@ -964,7 +964,7 @@ M30`,
     id: 'g82', k: 'G82', t: 'G82 – Tiefbohren mit Spanbruch',
     d: `<p><code>G82</code> bohrt in <b>Zustellungen D</b>. Nach jeder Zustellung fährt der Bohrer nur ein kleines Stück zurück, damit der <b>Span bricht</b>. Voreinstellung: Rückzug um 1 mm (<code>VB</code>) mit einer Verweildauer von 1 Umdrehung.</p>
 <p>Optional: <code>DA</code> ist die erste Anbohrtiefe, gebohrt mit dem Anbohrvorschub <code>E</code>.</p>${ZK}`,
-    p: [['ZA ZI', 'Bohrtiefe absolut / ab Oberfläche (negativ)'], ['D', 'Zustelltiefe'], ['V', 'Sicherheitsabstand'], ['E', 'Anbohrvorschub'], ['W', 'Rückzugsebene absolut'], ['VB', 'Rückzug nach jeder Zustellung (Voreinstellung 1 mm)'], ['DA', 'Anbohrtiefe inkremental']],
+    p: [['ZA ZI', 'Bohrtiefe absolut / ab Oberfläche (negativ)'], ['D', 'Zustelltiefe'], ['V', 'Sicherheitsabstand über der Oberfläche'], ['E', 'Anbohrvorschub'], ['W', 'Rückzugsebene absolut'], ['VB', 'Rückzug nach jeder Zustellung (Voreinstellung 1 mm)'], ['DA', 'Anbohrtiefe inkremental'], ['DR DM', 'Reduzierwert / Mindestzustellung'], ['U', 'Verweilzeit am Bohrgrund']],
     ex: T2 + `G82 ZI-18 D5 V2 W10
 G79 X30 Y40 Z0
 G79 X70 Y40 Z0
@@ -981,7 +981,7 @@ M30`,
   add('Bearbeitungszyklen', {
     id: 'g83', k: 'G83', t: 'G83 – Tiefbohren mit Entspanen',
     d: `<p><code>G83</code> bohrt ebenfalls in Zustellungen <code>D</code>, fährt aber nach jeder Zustellung <b>ganz heraus</b> auf den Sicherheitsabstand V (Voreinstellung). So werden die Späne aus tiefen Bohrungen entfernt. Danach fährt der Bohrer im Eilgang wieder bis <code>VB</code> über den Bohrgrund und bohrt weiter.</p>${ZK}`,
-    p: [['ZA ZI', 'Bohrtiefe absolut / ab Oberfläche (negativ)'], ['D', 'Zustelltiefe'], ['V', 'Sicherheitsabstand'], ['E', 'Anbohrvorschub'], ['W', 'Rückzugsebene absolut'], ['VB', 'Sicherheitsabstand zum Bohrgrund'], ['DA', 'Anbohrtiefe inkremental']],
+    p: [['ZA ZI', 'Bohrtiefe absolut / ab Oberfläche (negativ)'], ['D', 'Zustelltiefe'], ['V', 'Sicherheitsabstand über der Oberfläche'], ['E', 'Anbohrvorschub'], ['W', 'Rückzugsebene absolut'], ['VB', 'Sicherheitsabstand zum Bohrgrund'], ['DA', 'Anbohrtiefe inkremental'], ['DR DM', 'Reduzierwert / Mindestzustellung']],
     ex: T2 + `G83 ZI-18 D6 V2 W10
 G79 X50 Y40 Z0
 G0 Z50
@@ -999,7 +999,7 @@ M30`,
     id: 'g84', k: 'G84', t: 'G84 – Gewindebohren',
     d: `<p><code>G84</code> schneidet ein Gewinde mit dem Gewindebohrer. Unter <code>F</code> steht hier die <b>Gewindesteigung in mm/U</b> (M8: 1,25), im Zyklussatz die Drehrichtung: <code>M3</code> Rechtsgewinde, <code>M4</code> Linksgewinde.</p>
 <p>Am Grund kehrt die Spindel um und der Gewindebohrer fährt heraus. Das Kernloch (bei M8: Ø 6,8) muss vorher gebohrt sein.</p>${ZK}`,
-    p: [['ZI ZA', 'Gewindetiefe'], ['F', 'Steigung in mm/U'], ['M3 M4', 'Rechts- / Linksgewinde'], ['V', 'Sicherheitsabstand'], ['W', 'Rückzugsebene']],
+    p: [['ZI ZA', 'Gewindetiefe'], ['F', 'Steigung in mm/U'], ['M3 M4', 'Rechts- / Linksgewinde'], ['V', 'Sicherheitsabstand über der Oberfläche'], ['W', 'Rückzugsebene absolut']],
     ex: T8 + `G84 ZI-15 F1.25 M3 V5 W10
 G79 X50 Y40 Z0
 G0 Z50
@@ -1016,7 +1016,7 @@ M30`,
     id: 'g8586', k: 'G85 G86', t: 'G85 / G86 – Reiben und Ausdrehen',
     d: `<p><code>G85</code> <b>Reiben</b>: Die Reibahle fährt mit Vorschub auf Tiefe und mit dem <b>Rückzugsvorschub E</b> wieder heraus – nicht im Eilgang, damit die Bohrungswand nicht beschädigt wird.</p>
 <p><code>G86</code> <b>Ausdrehen</b>: mit einem Ausdrehwerkzeug auf Tiefe; die Spindel hält am Grund an, bevor herausgefahren wird.</p>${ZK}`,
-    p: [['ZI ZA', 'Tiefe'], ['E', 'Rückzugsvorschub (G85)'], ['V', 'Sicherheitsabstand'], ['W', 'Rückzugsebene']],
+    p: [['ZI ZA', 'Tiefe'], ['E', 'Rückzugsvorschub (G85)'], ['V', 'Sicherheitsabstand über der Oberfläche'], ['W', 'Rückzugsebene absolut']],
     ex: T2 + `G85 ZI-15 E300 V2 W10 (REIBEN)
 G79 X30 Y40 Z0
 G86 ZI-15 V2 W10 (AUSDREHEN)
@@ -1035,7 +1035,7 @@ M30`,
     id: 'g87', k: 'G87', t: 'G87 – Bohrfräsen',
     d: `<p><code>G87</code> erzeugt eine Bohrung mit einem <b>Fräser</b>: Er fährt auf einer <b>Schraubenlinie</b> in die Tiefe und am Grund einen Vollkreis. So lassen sich beliebige Durchmesser mit einem Werkzeug herstellen.</p>
 <p><code>R</code> ist der Bohrungsradius, <code>D</code> die Zustellung je Umlauf, <code>BG2</code>/<code>BG3</code> die Richtung (im / gegen den Uhrzeigersinn).</p>${ZK}`,
-    p: [['R', 'Bohrungsradius'], ['ZI ZA', 'Tiefe'], ['D', 'Zustellung je Umlauf'], ['BG', 'BG2 im / BG3 gegen den Uhrzeigersinn'], ['V', 'Sicherheitsabstand'], ['W', 'Rückzugsebene']],
+    p: [['R', 'Radius der Bohrung'], ['ZI ZA', 'Bohrungstiefe ab Oberfläche / absolut'], ['D', 'Zustellung pro Schraubenlinie (Helix-Steigung)'], ['BG', 'BG2 im Uhrzeigersinn, BG3 gegen den Uhrzeigersinn (ohne: BG3)'], ['V', 'Sicherheitsabstand über der Oberfläche'], ['W', 'Rückzugsebene absolut']],
     ex: T1 + `G87 ZI-10 R10 D2 V2 W10 BG3
 G79 X50 Y40 Z0
 G0 Z50
@@ -1053,7 +1053,7 @@ M30`,
     id: 'g88', k: 'G88', t: 'G88 – Innengewindefräsen',
     d: `<p><code>G88</code> fräst ein <b>Innengewinde</b> mit dem Gewindefräser auf einer Schraubenlinie. <code>DN</code> ist der Nenndurchmesser, <code>D</code> die Steigung: <code>D+</code> von oben nach unten, <code>D−</code> von unten nach oben. <code>Q</code> ist die Anzahl der Gewinderillen am Fräser.</p>
 <p>Rechtsgewinde: <code>BG2</code> mit D+ oder <code>BG3</code> mit D−. Das Kernloch muss vorher gebohrt sein.</p>${ZK}`,
-    p: [['DN', 'Nenndurchmesser'], ['D', 'Steigung (+ von oben, − von unten)'], ['Q', 'Gewinderillen am Fräser'], ['BG', 'Richtung'], ['ZI ZA', 'Gewindetiefe'], ['V', 'Sicherheitsabstand'], ['W', 'Rückzugsebene']],
+    p: [['DN', 'Nenndurchmesser des Gewindes'], ['D', 'Steigung: D+ von oben nach unten, D− von unten nach oben'], ['Q', 'Anzahl der Gewinderillen am Fräser'], ['BG', 'BG2 im Uhrzeigersinn, BG3 gegen den Uhrzeigersinn'], ['ZI ZA', 'Gewindetiefe'], ['V', 'Sicherheitsabstand über der Oberfläche'], ['W', 'Rückzugsebene absolut']],
     ex: T10 + `G88 ZI-12 DN16 D1.5 Q1 V2 W10 BG2 (M16, RECHTSGEWINDE VON OBEN)
 G79 X50 Y40 Z0
 G0 Z50
@@ -1090,7 +1090,7 @@ M30`,
     id: 'g79', k: 'G79', t: 'G79 – Zyklusaufruf an einem Punkt',
     d: `<p><code>G79</code> ruft den zuletzt definierten Zyklus an <b>einem Punkt</b> auf. <code>X Y</code> ist der Bezugspunkt der Geometrie (z. B. Bohrungs- oder Taschenmitte), <code>Z</code> die <b>Materialoberfläche</b> an dieser Stelle.</p>
 <p>Mit <code>AR</code> wird die Geometrie (z. B. eine Tasche) um diesen Winkel gedreht.</p>`,
-    p: [['X Y', 'Aufrufpunkt'], ['Z', 'Materialoberfläche'], ['AR', 'Drehung der Zyklusgeometrie']],
+    p: [['X Y', 'Bezugspunkt der Geometrie'], ['Z', 'Materialoberfläche (ohne: aktuelle Position)'], ['AR', 'Drehung der Zyklusgeometrie']],
     ex: DEF + `G79 X20 Y20 Z0
 G79 X80 Y60 Z0
 G0 Z50
@@ -1106,7 +1106,7 @@ M30`,
   add('Zyklusaufrufe', {
     id: 'g78', k: 'G78', t: 'G78 – Zyklusaufruf an einem Polarpunkt',
     d: `<p><code>G78</code> ruft den Zyklus an einem <b>polar bemaßten Punkt</b> auf: Pol <code>IA JA</code> (oder inkremental <code>I J</code>), Abstand <code>RP</code>, Winkel <code>AP</code>, dazu <code>Z</code> für die Oberfläche.</p>`,
-    p: [['IA JA', 'Pol'], ['RP', 'Abstand zum Pol'], ['AP', 'Winkel'], ['Z', 'Materialoberfläche'], ['AR', 'Drehung der Geometrie']],
+    p: [['IA JA', 'Pol (I J inkremental)'], ['RP', 'Abstand zum Pol'], ['AP', 'Winkel'], ['Z', 'Materialoberfläche (ohne: aktuelle Position)'], ['AR', 'Drehung der Geometrie']],
     ex: DEF + `G78 IA50 JA40 RP25 AP30 Z0
 G78 IA50 JA40 RP25 AP150 Z0
 G78 IA50 JA40 RP25 AP270 Z0
@@ -1124,7 +1124,7 @@ M30`,
     id: 'g76', k: 'G76', t: 'G76 – Zyklusaufruf auf einer Geraden',
     d: `<p><code>G76</code> ruft den Zyklus mehrfach auf einer <b>Geraden</b> auf: <code>X Y</code> ist der erste Punkt, <code>AS</code> die Richtung, <code>D</code> der Abstand der Punkte und <code>O</code> ihre Anzahl, <code>Z</code> die Oberfläche.</p>
 <p>Mit <code>Q1</code> entsteht ein Rahmen, mit <code>Q2</code> ein Gitter; die zweite Richtung wird dann mit <code>AI DI OI</code> angegeben.</p>`,
-    p: [['X Y', 'erster Punkt'], ['Z', 'Materialoberfläche'], ['AS', 'Richtung zur X-Achse'], ['D', 'Abstand'], ['O', 'Anzahl'], ['Q1 Q2', 'Rahmen / Gitter mit AI DI OI']],
+    p: [['X Y', 'erster Punkt'], ['Z', 'Materialoberfläche'], ['AS', 'Winkel der Geraden zur X-Achse'], ['D', 'Abstand der Aufrufpunkte'], ['O', 'Anzahl der Aufrufpunkte'], ['Q1 Q2', 'Rahmen / Gitter mit AI DI OI'], ['AR', 'Drehwinkel des Objekts']],
     ex: DEF + `G76 X20 Y20 Z0 AS0 D20 O4 (VIER BOHRUNGEN IN X)
 G76 X20 Y50 Z0 AS0 D20 O4 Q2 AI90 DI15 OI2 (GITTER 4 X 2)
 G0 Z50
@@ -1142,7 +1142,7 @@ M30`,
     d: `<p><code>G77</code> ruft den Zyklus auf einem <b>Lochkreis</b> auf: Mittelpunkt <code>IA JA</code>, Radius <code>R</code>, Startwinkel <code>AN</code>, Teilungswinkel <code>AI</code> (oder Endwinkel <code>AP</code>), Anzahl <code>O</code>, Oberfläche <code>Z</code>.</p>
 <p>Mit <code>Q1</code> wird die Zyklusgeometrie mitgedreht, <code>RI OI</code> erzeugen konzentrische Kreise.</p>
 <p><code>H</code> legt die Rückfahrt fest: <code>H1</code> (Standard) zwischen den Positionen auf die Sicherheitsebene, <code>H2</code> auf die Rückzugsebene, <code>H3</code> wie H1, aber auf dem <b>Teilkreis</b> zur nächsten Position – z. B. um einen Zapfen herum. Der Vorschub dafür ist <code>FP</code>, sonst F.</p>`,
-    p: [['IA JA', 'Lochkreismittelpunkt'], ['R', 'Lochkreisradius'], ['AN', 'Startwinkel'], ['AI AP', 'Teilungs- / Endwinkel'], ['O', 'Anzahl'], ['Z', 'Materialoberfläche'], ['H', 'H1 Sicherheitsebene · H2 Rückzugsebene · H3 auf dem Teilkreis'], ['FP', 'Positioniervorschub bei H3']],
+    p: [['IA JA', 'Lochkreismittelpunkt'], ['R', 'Lochkreisradius'], ['AN', 'Startwinkel'], ['AI AP', 'Segmentwinkel / Endwinkel'], ['O', 'Anzahl der Aufrufpunkte'], ['Z', 'Materialoberfläche'], ['H', 'H1 Sicherheitsebene · H2 Rückzugsebene · H3 auf dem Teilkreis'], ['FP', 'Positioniervorschub bei H3'], ['RI', 'Radiusinkrement konzentrischer Kreise'], ['OI', 'Anzahl konzentrischer Kreise'], ['Q1', 'Zyklusgeometrie an jedem Punkt mitdrehen']],
     ex: DEF + `G77 IA50 JA40 R25 AN0 AI60 O6 Z0
 G0 Z50
 M30`,
@@ -1160,7 +1160,7 @@ M30`,
     d: `<p>Mit <code>T</code> wird das Werkzeug aus der <b>Werkzeugtabelle</b> gewählt, mit <code>M6</code> wird es <b>eingewechselt</b>. Die Maschine fährt dazu zum Werkzeugwechselpunkt. Nach PAL 2020 steht der Werkzeugwechsel in einem eigenen Satz <code>T… M6</code>, die Schnittdaten folgen im nächsten Satz (z. B. <code>S2000 F150 M3</code>). <code>T</code> ohne M6 wählt das Werkzeug nur vor.</p>
 <p><code>T0 M6</code> legt das Werkzeug ab. Mit <code>TC</code> wird gewählt, aus welchem <b>Korrekturspeicher</b> Länge und Radius des Werkzeugs genommen werden (Standard TC1). Mit <code>TR</code> und <code>TL</code> können Korrekturwerte für Radius und Länge angegeben werden.</p>
 <p>Werkzeuge in den Übungen: T1 Schaftfräser Ø10, T2 Bohrer Ø8, T3 Radiusfräser Ø6, T4 Fasenfräser, T5 Planfräser Ø40, T7 NC-Anbohrer, T8 Gewindebohrer M8, T10 Gewindefräser.</p>`,
-    p: [['T', 'Werkzeugnummer'], ['M6', 'Werkzeugwechsel'], ['T0 M6', 'Werkzeug ablegen'], ['TC', 'Nummer des Korrekturspeichers'], ['TR TL', 'Korrektur Radius / Länge']],
+    p: [['T', 'Werkzeugnummer aus der Werkzeugtabelle'], ['M6', 'Werkzeug einwechseln'], ['T0 M6', 'Werkzeug ablegen'], ['TC', 'Nummer des Korrekturspeichers'], ['TR TL', 'Korrektur Radius / Länge']],
     ex: K + `T7 M6 (NC-ANBOHRER)
 S2000 F150 M3
 G0 X50 Y40 Z2
@@ -1333,7 +1333,7 @@ M30`,
   const KURZ = {"aufbau": "So ist ein PAL-Programm aufgebaut: Programmkopf, Sätze aus einzelnen Wörtern und Programmende.", "g0": "Verfährt im Eilgang ohne Bearbeitung zum Zielpunkt – nur außerhalb des Materials.", "g1": "Verfährt auf einer Geraden mit Vorschub F – die Grundbewegung beim Fräsen.", "g1das": "Gerade über ihre Länge D und den Winkel AS statt über den Endpunkt.", "g2": "Fräst einen Kreisbogen im Uhrzeigersinn; der Mittelpunkt steht mit I und J vom Startpunkt aus.", "g3": "Fräst einen Kreisbogen gegen den Uhrzeigersinn; der Mittelpunkt steht mit I und J vom Startpunkt aus.", "kreisr": "Kreisbogen mit G2/G3 über den Radius R statt über den Mittelpunkt.", "kreisvar": "Kreisbogen mit absolutem Mittelpunkt IA JA und Öffnungswinkel AO statt Endpunkt.", "helix": "Kreisbogen mit gleichzeitiger Bewegung in Z – zum Eintauchen auf einer Schraubenlinie.", "rnp": "Fügt zwischen zwei Elementen eine Rundung mit dem Radius RN ein.", "rnm": "Fügt zwischen zwei Elementen eine Fase mit der Länge RN ein.", "g9091": "Legt fest, ob Koordinaten vom Nullpunkt (G90) oder vom letzten Punkt (G91) gemessen werden.", "g1011": "Verfährt über Polarkoordinaten: Abstand RP und Winkel AP um einen Pol.", "g1213": "Fräst einen Kreisbogen um den Pol, angegeben über Endwinkel und Radius.", "g4": "Wartet U Sekunden an der aktuellen Position, z. B. am Bohrungsgrund.", "g9": "Fährt die Ecke am Satzende exakt an, statt sie zu verschleifen.", "g14": "Fährt den Werkzeugwechselpunkt an – mit der Reihenfolge der Achsen nach H.", "ebenen": "Wählt die Ebene, in der Kreise, Radiuskorrektur und Zyklen wirken.", "g4142": "Versetzt die Fräsermitte um den Radius neben die Kontur – links (G41) oder rechts (G42).", "g40": "Schaltet die Fräserradiuskorrektur wieder aus.", "g45": "Fährt die Kontur tangential auf einer Geraden an bzw. von ihr weg.", "g46": "Fährt die Kontur tangential im Viertelkreis an bzw. von ihr weg.", "g47": "Fährt die Kontur tangential im Halbkreis an bzw. von ihr weg.", "g54": "Wählt den Werkstücknullpunkt W aus der Nullpunkttabelle.", "g59": "Verschiebt und dreht den Nullpunkt für die folgenden Sätze.", "g58": "Verschiebt den Nullpunkt polar über Strecke und Winkel.", "g50": "Hebt Verschiebungen und Drehungen aus G58 und G59 wieder auf.", "g53": "Schaltet alle Nullpunkte aus – es gelten die Maschinenkoordinaten.", "g1516": "Schwenkt die Bearbeitungsebene, um auf Schrägen zu fräsen und senkrecht dazu zu bohren.", "g66": "Spiegelt die folgenden Koordinaten an einer Achse.", "g22": "Ruft ein Unterprogramm auf, auch mehrfach hintereinander.", "g23": "Wiederholt einen Programmteil zwischen zwei Satznummern.", "g72": "Zyklus für eine Rechtecktasche: Größe, Tiefe und Zustellung festlegen, dann mit G79 & Co. aufrufen.", "g73": "Zyklus für eine Kreistasche, wahlweise mit Zapfen in der Mitte.", "g74": "Zyklus für eine gerade Nut mit runden Enden.", "g75": "Zyklus für eine Nut auf einem Kreisbogen.", "g81": "Bohrzyklus: in einem Zug auf Tiefe bohren.", "g82": "Tiefbohren in Stufen; nach jeder Zustellung kurzer Rückzug zum Spanbrechen.", "g83": "Tiefbohren in Stufen; nach jeder Zustellung ganz heraus zum Entspanen.", "g84": "Gewindebohren mit dem Gewindebohrer; der Vorschub F ist die Steigung.", "g8586": "Reiben (G85) und Ausdrehen (G86) einer vorgebohrten Bohrung.", "g87": "Fräst eine Bohrung auf einer Schraubenlinie.", "g88": "Fräst ein Innengewinde auf einer Schraubenlinie.", "g80": "Löscht die gespeicherte Zyklusdefinition.", "g79": "Führt den definierten Zyklus an einem Punkt aus.", "g78": "Führt den Zyklus an einem Punkt in Polarkoordinaten aus.", "g76": "Führt den Zyklus an mehreren Punkten auf einer Geraden aus.", "g77": "Führt den Zyklus an mehreren Punkten auf einem Lochkreis aus.", "tm6": "Wählt ein Werkzeug und wechselt es in die Spindel ein.", "g9495": "Legt fest, ob der Vorschub F in mm/min oder in mm/U gilt.", "g9697": "Legt die Drehzahl fest – direkt oder über die Schnittgeschwindigkeit.", "m345": "Schaltet die Spindel rechts, links oder aus.", "m89": "Schaltet das Kühlmittel ein oder aus, auch zusammen mit der Spindel.", "m01": "Hält das Programm an – immer (M0) oder wahlweise (M1).", "m1730": "Beendet ein Unterprogramm (M17) bzw. das Hauptprogramm (M30).", "g7071": "Legt fest, ob Maße in Zoll (G70) oder Millimeter (G71) gelten.", "g34": "Eröffnet den Konturtaschenzyklus und legt Werkzeuge und Technologie für Schruppen und Schlichten fest.", "g38": "Beschreibt die Kontur einer Tasche oder Insel für den Konturtaschenzyklus.", "g39": "Führt den Konturtaschenzyklus aus: Tasche schruppen und schlichten, Inseln bleiben stehen.", "m60": "Hält den programmierten Vorschub überall konstant – auch in Ecken und Bögen."};
   for (const l of L) l.s = KURZ[l.id] || '';
   /* Pflicht- und Wahlangaben je Adresse (3. Spalte der Adresstabelle) */
-  const REQ = {"aufbau": ["Pflicht", "optional", "optional", "", "", "", "Pflicht"], "g0": ["mind. eine Achse", "mind. eine Achse"], "g1": ["mind. eine Achse", "statt Endpunkt", "optional"], "g1das": ["eine davon", "Pflicht", "oder D"], "g2": ["Pflicht", "Pflicht"], "g3": ["Pflicht", "Pflicht"], "kreisr": ["eine davon", "Pflicht", "Pflicht"], "kreisvar": ["Pflicht", "oder X Y", "oder AO"], "helix": ["Pflicht", "Pflicht", "Pflicht"], "rnp": ["Pflicht", "Pflicht"], "rnm": ["Pflicht", "Pflicht"], "g9091": ["", "", "optional", "optional"], "g1011": ["optional", "optional", "Pflicht", "eine davon", "eine davon", "optional"], "g1213": ["Pflicht", "eine davon", "eine davon", "optional"], "g4": ["Pflicht"], "g9": [""], "g14": ["optional", "optional", "optional"], "ebenen": ["", "", ""], "g4142": ["", "", "Pflicht", "optional"], "g40": ["", "optional", "optional"], "g45": ["Pflicht", "Pflicht", "optional", "optional", "optional"], "g46": ["Pflicht", "Pflicht", "optional", "optional", "optional"], "g47": ["Pflicht", "Pflicht", "optional", "optional"], "g54": ["", ""], "g59": ["optional", "optional", "optional", "optional"], "g58": ["optional", "optional", "optional", "optional"], "g50": [""], "g53": [""], "g1516": ["eine davon", "eine davon", ""], "g66": ["optional", "optional", ""], "g22": ["Pflicht", "optional", "Pflicht", "Pflicht"], "g23": ["Pflicht", "Pflicht", "optional"], "g72": ["Pflicht", "optional", "eine davon", "Pflicht", "Pflicht", "optional", "optional", "optional", "optional", "optional"], "g73": ["Pflicht", "optional", "eine davon", "Pflicht", "Pflicht", "optional", "optional"], "g74": ["Pflicht", "eine davon", "Pflicht", "Pflicht", "optional", "optional", "optional"], "g75": ["Pflicht", "Pflicht", "Pflicht", "eine davon", "eine davon", "Pflicht", "Pflicht", "optional"], "g81": ["eine davon", "Pflicht", "optional"], "g82": ["eine davon", "Pflicht", "Pflicht", "optional", "optional", "optional", "optional"], "g83": ["eine davon", "Pflicht", "Pflicht", "optional", "optional", "optional", "optional"], "g84": ["eine davon", "Pflicht", "eine davon", "Pflicht", "optional"], "g8586": ["eine davon", "optional", "Pflicht", "optional"], "g87": ["Pflicht", "eine davon", "Pflicht", "optional", "Pflicht", "optional"], "g88": ["Pflicht", "Pflicht", "Pflicht", "optional", "eine davon", "Pflicht", "optional"], "g80": [""], "g79": ["optional", "optional", "optional"], "g78": ["Pflicht", "Pflicht", "Pflicht", "optional", "optional"], "g76": ["optional", "optional", "Pflicht", "Pflicht", "Pflicht", "optional"], "g77": ["Pflicht", "Pflicht", "Pflicht", "eine davon", "Pflicht", "Pflicht", "optional", "optional"], "tm6": ["Pflicht", "Pflicht", "", "optional", "optional"], "g9495": ["", "", "Pflicht"], "g9697": ["", "", "optional"], "m345": ["", "", "", ""], "m89": ["", "", "", "", ""], "m01": ["", ""], "m1730": ["", ""], "g7071": ["", ""], "g34": ["eine davon", "optional", "Pflicht", "optional", "optional", "optional", "optional", "optional", "optional", "optional", "optional", "optional", "optional"], "g38": ["Pflicht", "Pflicht", "Pflicht", "optional", "Pflicht"], "g39": ["eine davon", "Pflicht"], "m60": [""]};
+  const REQ = {"aufbau": ["Pflicht", "optional", "optional", "", "", "", "Pflicht"], "g0": ["mind. eine Achse", "mind. eine Achse"], "g1": ["mind. eine Achse", "statt Endpunkt", "optional", "optional"], "g1das": ["eine davon", "Pflicht", "oder D"], "g2": ["Pflicht", "eine davon", "eine davon", "eine davon", "optional", "optional", "optional"], "g3": ["Pflicht", "eine davon", "eine davon", "eine davon", "optional", "optional", "optional"], "kreisr": ["eine davon", "Pflicht", "Pflicht"], "kreisvar": ["Pflicht", "oder X Y", "oder AO"], "helix": ["Pflicht", "Pflicht", "Pflicht"], "rnp": ["Pflicht", "Pflicht"], "rnm": ["Pflicht", "Pflicht"], "g9091": ["", "", "optional", "optional"], "g1011": ["optional", "optional", "Pflicht", "eine davon", "eine davon", "optional", "optional"], "g1213": ["Pflicht", "eine davon", "eine davon", "optional", "optional"], "g4": ["Pflicht"], "g9": [""], "g14": ["optional", "optional", "optional"], "ebenen": ["", "", ""], "g4142": ["", "", "Pflicht", "optional", "optional", "optional", "optional", "optional"], "g40": ["", "optional", "optional", "optional"], "g45": ["Pflicht", "Pflicht", "optional", "optional", "optional"], "g46": ["Pflicht", "Pflicht", "optional", "optional", "optional"], "g47": ["Pflicht", "Pflicht", "optional", "optional"], "g54": ["", ""], "g59": ["optional", "optional", "optional", "optional"], "g58": ["optional", "optional", "optional", "optional"], "g50": [""], "g53": [""], "g1516": ["eine davon", "eine davon", ""], "g66": ["optional", "optional", ""], "g22": ["Pflicht", "optional", "Pflicht", "Pflicht"], "g23": ["Pflicht", "Pflicht", "optional"], "g72": ["Pflicht", "optional", "eine davon", "Pflicht", "Pflicht", "optional", "optional", "optional", "optional", "optional", "optional", "optional", "optional", "optional", "optional", "optional", "optional", "optional"], "g73": ["Pflicht", "optional", "eine davon", "Pflicht", "Pflicht", "optional", "optional", "optional", "optional", "optional", "optional", "optional", "optional", "optional", "optional"], "g74": ["Pflicht", "eine davon", "Pflicht", "Pflicht", "optional", "optional", "optional", "optional", "optional", "optional", "optional", "optional", "optional", "optional"], "g75": ["Pflicht", "Pflicht", "Pflicht", "eine davon", "eine davon", "Pflicht", "Pflicht", "optional", "optional", "optional", "optional", "optional", "optional", "optional", "optional", "optional", "optional"], "g81": ["eine davon", "Pflicht", "optional", "optional"], "g82": ["eine davon", "Pflicht", "Pflicht", "optional", "optional", "optional", "optional", "optional", "optional"], "g83": ["eine davon", "Pflicht", "Pflicht", "optional", "optional", "optional", "optional", "optional"], "g84": ["eine davon", "Pflicht", "eine davon", "Pflicht", "optional"], "g8586": ["eine davon", "optional", "Pflicht", "optional"], "g87": ["Pflicht", "eine davon", "Pflicht", "optional", "Pflicht", "optional"], "g88": ["Pflicht", "Pflicht", "Pflicht", "optional", "eine davon", "Pflicht", "optional"], "g80": [""], "g79": ["optional", "optional", "optional"], "g78": ["Pflicht", "Pflicht", "Pflicht", "optional", "optional"], "g76": ["optional", "optional", "Pflicht", "Pflicht", "Pflicht", "optional", "optional"], "g77": ["Pflicht", "Pflicht", "Pflicht", "eine davon", "Pflicht", "Pflicht", "optional", "optional", "optional", "optional", "optional"], "tm6": ["Pflicht", "Pflicht", "", "optional", "optional"], "g9495": ["", "", "Pflicht"], "g9697": ["", "", "optional"], "m345": ["", "", "", ""], "m89": ["", "", "", "", ""], "m01": ["", ""], "m1730": ["", ""], "g7071": ["", ""], "g34": ["eine davon", "optional", "Pflicht", "optional", "optional", "optional", "optional", "optional", "optional", "optional", "optional", "optional", "optional"], "g38": ["Pflicht", "Pflicht", "Pflicht", "optional", "Pflicht"], "g39": ["eine davon", "Pflicht"], "m60": [""]};
   for (const l of L) { const r = REQ[l.id]; if (r) l.p = l.p.map((a, i) => [a[0], a[1], r[i] || '']); }
 
   return L;

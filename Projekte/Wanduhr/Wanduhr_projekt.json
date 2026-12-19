@@ -1,0 +1,104 @@
+{
+  "app": "pal-fraessimulator",
+  "v": 7,
+  "typ": "projekt",
+  "name": "Wanduhr",
+  "code": "N1 G54\nN2 T1 TC1 M6\nN3 G94 F600 S4000 M13\nN4 G0 X-62 Y-30 Z2\nN5 G0 Z-3\nN6 G1 G41 G45 DL25 X-47 Y0\nN7 G2 X47 Y0 I47 J0\nN8 G2 X-47 Y0 I-47 J0\nN9 G1 G45 G40 DL25\nN10 G0 Z2\nN11 G73 R38 RZ6 ZA-2 D1 V2 W5 AK0 AL0\nN12 G79 X0 Y0 Z0\nN13 T2 TC1 M6\nN14 G94 F300 S10000 M13\nN15 G74 LP10 BP5 ZA-3 D0.5 V2 W5 EP0\nN16 G77 R31 AN0 AI90 O4 Q1 IA0 JA0 Z-2\nN17 G74 LP7 BP3 ZA-3 D0.5 V2 W5 EP0\nN18 G77 R31 AN30 AI90 O4 Q1 IA0 JA0 Z-2\nN19 G77 R31 AN60 AI90 O4 Q1 IA0 JA0 Z-2\nN20 G74 LP14 BP4 ZA-3 D0.5 V2 W5 EP3\nN21 G79 X-6.928 Y4 Z-2 AR150\nN22 G74 LP18 BP3 ZA-3 D0.5 V2 W5 EP3\nN23 G79 X6.928 Y4 Z-2 AR30\nN24 T3 TC1 M6\nN25 G94 F150 S3000 M13\nN26 G73 R38 RZ6 ZA-2 QM-1 CB0.8 CM30 D2 V2 W5\nN27 G79 X0 Y0 Z0\nN28 G0 X-47 Y0 Z2\nN29 G1 Z-1\nN30 G2 X47 Y0 I47 J0\nN31 G2 X-47 Y0 I-47 J0\nN32 G0 Z2\nN33 G0 X-50 Y0\nN34 G1 Z-4\nN35 G2 X50 Y0 I50 J0\nN36 G2 X-50 Y0 I-50 J0\nN37 G0 Z2\nN38 G81 ZA-0.6 V2 W5\nN39 G77 R42.5 AN0 AI6 O60 IA0 JA0 Z0\nN40 G81 ZA-1.4 V2 W5\nN41 G77 R42.5 AN0 AI30 O12 IA0 JA0 Z0\nN42 T4 TC1 M6\nN43 G94 F150 S3000 M13\nN44 G81 ZA-12 V2 W5\nN45 G79 X0 Y0 Z0\nN46 G0 Z100\nN47 M30",
+  "tools": [
+    {
+      "nr": 1,
+      "name": "Schaftfräser",
+      "type": "flat",
+      "D": 16,
+      "rc": 0,
+      "angle": 118,
+      "tipD": 0,
+      "lc": 30,
+      "L": 60,
+      "z": 3
+    },
+    {
+      "nr": 2,
+      "name": "Schaftfräser",
+      "type": "flat",
+      "D": 3,
+      "rc": 0,
+      "angle": 118,
+      "tipD": 0,
+      "lc": 10,
+      "L": 40,
+      "z": 2
+    },
+    {
+      "nr": 3,
+      "name": "NC-Anbohrer",
+      "type": "center",
+      "D": 10,
+      "rc": 0,
+      "angle": 90,
+      "tipD": 0,
+      "lc": 20,
+      "L": 50,
+      "z": 2
+    },
+    {
+      "nr": 4,
+      "name": "Spiralbohrer",
+      "type": "drill",
+      "D": 4,
+      "rc": 0,
+      "angle": 118,
+      "tipD": 0,
+      "lc": 30,
+      "L": 50,
+      "z": 2
+    }
+  ],
+  "stock": {
+    "form": "rund",
+    "L": 100,
+    "B": 100,
+    "H": 20,
+    "x0": 150,
+    "y0": 60,
+    "mat": "alu",
+    "D": 100,
+    "SW": 80,
+    "n": 6
+  },
+  "zero": {
+    "G54": {
+      "x": 200,
+      "y": 110,
+      "z": 80
+    },
+    "G55": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "G56": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "G57": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    }
+  },
+  "machine": {
+    "rapid": 8000,
+    "tcp": {
+      "x": 150,
+      "y": 75,
+      "z": 150
+    },
+    "maxRpm": 24000,
+    "res": 560,
+    "vise": false,
+    "chuck": true,
+    "over": 12
+  }
+}
