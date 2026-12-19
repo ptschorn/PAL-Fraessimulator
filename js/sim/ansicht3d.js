@@ -66,7 +66,7 @@
     const BU = GPUBufferUsage;
 
     /* --- Render-Ziele (Kantenglättung 4×, Tiefenpuffer) --- */
-    let msTex = null, depthTex = null, msView = null, depthView = null, texW = 0, texH = 0;
+    let msTex = null, depthTex = null, msView = null, depthView = null, texW = 0, texH = 0, sceneTex = null, sceneView = null, fxaaBG = null;
     function targets() {
       if (UI.canvas.width === texW && UI.canvas.height === texH && msTex) return;
       if (msTex) msTex.destroy(); if (depthTex) depthTex.destroy();
@@ -74,6 +74,10 @@
       msTex = device.createTexture({ size: [texW, texH], sampleCount: SAMPLES, format, usage: GPUTextureUsage.RENDER_ATTACHMENT });
       depthTex = device.createTexture({ size: [texW, texH], sampleCount: SAMPLES, format: 'depth24plus', usage: GPUTextureUsage.RENDER_ATTACHMENT });
       msView = msTex.createView(); depthView = depthTex.createView();
+      if (sceneTex) sceneTex.destroy();
+      // Zwischenbild für Kantenlinien + Nachglättung (FXAA)
+      sceneTex = device.createTexture({ size: [texW, texH], format, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING });
+      sceneView = sceneTex.createView(); fxaaBG = null;
       edgeTargets(true);
     }
 
@@ -262,6 +266,43 @@
       primitive: { topology: 'triangle-list' }
     });
     const edgeU = device.createBuffer({ size: 32, usage: BU.UNIFORM | BU.COPY_DST });
+    /* Nachglättung (FXAA) für die Kantenlinien: die werden pixelgenau ohne Mehrfachabtastung gezeichnet */
+    const FXAA = `
+      @group(0) @binding(0) var tx: texture_2d<f32>;
+      @group(0) @binding(1) var sm: sampler;
+      @vertex fn vs(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {
+        let x = f32(i32(i) / 2) * 4.0 - 1.0; let y = f32(i32(i) % 2) * 4.0 - 1.0; return vec4f(x, y, 0.0, 1.0);
+      }
+      fn S(p: vec2f) -> vec3f { return textureSampleLevel(tx, sm, p, 0.0).rgb; }
+      fn lu(c: vec3f) -> f32 { return dot(c, vec3f(0.299, 0.587, 0.114)); }
+      @fragment fn fs(@builtin(position) fp: vec4f) -> @location(0) vec4f {
+        let px = 1.0 / vec2f(textureDimensions(tx)); let uv = fp.xy * px;
+        let cM = S(uv); let lM = lu(cM);
+        let lNW = lu(S(uv + vec2f(-1.0, -1.0) * px)); let lNE = lu(S(uv + vec2f(1.0, -1.0) * px));
+        let lSW = lu(S(uv + vec2f(-1.0, 1.0) * px)); let lSE = lu(S(uv + vec2f(1.0, 1.0) * px));
+        let lMin = min(lM, min(min(lNW, lNE), min(lSW, lSE))); let lMax = max(lM, max(max(lNW, lNE), max(lSW, lSE)));
+        if (lMax - lMin < max(0.0312, lMax * 0.125)) { return vec4f(cM, 1.0); }
+        var d = vec2f(-((lNW + lNE) - (lSW + lSE)), (lNW + lSW) - (lNE + lSE));
+        let red = max((lNW + lNE + lSW + lSE) * 0.03125, 0.0078125);
+        let rcp = 1.0 / (min(abs(d.x), abs(d.y)) + red);
+        d = clamp(d * rcp, vec2f(-8.0), vec2f(8.0)) * px;
+        let cA = 0.5 * (S(uv + d * (1.0 / 3.0 - 0.5)) + S(uv + d * (2.0 / 3.0 - 0.5)));
+        let cB = cA * 0.5 + 0.25 * (S(uv - d * 0.5) + S(uv + d * 0.5));
+        let lB = lu(cB);
+        if (lB < lMin || lB > lMax) { return vec4f(cA, 1.0); }
+        return vec4f(cB, 1.0);
+      }`;
+    const fxaaMod = device.createShaderModule({ code: FXAA });
+    const fxaaLay = device.createBindGroupLayout({ entries: [
+      { binding: 0, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } },
+      { binding: 1, visibility: GPUShaderStage.FRAGMENT, sampler: { type: 'filtering' } }] });
+    const fxaaPipe = device.createRenderPipeline({
+      layout: device.createPipelineLayout({ bindGroupLayouts: [fxaaLay] }),
+      vertex: { module: fxaaMod, entryPoint: 'vs' },
+      fragment: { module: fxaaMod, entryPoint: 'fs', targets: [{ format }] },
+      primitive: { topology: 'triangle-list' }
+    });
+    const fxaaSmp = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
     let eN = null, eP = null, eD = null, edgeBG = null;
     function edgeTargets(force) {
       if (!force && eN) return;
@@ -453,6 +494,7 @@
       updPal();
       const ck = (GFX.showColors === false ? 'n' : 'c') + rawCol.join(',') + Array.from(palFlat).join(',');
       if (ck !== voxColKey) { voxColKey = ck; for (let i = 0; i < V.cnx * V.cny * V.cnz; i++) V.dirty.add(i); }
+      if (V.isProxy && !voxMeshes.size) for (const ch of V.cache.keys()) V.dirty.add(ch);   // Netze aus den Threads neu hochladen
       const t0 = performance.now(), full = voxMeshes.size === 0 || V.dirty.size > V.cnx * V.cny * V.cnz / 2;
       for (const ch of [...V.dirty]) {
         V.dirty.delete(ch);
@@ -1279,7 +1321,7 @@
       const cap = capReq ? device.createTexture({ size: [texW, texH], format, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC }) : null;
       const outView = cap ? cap.createView() : gctx.getCurrentTexture().createView();
       const pass = enc.beginRenderPass({
-        colorAttachments: [{ view: msView, resolveTarget: outView, clearValue: { r: bg[0], g: bg[1], b: bg[2], a: 1 }, loadOp: 'clear', storeOp: 'discard' }],
+        colorAttachments: [{ view: msView, resolveTarget: GFX.showEdges ? sceneView : outView, clearValue: { r: bg[0], g: bg[1], b: bg[2], a: 1 }, loadOp: 'clear', storeOp: 'discard' }],
         depthStencilAttachment: { view: depthView, depthClearValue: 1, depthLoadOp: 'clear', depthStoreOp: 'discard' }
       });
       let edgeDraw = null;   // Werkstück-Zeichenaufrufe für die Kanten (nach dem Hauptbild)
@@ -1422,8 +1464,13 @@
         gp.end();
         const dpr = window.devicePixelRatio || 1;
         device.queue.writeBuffer(edgeU, 0, new Float32Array([eyeV[0], eyeV[1], eyeV[2], 0, Math.max(1, Math.round(1.25 * dpr)), 1 / GFX.pxScale, 0, cam.ortho ? 1 : 0]));
-        const ep = enc.beginRenderPass({ colorAttachments: [{ view: outView, loadOp: 'load', storeOp: 'store' }] });
+        const ep = enc.beginRenderPass({ colorAttachments: [{ view: sceneView, loadOp: 'load', storeOp: 'store' }] });
         ep.setPipeline(edgePipe); ep.setBindGroup(0, edgeBG); ep.draw(3); ep.end();
+      }
+      if (GFX.showEdges) {
+        if (!fxaaBG) fxaaBG = device.createBindGroup({ layout: fxaaLay, entries: [{ binding: 0, resource: sceneView }, { binding: 1, resource: fxaaSmp }] });
+        const fp = enc.beginRenderPass({ colorAttachments: [{ view: outView, clearValue: { r: 0, g: 0, b: 0, a: 1 }, loadOp: 'clear', storeOp: 'store' }] });
+        fp.setPipeline(fxaaPipe); fp.setBindGroup(0, fxaaBG); fp.draw(3); fp.end();
       }
       device.queue.writeBuffer(ubuf, 0, ustage.buffer, 0, Math.max(uoff, SLOT));
       let rb = null, bpr = 0;

@@ -307,11 +307,14 @@
       const res = S.machine.res || 560, key = [st.L, st.B, st.H, st.x0, st.y0, res, shKey].join(',');
       if (!SIM.vox || SIM.voxKey !== key) {
         SIM.vox = null; SIM.voxKey = null;
-        try { SIM.vox = new PAL.VoxStock(st.L, st.B, st.H, st.x0, st.y0, Math.max(Math.max(st.L, st.B) / (res * 0.9), Math.cbrt(st.L * st.B * st.H / 2.5e7)), st.shape); SIM.voxKey = key; }
+        const vc = Math.max(Math.max(st.L, st.B) / (res * 0.9), Math.cbrt(st.L * st.B * st.H / 2.5e7));
+        // bevorzugt in Hintergrund-Threads (volumen.js), sonst wie bisher im Hauptthread
+        try { SIM.vox = (typeof PAL_VOX !== 'undefined' && PAL_VOX.make(st, S.stock, vc)) || new PAL.VoxStock(st.L, st.B, st.H, st.x0, st.y0, vc, st.shape); SIM.voxKey = key; }
         catch (e) { SIM.vox = null; }   // zu wenig Speicher: Höhenfeld wie bisher
       }
       SIM.voxOn = !!SIM.vox;
       SIM.vsdf = S.tools.map(t => PAL.toolSDF(t));
+      if (SIM.vox && SIM.vox.isProxy) { SIM.vox.setTools(S.tools); SIM.vox.onCut = (tag, fl) => dynFlags(tag, fl); }
     }
     GFX.voxReset && GFX.voxReset();
     // Gewindebohrungen für die Gewindedarstellung: G1-Abwärtsbewegungen mit Gewindebohrer
@@ -376,8 +379,15 @@
       const pl = [at(u0)];
       for (let kk = 1; kk < cl.length - 1; kk++) if (cl[kk] > u0 + 1e-9 && cl[kk] < u1 - 1e-9) pl.push(p[kk]);
       if (u1 > u0 + 1e-9) pl.push(at(u1));
-      flags = SIM.vox.sweep(pl, ax, SIM.vsdf[m.tool], id, ['chamfer', 'center'].includes(PAL.baseType(tl)));
+      const sharp = ['chamfer', 'center'].includes(PAL.baseType(tl));
+      // Hintergrund-Thread: Meldungen kommen kurz danach über dynFlags
+      if (SIM.vox.isProxy) { SIM.vox.sweepAsync(pl, ax, m.tool, id, sharp, { line: m.line, kind: m.kind, spindle: m.spindle, tool: m.tool }); return; }
+      flags = SIM.vox.sweep(pl, ax, SIM.vsdf[m.tool], id, sharp);
     }
+    dynFlags(m, flags);
+  }
+  function dynFlags(m, flags) {
+    const tl = S.tools[m.tool]; if (!tl) return;
     if (flags & 1) {
       if (m.kind === 'G0' || m.kind === 'WZW') addDyn(m.line, 'rapid', 'Eilgang im Material! Mit G0 darf nicht zerspant werden – hier G1 mit Vorschub verwenden.');
       if (m.spindle === 'M5') addDyn(m.line, 'spindle', 'Werkzeug schneidet bei stehender Spindel – M3/M4 fehlt.');
@@ -1051,7 +1061,7 @@
         setStatus(reason === 'end' ? (SIM.res.aborted ? 'Halt: Fehler' : 'Fertig') : reason === 'm0' ? 'Halt M0' : 'Satzende');
         renderMessages(); renderEditor(); renderPlist();
       }
-    }
+    } else if (SIM.warnHalt) { SIM.warnHalt = false; setStatus('Halt: Warnung'); renderMessages(); renderEditor(); renderPlist(); }   // Warnung aus dem Hintergrund-Thread
     if (msgDirty) { renderMessages(); renderEditor(); renderPlist(); }
     if (SIM.flash > 0) {
       SIM.flash = Math.max(0, SIM.flash - dt * 1.5);
@@ -1075,6 +1085,11 @@
     setDim('3d');
     applySetup(snap.setup);
     setCode(snap.code, snap.cur.id, snap.cur.name);
+  }
+  if (typeof PAL_VOX !== 'undefined') {
+    PAL_VOX.onDirty = () => { GFX.dirty = true; };
+    // Threads ausgefallen: 3D-Modell im Hauptthread neu aufbauen
+    PAL_VOX.onFail = () => { SIM.vox = null; SIM.voxKey = null; if (GFX.voxReset) GFX.voxReset(); const T = SIM.T; interpret(true); seek(T); GFX.dirty = true; };
   }
   window.GFX_CAP = () => (GFX.capture ? GFX.capture() : Promise.resolve(null));
   window.PAL_GFX = GFX;

@@ -1,5 +1,6 @@
 /* ===== PAL-Kern: Parser, Interpreter, Rohteil-Modell ===== */
-const PAL = (() => {
+// Als Funktion abgelegt, damit die Hintergrund-Threads (volumen.js) denselben Kern laden können
+const PAL_FACTORY = () => {
   const ADDR = new Set([
     'N', 'G', 'M', 'X', 'Y', 'Z', 'XA', 'YA', 'ZA', 'XI', 'YI', 'ZI', 'I', 'J', 'K', 'IA', 'JA', 'KA', 'R', 'F', 'S', 'T', 'TC', 'TR', 'TL',
     'D', 'DL', 'AS', 'AO', 'O', 'RN', 'RP', 'AP', 'AI', 'L', 'H', 'U', 'WV', 'RR', 'WA', 'WI', 'AR', 'V', 'W', 'LP', 'BP', 'E',
@@ -2564,7 +2565,11 @@ const PAL = (() => {
     meshChunk(ch) {
       const { nx, ny, nz, c, D, T, S } = this, sk = nx * ny;
       const a = ch % this.cnx, b = Math.floor(ch / this.cnx) % this.cny, e = Math.floor(ch / (this.cnx * this.cny));
-      const ci0 = a * S, ci1 = Math.min((a + 1) * S, nx - 1), cj0 = b * S, cj1 = Math.min((b + 1) * S, ny - 1), ck0 = e * S, ck1 = Math.min((e + 1) * S, nz - 1);
+      return this.meshRange(a * S, Math.min((a + 1) * S, nx - 1), b * S, Math.min((b + 1) * S, ny - 1), e * S, Math.min((e + 1) * S, nz - 1));
+    }
+    /* Oberfläche eines Quaders aus Rasterzellen [ci0, ci1) × [cj0, cj1) × [ck0, ck1) – auch für Ausschnitte in den Hintergrund-Threads */
+    meshRange(ci0, ci1, cj0, cj1, ck0, ck1) {
+      const { nx, ny, nz, c, D, T } = this, sk = nx * ny;
       // Zellen [lo-1, hi) für Eckpunkte, Kanten an Punkten [lo, hi)
       const li0 = Math.max(0, ci0 - 1), lj0 = Math.max(0, cj0 - 1), lk0 = Math.max(0, ck0 - 1);
       const wx = ci1 - li0, wy = cj1 - lj0, wz = ck1 - lk0;
@@ -2703,6 +2708,7 @@ const PAL = (() => {
   }
 
   return { run, tokenize, stripComment, cutProfile, cutR, baseType, undercut, TOOLNAME, toolOutline, threadPitch, Stock, VoxStock, stockShape, toolSDF, fmt, toWks, ADDR };
-})();
+};
+const PAL = PAL_FACTORY();
 if (typeof module !== 'undefined') module.exports = PAL;
 
