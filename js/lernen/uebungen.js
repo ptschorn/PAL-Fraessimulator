@@ -91,7 +91,7 @@ const UEB = (() => {
     }
     if (r.res) preview.set({ code: LCHECK.assemble(task, ans), res: r.res, ghost: r.solRes || LERN.run(LCHECK.assemble(task, task.sol)), title: 'Dein Programm (Ziel gestrichelt)', play: true });
   }
-  function newTask() { S.seed = GEN.newSeed(); S.ans = ''; S.seen = false; save(); open(); $('uAns').focus(); }
+  function newTask() { S.seed = GEN.newSeed(); S.ans = ''; S.seen = false; save(); open(); $('uScroll').scrollTop = 0; window.scrollTo(0, 0); }   // oben auf der Seite bleiben (Aufgabe lesen), nicht ins Eingabefeld springen
   $('uCheck').addEventListener('click', e => (e.shiftKey ? showSol() : check()));
   $('uNew').addEventListener('click', newTask);
   $('uHint').addEventListener('click', () => fb('info', `<b>Tipp:</b> ${esc(task.hint)}`));
