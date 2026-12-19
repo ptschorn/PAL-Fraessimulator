@@ -28,17 +28,27 @@ const DEFAULTS = {
 
 const TOOL_TYPES = {
   flat:    { label: 'Schaftfräser',      fields: ['D', 'lc', 'L', 'z'] },
+  slotdrill: { label: 'Bohrnutenfräser',   fields: ['D', 'lc', 'L', 'z'] },
   face:    { label: 'Planfräser',        fields: ['D', 'lc', 'L', 'z'] },
   ball:    { label: 'Radiusfräser (Kugel)', fields: ['D', 'lc', 'L', 'z'] },
   torus:   { label: 'Torusfräser',       fields: ['D', 'rc', 'lc', 'L', 'z'] },
-  drill:   { label: 'Spiralbohrer',      fields: ['D', 'angle', 'lc', 'L', 'z'] },
-  center:  { label: 'NC-Anbohrer',       fields: ['D', 'angle', 'lc', 'L', 'z'] },
+  taper:   { label: 'Konischer Schaftfräser', fields: ['D', 'angle', 'lc', 'L', 'z'] },
   chamfer: { label: 'Fasenfräser',       fields: ['D', 'tipD', 'angle', 'lc', 'L', 'z'] },
-  tap:     { label: 'Gewindebohrer',     fields: ['D', 'lc', 'L', 'z'] },
-  thread:  { label: 'Gewindefräser',     fields: ['D', 'P', 'lc', 'L', 'z'] },
-  reamer:  { label: 'Reibahle',          fields: ['D', 'lc', 'L', 'z'] },
+  qround:  { label: 'Viertelkreisfräser',  fields: ['D', 'rc', 'lc', 'L', 'z'] },
+  engrave: { label: 'Gravierfräser',       fields: ['D', 'tipD', 'angle', 'lc', 'L', 'z'] },
   tslot:   { label: 'T-Nutenfräser',     fields: ['D', 'lc', 'dn', 'ln', 'L', 'z'] },
-  dovetail: { label: 'Schwalbenschwanzfräser', fields: ['D', 'angle', 'lc', 'dn', 'ln', 'L', 'z'] }
+  disc:    { label: 'Scheibenfräser',      fields: ['D', 'lc', 'dn', 'ln', 'L', 'z'] },
+  dovetail: { label: 'Schwalbenschwanzfräser', fields: ['D', 'angle', 'lc', 'dn', 'ln', 'L', 'z'] },
+  thread:  { label: 'Gewindefräser',     fields: ['D', 'P', 'lc', 'L', 'z'] },
+  drill:   { label: 'Spiralbohrer',      fields: ['D', 'angle', 'lc', 'L', 'z'] },
+  sdrill:  { label: 'Stufenbohrer',        fields: ['D', 'dn', 'ln', 'angle', 'lc', 'L', 'z'] },
+  center:  { label: 'NC-Anbohrer',       fields: ['D', 'angle', 'lc', 'L', 'z'] },
+  cdrill:  { label: 'Zentrierbohrer',      fields: ['D', 'dn', 'ln', 'angle', 'lc', 'L', 'z'] },
+  csink:   { label: 'Kegelsenker',         fields: ['D', 'angle', 'lc', 'L', 'z'] },
+  cbore:   { label: 'Flachsenker',         fields: ['D', 'dn', 'ln', 'lc', 'L', 'z'] },
+  reamer:  { label: 'Reibahle',          fields: ['D', 'lc', 'L', 'z'] },
+  bore:    { label: 'Ausdrehwerkzeug',     fields: ['D', 'rc', 'lc', 'L', 'z'] },
+  tap:     { label: 'Gewindebohrer',     fields: ['D', 'lc', 'L', 'z'] }
 };
 
 const EXAMPLES = [

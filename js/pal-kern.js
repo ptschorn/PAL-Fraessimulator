@@ -9,7 +9,12 @@ const PAL = (() => {
   /* Adressen mit Längen (bzw. Vorschub je Länge), die bei G70 von Zoll in mm umgerechnet werden */
   const INCH = ['X', 'Y', 'Z', 'XA', 'YA', 'ZA', 'XI', 'YI', 'ZI', 'I', 'J', 'K', 'IA', 'JA', 'KA', 'R', 'F', 'E', 'TR', 'TL', 'D', 'DL', 'RN', 'RP', 'RR', 'WV', 'V', 'W',
     'LP', 'BP', 'AK', 'AL', 'LZ', 'BZ', 'RZ', 'DA', 'DR', 'DM', 'VB', 'DI', 'RI', 'DN', 'RH', 'DH', 'FP'];
-  const TOOLNAME = { drill: 'Spiralbohrer', center: 'NC-Anbohrer', tap: 'Gewindebohrer', chamfer: 'Fasenfräser', reamer: 'Reibahle', tslot: 'T-Nutenfräser', dovetail: 'Schwalbenschwanzfräser' };
+  const TOOLNAME = { drill: 'Spiralbohrer', center: 'NC-Anbohrer', tap: 'Gewindebohrer', chamfer: 'Fasenfräser', reamer: 'Reibahle', tslot: 'T-Nutenfräser', dovetail: 'Schwalbenschwanzfräser',
+    bore: 'Ausdrehwerkzeug', csink: 'Kegelsenker', cbore: 'Flachsenker', cdrill: 'Zentrierbohrer', sdrill: 'Stufenbohrer', engrave: 'Gravierfräser', disc: 'Scheibenfräser', qround: 'Viertelkreisfräser', taper: 'konischer Schaftfräser', slotdrill: 'Bohrnutenfräser' };
+  // Werkzeugarten mit gleicher Schneidengeometrie wie eine vorhandene Art
+  const BASE = { slotdrill: 'flat', bore: 'torus', csink: 'center', engrave: 'chamfer', disc: 'tslot' };
+  const baseType = tl => BASE[tl.type] || tl.type;
+  const HOLE = ['drill', 'tap', 'reamer', 'bore', 'cbore', 'cdrill', 'sdrill'];   // Bohrwerkzeuge ohne seitliche Schneide
   const fmt = (v, d = 3) => (Math.round(v * 10 ** d) / 10 ** d).toString().replace('.', (typeof globalThis !== 'undefined' && globalThis.PAL_DEC) || ',');
   const RAD = Math.PI / 180;
   const ABORT = { abort: true };
@@ -681,7 +686,7 @@ const PAL = (() => {
       const { p, zS, zSafe, zBot, vf, tl, cl, go } = cx;
       if (!tl) fail(cx.ln, 'Taschenzyklus ohne Werkzeug.');
       const rt = tl.D / 2, step = Math.max(0.2, 0.7 * tl.D);
-      if (['drill', 'tap'].includes(tl.type) || ((tl.type === 'chamfer' || tl.type === 'center') && W.QM !== -1))   // Fasen (QM−1) auch mit NC-Anbohrer
+      if (HOLE.includes(tl.type) || ((baseType(tl) === 'chamfer' || baseType(tl) === 'center') && W.QM !== -1))   // Fasen (QM−1) auch mit NC-Anbohrer
         msg('warn', cx.ln, `T${tl.nr} ist ein ${TOOLNAME[tl.type]} – Taschen und Nuten fräst man mit einem Schaftfräser. Wegen der Werkzeugspitze bleibt der Boden uneben und wirkt weniger tief.`, 'pkt' + cx.ln + '_' + tl.nr);
       const AK = W.AK || 0, AL = W.AL || 0, E = W.E > 0 ? W.E : vf;
       const H = W.H === undefined ? 1 : W.H;
@@ -867,10 +872,10 @@ const PAL = (() => {
 
       /* QM-1: Fasen an den Oberkanten mit einem Fas- bzw. Zentrierwerkzeug */
       if (QM === -1) {
-        if (!['chamfer', 'center', 'drill'].includes(tl.type)) fail(cl, `QM-1 (Fasen) braucht ein Fas- oder Zentrierwerkzeug – T${tl.nr} ist ein ${tl.name || 'Fräser'} ohne Spitzenwinkel.`);
+        if (!['chamfer', 'center', 'drill'].includes(baseType(tl))) fail(cl, `QM-1 (Fasen) braucht ein Fas- oder Zentrierwerkzeug – T${tl.nr} ist ein ${tl.name || 'Fräser'} ohne Spitzenwinkel.`);
         if (!(W.CB > 0)) fail(cl, 'QM-1: Fasenbreite CB angeben.');
         const CB = W.CB, k = 1 / Math.tan(Math.max(10, Math.min(179, tl.angle || 90)) / 2 * RAD);
-        const r0 = tl.type === 'chamfer' ? Math.min(Math.max(tl.tipD || 0, 0) / 2, rt) : 0;
+        const r0 = baseType(tl) === 'chamfer' ? Math.min(Math.max(tl.tipD || 0, 0) / 2, rt) : 0;
         const CM = W.CM === undefined ? 50 : W.CM;
         if (!(CM >= 0 && CM <= 100)) fail(cl, 'CM muss zwischen 0 und 100 % liegen.');
         const rc = r0 + CM / 100 * (rt - r0);
@@ -1201,7 +1206,7 @@ const PAL = (() => {
         const tl = cfg.tools[idx], vf = feedRate();
         if (vf <= 0) fail(tc.line, `G${g}: Kein Vorschub F programmiert.`);
         if (rpm() <= 0) msg('warn', tc.line, 'Konturtasche: Keine Drehzahl S programmiert.', 'ktzs' + tc.line);
-        if (['drill', 'center', 'tap', 'reamer'].includes(tl.type) && g !== 34) msg('warn', tc.line, `T${tl.nr} ist ein ${TOOLNAME[tl.type]} – Taschen fräst man mit einem Fräser.`, 'ktzwz' + tc.line);
+        if ((HOLE.includes(tl.type) || baseType(tl) === 'center') && g !== 34) msg('warn', tc.line, `T${tl.nr} ist ein ${TOOLNAME[tl.type]} – Taschen fräst man mit einem Fräser.`, 'ktzwz' + tc.line);
         const r = tl.D / 2 + (st.TR || 0);   // TR: Korrektur des Radius → Bahn weiter innen/außen (Passmaßfräsen)
         if (tc.RM !== undefined) msg('info', tc.line, 'RM (Mindestradius der HSC-Bahnen) wirkt im Simulator nicht – trochoidales Fräsen ist nicht umgesetzt.', 'ktzrm');
         const rev = (tc.Q === 2) !== (st.spindle === 'M4');   // Q1 Gleichlauf, Q2 Gegenlauf; M4 kehrt die Richtung um
@@ -1332,10 +1337,10 @@ const PAL = (() => {
         if (QM === -1) {
           // Fasen an den Oberkanten mit Fas- oder Zentrierwerkzeug: Bahn so, dass die Fase CB breit wird
           const tl = T.tl;
-          if (!['chamfer', 'center', 'drill'].includes(tl.type)) fail(tc.line, `G37 QM-1 (Fasen) braucht ein Fas- oder Zentrierwerkzeug – T${tl.nr} hat keinen Spitzenwinkel.`);
+          if (!['chamfer', 'center', 'drill'].includes(baseType(tl))) fail(tc.line, `G37 QM-1 (Fasen) braucht ein Fas- oder Zentrierwerkzeug – T${tl.nr} hat keinen Spitzenwinkel.`);
           if (!(tc.CB > 0)) fail(tc.line, 'G37 QM-1: Fasenbreite CB angeben.');
           const k = 1 / Math.tan(Math.max(10, Math.min(179, tl.angle || 90)) / 2 * RAD), rt = tl.D / 2;
-          const r0 = tl.type === 'chamfer' ? Math.min(Math.max(tl.tipD || 0, 0) / 2, rt) : 0, CM = tc.CM === undefined ? 50 : tc.CM;
+          const r0 = baseType(tl) === 'chamfer' ? Math.min(Math.max(tl.tipD || 0, 0) / 2, rt) : 0, CM = tc.CM === undefined ? 50 : tc.CM;
           const rc = r0 + CM / 100 * (rt - r0), dIn = rc - tc.CB / 2, zt = zS - tc.CB * k / 2 - (rc - r0) * k;
           const F = field(zS - 1e-3, rt + tc.CB);
           T.o = dIn; T.link = 0;
@@ -1621,7 +1626,7 @@ const PAL = (() => {
         const nc = has(41) ? 41 : 42;
         if (st.comp !== 40 && st.comp !== nc) fail(ln, 'Wechsel zwischen G41 und G42 ist nur über G40 möglich.');
         if (st.plane !== 17) fail(ln, 'Die Fräserradiuskorrektur wird nur in der Ebene G17 unterstützt.');
-        { const tl = toolObj(); if (tl && ['drill', 'center', 'tap', 'reamer'].includes(tl.type) && st.comp === 40) msg('warn', ln, `T${tl.nr} ist ein ${TOOLNAME[tl.type]} – Konturen fräst man mit einem Fräser, nicht mit einem Bohrwerkzeug.`, 'cmpt' + ln); }
+        { const tl = toolObj(); if (tl && (HOLE.includes(tl.type) || baseType(tl) === 'center') && st.comp === 40) msg('warn', ln, `T${tl.nr} ist ein ${TOOLNAME[tl.type]} – Konturen fräst man mit einem Fräser, nicht mit einem Bohrwerkzeug.`, 'cmpt' + ln); }
         st.comp = nc;
       }
       const compSide = st.comp === 40 ? 40 : (mirrored() ? 83 - st.comp : st.comp);
@@ -1957,10 +1962,31 @@ const PAL = (() => {
   const isId = R => !R || R.every((v, i) => Math.abs(v - (i % 4 === 0 ? 1 : 0)) < 1e-12);
 
   /* ---------- Werkzeugprofil (r, z ab Spitze) ---------- */
+  // Stufenwerkzeuge (Zentrierbohrer, Stufenbohrer): Bohrerspitze 118°, Stufe mit Senkwinkel angle
+  const stepGeo = tl => {
+    const R = tl.D / 2, rp = Math.max(0.3, Math.min((tl.dn > 0 ? tl.dn : tl.D * 0.4) / 2, R - 0.3));
+    const k1 = 1 / Math.tan(59 * Math.PI / 180), k2 = 1 / Math.tan(Math.max(20, Math.min(179, tl.angle || 90)) / 2 * Math.PI / 180);
+    const zp = Math.max(tl.ln > 0 ? tl.ln : rp * 3, rp * k1 + 0.2);
+    return { R, rp, k1, k2, zp, zs: zp + (R - rp) * k2 };
+  };
+  const taperA = tl => Math.max(0.5, Math.min(30, tl.angle > 0 && tl.angle <= 30 ? tl.angle : 3)) * Math.PI / 180;
+  /* größter Schneidenradius – bei Viertelkreis- und konischem Fräser größer als D/2 (D ist dort der Ø an der Spitze) */
+  function cutR(tl) {
+    const R = tl.D / 2;
+    if (tl.type === 'qround') return R + Math.max(0.2, tl.rc || 0);
+    if (tl.type === 'taper') return R + Math.max(tl.lc, 0.1) * Math.tan(taperA(tl));
+    return R;
+  }
   function cutProfile(tl) {
     const R = tl.D / 2;
     const k = 1 / Math.tan(Math.max(10, Math.min(179, tl.angle || 118)) / 2 * Math.PI / 180);
     switch (tl.type) {
+      case 'cbore': { const rp = Math.min((tl.dn > 0 ? tl.dn : tl.D * 0.5) / 2, R - 0.3), zp = Math.max(tl.ln || 0, 0.5); return d => (d <= rp ? 0 : zp); }
+      case 'cdrill': case 'sdrill': { const g = stepGeo(tl); return d => (d <= g.rp ? d * g.k1 : g.zp + (d - g.rp) * g.k2); }
+      case 'qround': { const rc = Math.max(0.2, tl.rc || 0); return d => (d <= R ? 0 : Math.sqrt(Math.max(0, rc * rc - (R + rc - d) ** 2))); }
+      case 'taper': { const t = Math.tan(taperA(tl)); return d => (d <= R ? 0 : (d - R) / t); }
+    }
+    switch (baseType(tl)) {
       case 'ball': return d => R - Math.sqrt(Math.max(0, R * R - d * d));
       case 'torus': {
         const rc = Math.min(Math.max(tl.rc || 0, 0), R), ri = R - rc;
@@ -1982,6 +2008,14 @@ const PAL = (() => {
     const m = /P\s*([0-9]+(?:[.,][0-9]+)?)/i.exec(tl.name || ''); return m ? parseFloat(m[1].replace(',', '.')) : 1.5;
   }
   const neckR = tl => Math.max(0.5, Math.min((tl.dn > 0 ? tl.dn : tl.D * 0.45) / 2, tl.D / 2 - 0.5));
+  /* Werkzeuge mit Hals über der Schneide: Angaben für die seitliche Nut im Höhenfeld (siehe Stock.stamp) */
+  function undercut(tl) {
+    const ty = baseType(tl); if (ty !== 'tslot' && ty !== 'dovetail') return null;
+    const R = tl.D / 2, lc = Math.max(tl.lc, 0.1), rn = neckR(tl);
+    if (ty === 'tslot') return { rn, hc: () => lc };
+    const a = Math.max(30, Math.min(89, tl.angle || 60)) * Math.PI / 180;
+    return { rn, hc: d => Math.max(0.05, Math.min(lc, (R - d) * Math.tan(a) + 0.05)) };
+  }
   function toolOutline(tl) {
     const R = tl.D / 2;
     const lc = Math.max(tl.lc, 0.1);
@@ -1990,7 +2024,31 @@ const PAL = (() => {
     const P = [];
     const add = (r, z, part = 'cut') => P.push({ r, z, part });
     add(0, 0);
-    switch (tl.type) {
+    const ty = baseType(tl);
+    switch (['cbore', 'cdrill', 'sdrill', 'qround', 'taper', 'bore'].includes(tl.type) ? tl.type : ty) {
+      case 'cbore': {
+        const rp = Math.min((tl.dn > 0 ? tl.dn : tl.D * 0.5) / 2, R - 0.3), zp = Math.max(tl.ln || 0, 0.5);
+        add(rp, 0); add(rp, zp); add(R, zp); add(R, Math.max(lc, zp + 1)); break;
+      }
+      case 'cdrill': case 'sdrill': {
+        const g = stepGeo(tl);
+        add(g.rp, g.rp * g.k1); add(g.rp, g.zp); add(R, g.zs); add(R, Math.max(lc, g.zs)); break;
+      }
+      case 'qround': {
+        const rc = Math.max(0.2, tl.rc || 0);
+        add(R, 0);
+        for (let a = 1; a <= 10; a++) { const th = a / 10 * Math.PI / 2; add(R + rc - rc * Math.cos(th), rc * Math.sin(th)); }
+        add(R + rc, Math.max(lc, rc + 0.5)); break;
+      }
+      case 'taper':
+        add(R, 0); add(cutR(tl), lc); break;
+      case 'bore': {
+        // Ausdrehkopf: kurzer Kopf mit Schneide (Eckenradius r), darüber die schlanke Bohrstange
+        const rc = Math.min(Math.max(tl.rc || 0, 0), R * 0.5), hH = Math.min(lc, Math.max(4, R * 0.5));
+        add(R - rc, 0);
+        for (let a = 1; a <= 6; a++) { const th = -Math.PI / 2 + a / 6 * Math.PI / 2; add(R - rc + rc * Math.cos(th), rc + rc * Math.sin(th)); }
+        add(R, hH); break;
+      }
       case 'ball':
         for (let a = 1; a <= 10; a++) { const th = -Math.PI / 2 + a / 10 * Math.PI / 2; add(R * Math.cos(th), R + R * Math.sin(th)); }
         add(R, Math.max(lc, R)); break;
@@ -2035,13 +2093,15 @@ const PAL = (() => {
       default:
         add(R, 0); add(R, lc);
     }
-    if (tl.type === 'tslot' || tl.type === 'dovetail') {   // dünner Hals über der Schneide
+    if (ty === 'tslot' || ty === 'dovetail') {   // dünner Hals über der Schneide
       const rn = neckR(tl), zc0 = P[P.length - 1].z, ln = Math.max(tl.ln || 0, 1);
       add(rn, zc0, 'shank'); add(rn, zc0 + ln, 'shank');
     }
     const zc = P[P.length - 1].z;
-    const Rs = tl.type === 'face' ? Math.min(R * 0.45, 12) : tl.type === 'chamfer' ? Math.max(Math.min(R * 0.8, R), 2) : tl.type === 'tap' ? R * 0.8 :
-      tl.type === 'reamer' ? R * 0.9 : (tl.type === 'tslot' || tl.type === 'dovetail') ? Math.max(neckR(tl) + 1.5, Math.min(R * 0.6, 10)) : tl.type === 'thread' ? Math.min(R, Math.max(R * 0.8, 3)) : R;
+    const Rs = tl.type === 'bore' ? Math.max(R * 0.4, 2) : tl.type === 'qround' || tl.type === 'taper' ? Math.max(cutR(tl), 3) : tl.type === 'cbore' ? Math.max(R * 0.7, 3) :
+      tl.type === 'engrave' ? Math.max(Math.min(R, 3), R * 0.8) : tl.type === 'disc' ? Math.max(neckR(tl) + 2, Math.min(R * 0.35, 10)) :
+      ty === 'face' ? Math.min(R * 0.45, 12) : ty === 'chamfer' ? Math.max(Math.min(R * 0.8, R), 2) : ty === 'tap' ? R * 0.8 :
+      ty === 'reamer' ? R * 0.9 : (ty === 'tslot' || ty === 'dovetail') ? Math.max(neckR(tl) + 1.5, Math.min(R * 0.6, 10)) : ty === 'thread' ? Math.min(R, Math.max(R * 0.8, 3)) : R;
     const Lt = Math.max(L, zc + 1);
     add(Rs, zc, 'shank'); add(Rs, Lt, 'shank');
     // Werkzeughalter (Spannzangenfutter): Spannmutter, Körper, Bund mit Greiferrille
@@ -2101,8 +2161,13 @@ const PAL = (() => {
       if (!d) this.dirty = { i0, j0, i1, j1 };
       else { d.i0 = Math.min(d.i0, i0); d.j0 = Math.min(d.j0, j0); d.i1 = Math.max(d.i1, i1); d.j1 = Math.max(d.j1, j1); }
     }
-    stamp(x, y, z, R, prof, lc, toolId) {
+    /* uc (optional): Werkzeug mit dünnem Hals (T-Nut-, Scheiben-, Schwalbenschwanzfräser): { rn: Hals-Radius, hc: d => Höhe der
+       Schneide über der Spitze beim Abstand d }. Außerhalb des Halses schneidet nur die Scheibe – liegt darüber noch Material,
+       entsteht eine seitliche Nut (Hohlraum [g0, g1] je Zelle), die Oberfläche bleibt stehen. */
+    stamp(x, y, z, R, prof, lc, toolId, uc = null) {
       if (z >= this.H) return 0;
+      if (uc && !this.gap) this.gap = new Float32Array(this.nx * this.ny * 2);
+      const G = this.gap;
       const cs = Math.min(this.cx, this.cy), band = cs * 1.6, lim = cs * 1.5;
       const Re = Math.max(R, 0.5 * cs * 1.05), Ro = Re + band;
       const i0 = Math.max(0, Math.floor((x - Ro - this.x0) / this.cx));
@@ -2132,6 +2197,24 @@ const PAL = (() => {
           const old = h[k];
           let hz = d2 <= R2 ? z + prof(Math.min(d, R)) : Infinity;
           if (hz < 0) hz = 0;
+          if (uc && d > uc.rn && d2 <= R2) {
+            const zh = z + uc.hc(d);
+            if (zh < old - 1e-5 && hz < zh) {
+              // Scheibe liegt ganz unter der Oberfläche: Hohlraum merken, von oben unsichtbar
+              const g0 = G[k], g1 = G[k + 1], hasGap = g1 > g0;
+              let mat = zh - hz;
+              if (hasGap) mat -= Math.max(0, Math.min(zh, g1) - Math.max(hz, g0));
+              if (mat > 1e-4) {
+                flags |= 1; removed += mat; touched = true;
+                if (!hasGap) { G[k] = hz; G[k + 1] = zh; }
+                else if (zh >= g0 - 1e-4 && hz <= g1 + 1e-4) { G[k] = Math.min(g0, hz); G[k + 1] = Math.max(g1, zh); }
+                else if (zh - hz > g1 - g0) { G[k] = hz; G[k + 1] = zh; }
+              }
+              continue;
+            }
+          }
+          // reicht der Schnitt in einen vorhandenen Hohlraum, ist die Spalte bis zu dessen Unterkante offen
+          if (G && G[k + 1] > G[k] && hz <= G[k + 1] + 1e-4 && old - hz > 1e-5) { hz = Math.min(hz, G[k]); G[k] = 0; G[k + 1] = 0; }
           if (old - hz > 1e-5) {
             removed += old - hz;
             h[k] = hz; h[k + 1] = toolId;
@@ -2237,6 +2320,7 @@ const PAL = (() => {
           if (!hasGap) { G[k] = zl; G[k + 1] = zh; }
           else if (zh >= g0 - EPS && zl <= g1 + EPS) { G[k] = Math.min(g0, zl); G[k + 1] = Math.max(g1, zh); }
           else if (zh - zl > g1 - g0) { G[k] = zl; G[k + 1] = zh; }
+          dirty = true;
         }
       }
     }
@@ -2255,12 +2339,21 @@ const PAL = (() => {
     // Kanten eben (keine Rundung um die Werkzeugecke) – so werden Kanten im Werkstück scharf dargestellt.
     const box = (rho, h, r, h0, h1) => Math.max(rho - r, Math.abs(h - (h0 + h1) / 2) - (h1 - h0) / 2);
     let f;
-    if (t.type === 'ball') f = (rho, h) => Math.min(Math.hypot(rho, h - R) - R, box(rho, h, R, R, Lt));
-    else if (t.type === 'torus' && t.rc > 0) { const rc = Math.min(t.rc, R); f = (rho, h) => Math.min(box(rho, h, R - rc, 0, Lt), box(rho, h, R, rc, Lt), Math.hypot(rho - (R - rc), h - rc) - rc); }
-    else if (['drill', 'center', 'chamfer'].includes(t.type)) {
-      const k = 1 / Math.tan(Math.max(10, Math.min(179, t.angle || 118)) / 2 * Math.PI / 180), r0 = t.type === 'chamfer' ? Math.min(R, (t.tipD || 0) / 2) : 0, q = Math.sqrt(1 + k * k);
+    const ty = baseType(t);
+    if (['cbore', 'cdrill', 'sdrill', 'qround', 'taper', 'disc'].includes(t.type)) {
+      // Profil aus der Werkzeugkontur: Radius als Funktion der Höhe
+      const P = toolOutline(t).filter(p => p.part !== 'holder');
+      const rAt = h => { for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i]; if (h >= a.z && h <= b.z) return b.z - a.z < 1e-9 ? Math.max(a.r, b.r) : a.r + (b.r - a.r) * (h - a.z) / (b.z - a.z); } return 0; };
+      const st = 0.02, N = Math.ceil(Lt / st) + 2, LUT = new Float32Array(N);
+      for (let i = 0; i < N; i++) LUT[i] = rAt(Math.min(Lt, i * st));
+      const rL = h => { const u = h / st, i = Math.max(0, Math.min(N - 2, Math.floor(u))), w = Math.max(0, Math.min(1, u - i)); return LUT[i] + (LUT[i + 1] - LUT[i]) * w; };
+      f = (rho, h) => Math.max(-h, h - Lt, rho - rL(h));
+    } else if (ty === 'ball') f = (rho, h) => Math.min(Math.hypot(rho, h - R) - R, box(rho, h, R, R, Lt));
+    else if (ty === 'torus' && t.rc > 0) { const rc = Math.min(t.rc, R); f = (rho, h) => Math.min(box(rho, h, R - rc, 0, Lt), box(rho, h, R, rc, Lt), Math.hypot(rho - (R - rc), h - rc) - rc); }
+    else if (['drill', 'center', 'chamfer'].includes(ty)) {
+      const k = 1 / Math.tan(Math.max(10, Math.min(179, t.angle || 118)) / 2 * Math.PI / 180), r0 = ty === 'chamfer' ? Math.min(R, (t.tipD || 0) / 2) : 0, q = Math.sqrt(1 + k * k);
       f = (rho, h) => Math.max(box(rho, h, R, 0, Lt), (k * (rho - r0) - h) / q);
-    } else if (t.type === 'tslot' || t.type === 'dovetail' || t.type === 'thread') {
+    } else if (ty === 'tslot' || ty === 'dovetail' || ty === 'thread') {
       // Profil aus der Werkzeugkontur: Radius als Funktion der Höhe (Hinterschnitt, Gewindekamm)
       const P = toolOutline(t).filter(p => p.part !== 'holder');
       const rAt = h => { for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i]; if (h >= a.z && h <= b.z) return b.z - a.z < 1e-9 ? Math.max(a.r, b.r) : a.r + (b.r - a.r) * (h - a.z) / (b.z - a.z); } return 0; };
@@ -2593,7 +2686,7 @@ const PAL = (() => {
     return f;
   }
 
-  return { run, tokenize, stripComment, cutProfile, toolOutline, threadPitch, Stock, VoxStock, stockShape, toolSDF, fmt, toWks, ADDR };
+  return { run, tokenize, stripComment, cutProfile, cutR, baseType, undercut, TOOLNAME, toolOutline, threadPitch, Stock, VoxStock, stockShape, toolSDF, fmt, toWks, ADDR };
 })();
 if (typeof module !== 'undefined') module.exports = PAL;
 

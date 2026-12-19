@@ -854,7 +854,8 @@
     };
     // Werkzeug als Drehkörper mit angedeuteten Spannuten (gewendelt bzw. gerade) und Werkzeughalter
     const FLUTE = { flat: [30, 0.2], ball: [30, 0.2], torus: [30, 0.2], drill: [30, 0.28], reamer: [6, 0.12], tap: [0, 0.22], thread: [0, 0.25],
-      chamfer: [0, 0.22], center: [0, 0.25], face: [0, 0.18], tslot: [12, 0.14], dovetail: [0, 0.14] };
+      chamfer: [0, 0.22], center: [0, 0.25], face: [0, 0.18], tslot: [12, 0.14], dovetail: [0, 0.14],
+      slotdrill: [30, 0.22], taper: [25, 0.2], qround: [0, 0.2], cbore: [0, 0.22], cdrill: [0, 0.22], sdrill: [30, 0.26], disc: [0, 0.1], engrave: [0, 0.2], csink: [0, 0.22], bore: [0, 0] };
     function toolMesh(idx, Rm, spin) {
       const t = S.tools[idx]; if (!t) return null;
       const key = idx + JSON.stringify(t) + (GFX.showColors === false ? 'n' : 'c') + (spin ? 's' : '') + (Rm ? Rm.map(v => v.toFixed(5)).join(':') : '');

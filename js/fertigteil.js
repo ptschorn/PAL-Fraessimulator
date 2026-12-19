@@ -30,7 +30,11 @@
       const lower = P.slice(0, ic + 1), hc = P[ic].z, lc = P[P.length - 1].z;
       const n = segs(R, 32, 192);
       const ring = (pts) => { const out = []; for (const p of pts) { const m = p.r < 1e-9 ? 1 : n; for (let i = 0; i < m; i++) { const a = 2 * Math.PI * i / m; out.push([p.r * Math.cos(a), p.r * Math.sin(a), p.z]); } } return out; };
-      const concave = P.slice(1).some((q, i) => q.r < P[i].r - 1e-6);
+      // nicht konvex: Einschnürung (Radius nimmt nach oben ab) oder Profil, das nach außen „abknickt“
+      // (Steigung dr/dz nimmt zu, z. B. Viertelkreisfräser, Stufe beim Flachsenker oder Stufenbohrer)
+      const slope = i => { const dr = P[i + 1].r - P[i].r, dz = P[i + 1].z - P[i].z; return dz < 1e-9 ? (dr > 0 ? Infinity : dr < 0 ? -Infinity : 0) : dr / dz; };
+      const kink = P.slice(2).some((q, i) => slope(i + 1) > slope(i) + 1e-6 && !(slope(i) === Infinity && slope(i + 1) === Infinity));
+      const concave = kink || P.slice(1).some((q, i) => q.r < P[i].r - 1e-6);
       // bei Einschnürungen: je Profilabschnitt ein konvexer Kegelstumpf (Hülle je Abschnitt ist exakt)
       const segRings = concave ? P.slice(1).map((q, i) => ring([P[i], q])).filter(r => r.length > 2) : null;
       return { R, hc, lc, n, P, lower, all: ring(P), low: hc > 1e-9 ? ring(lower) : null, concave, segRings };

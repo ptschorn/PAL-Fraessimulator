@@ -70,7 +70,7 @@
       // Kanten liegen an den Grenzen von Umriss (höchste Stelle), Vorderfläche und verdeckten Ausschnitten
       // (Höhen, an denen hinter höherem Material Werkstoff fehlt). Werden die Grenzen benachbarter Spalten
       // verbunden, entstehen auch schräge und runde Kanten (Senkungen, Fasen, Radien).
-      const levels = (n, at) => {
+      const levels = (n, at, gat) => {
         // jede verdeckte Vertiefung (zusammenhängende Zellen hinter höherem Material) einzeln: [tiefste Stelle, Höhe davor]
         let rm = -1, top = 0, cav = null; const iv = [];
         const f0 = at(0);
@@ -87,10 +87,28 @@
         T.push({ z: top, k: 'a', t: 1 });
         if (f0 < top - 0.05) T.push({ z: f0, k: 'f', t: 1 });
         for (const v of m) if (v[1] - v[0] >= 0.1) { if (v[0] > 0.05) T.push({ z: v[0], k: 'c', t: 0 }); if (v[1] < top - 0.05) T.push({ z: v[1], k: 'c', t: 1 }); }
+        // seitliche Nuten (Hohlraum unter der Oberfläche, z. B. T-Nut- oder Scheibenfräser): sichtbar, wenn davor nichts
+        // höher als die Nut-Unterkante steht (Nut ist zur Ansicht hin offen), sonst verdeckt
+        T.gaps = [];
+        if (gat) {
+          let block = -1;
+          for (let q = 0; q < n; q++) {
+            const g = gat(q), z = at(q);
+            if (g) {
+              const vis = block <= g[0] + 0.05;
+              if (!T.gaps.some(v => Math.abs(v[0] - g[0]) < 0.3 && Math.abs(v[1] - g[1]) < 0.3)) {
+                T.gaps.push([g[0], g[1], vis]);
+                T.push({ z: g[0], k: vis ? 'g' : 'c', t: 0 }, { z: g[1], k: vis ? 'g' : 'c', t: 1 });
+              }
+              if (g[0] > block) block = g[0];
+            } else if (z > block) block = z;
+          }
+        }
         T.top = top; return T;
       };
-      for (let i = i0; i <= i1; i++) levX[i] = levels(ny, q => h[(q * nx + i) * 2]);
-      for (let j = j0; j <= j1; j++) levY[j] = levels(nx, q => h[(j * nx + (nx - 1 - q)) * 2]);
+      const G = UI.stock.gap, gapAt = c => (G && G[c * 2 + 1] > G[c * 2] + 0.05 && G[c * 2] < h[c * 2] - 0.05 ? [G[c * 2], Math.min(G[c * 2 + 1], h[c * 2])] : null);
+      for (let i = i0; i <= i1; i++) levX[i] = levels(ny, q => h[(q * nx + i) * 2], G && (q => gapAt(q * nx + i)));
+      for (let j = j0; j <= j1; j++) levY[j] = levels(nx, q => h[(j * nx + (nx - 1 - q)) * 2], G && (q => gapAt(j * nx + (nx - 1 - q))));
       // senkrechte Kanten zwischen zwei Spalten: Höhensprünge, sichtbar oder verdeckt (davor höheres Material)
       const merge = iv => { iv.sort((a, b) => a[0] - b[0]); const o = []; for (const v of iv) { const l = o[o.length - 1]; if (l && v[0] <= l[1] + 0.05) { l[1] = Math.max(l[1], v[1]); l[2] += v[2] || 1; } else o.push([v[0], v[1], v[2] || 1]); } return o; };
       // Nur zusammenhängende Sprünge über mehrere Zellen zählen als Kante (Treppen runder Konturen fallen weg)
@@ -339,6 +357,13 @@
             }
             return true;
           };
+          // Enden seitlicher Nuten: Hohlraum in der einen Spalte, in der Nachbarspalte nicht
+          for (let i = 0; i <= o.n; i++) {
+            const A = (lev[i - 1] && lev[i - 1].gaps) || [], B = (lev[i] && lev[i].gaps) || [];
+            const same = (u, v) => Math.abs(u[0] - v[0]) < 0.6 && Math.abs(u[1] - v[1]) < 0.6;
+            for (const u of A) if (!B.some(v => same(u, v))) segs.push([ex(i), u[0], ex(i), u[1], u[2]]);
+            for (const v of B) if (!A.some(u => same(u, v))) segs.push([ex(i), v[0], ex(i), v[1], v[2]]);
+          }
           for (let i = 0; i <= o.n; i++) {
             const w = o.wall[i]; if (!w) continue;
             for (const v of w.hid) if (strongest(i, v, 'hid')) segs.push([ex(i), v[0], ex(i), v[1], false]);
@@ -370,13 +395,9 @@
         paths(q => P(o.pick(q), q.z));
         if (tool) {
           const r = tool.D / 2, x = o.pa, z = Math.min(p.z, o.zMax), lc = tool.lc || 20, Lk = Math.max(tool.L || 50, lc + 5);
-          const tp = tool.type, ang = (tool.angle || 118) * Math.PI / 360;
-          const tipH = tp === 'drill' || tp === 'center' ? r / Math.tan(ang) : tp === 'chamfer' ? (r - (tool.tipD || 0) / 2) / Math.tan(ang) : 0;
-          const pts = [];
-          if (tp === 'ball') { for (let k = 0; k <= 16; k++) { const t = Math.PI + Math.PI * k / 16; pts.push([x + r * Math.cos(t), z + r + r * Math.sin(t)]); } }
-          else if (tipH > 0) { const t2 = tp === 'chamfer' ? (tool.tipD || 0) / 2 : 0; pts.push([x - r, z + tipH], [x - t2, z], [x + t2, z], [x + r, z + tipH]); }
-          else pts.push([x - r, z], [x + r, z]);
-          pts.push([x + r, z + lc], [x - r, z + lc]);
+          // Umriss des Schneidteils aus der Werkzeugkontur (gilt für alle Werkzeugarten)
+          const OL = PAL.toolOutline(tool), cutP = OL.filter(q => q.part === 'cut'), zc = cutP[cutP.length - 1].z;
+          const pts = [...cutP.map(q => [x + q.r, z + q.z]), ...cutP.slice().reverse().map(q => [x - q.r, z + q.z])];
           // geschwenktes Werkzeug (G15/G16): Umriss entlang der projizierten Werkzeugachse kippen
           const ax = cs.m && cs.m.frame && cs.m.frame.axis;
           let tw = q => q;
@@ -384,9 +405,13 @@
             const nA = o.pick({ x: ax[0], y: ax[1], z: 0 }), nZ = ax[2], pl = Math.hypot(nA, nZ) || 1, pA = nZ / pl, pZ = -nA / pl;
             tw = ([a, zz]) => { const u = a - x, hh = zz - z; return [x + hh * nA + u * pA, z + hh * nZ + u * pZ]; };
           }
+          // Schaft (und Hals) grau, darüber der Schneidteil in Werkzeugfarbe
+          const body = OL.filter(q => q.part !== 'holder' && q.z >= zc - 1e-9 && q.z <= Lk + 1e-9), zT = Math.max(Lk, zc + 1);
+          if (body.length) {
+            const bz = [...body, { r: body[body.length - 1].r, z: zT }];
+            poly([...bz.map(q => [x + q.r, z + q.z]), ...bz.slice().reverse().map(q => [x - q.r, z + q.z])].map(tw)); ctx.fillStyle = '#c7ccd3'; ctx.fill();
+          }
           poly(pts.map(tw)); ctx.fillStyle = tcol + (inMat ? 'cc' : '99'); ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = tcol; ctx.stroke();
-          const rs = Math.min(r, Math.max(r * 0.8, 3));
-          poly([[x - rs, z + lc], [x + rs, z + lc], [x + rs, z + Lk], [x - rs, z + Lk]].map(tw)); ctx.fillStyle = '#c7ccd3'; ctx.fill();
         }
         if (wOn) {
           const wa = o.wa, wzz = cs.m.frame.oz !== undefined ? cs.m.frame.oz : s.H;

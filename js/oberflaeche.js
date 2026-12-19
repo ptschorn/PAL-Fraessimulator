@@ -354,7 +354,7 @@
   function stampRange(m, u0, u1) {
     if (m.tool < 0) return;
     const tl = S.tools[m.tool]; if (!tl) return;
-    const prof = SIM.profs[m.tool], R = tl.D / 2, lc = tl.lc, id = m.tool + 1;
+    const prof = SIM.profs[m.tool], R = PAL.cutR(tl), lc = tl.lc, id = m.tool + 1, uc = PAL.undercut(tl);
     const p = m.pts, cl = m.cl, step = SIM.step;
     const ax = m.frame && m.frame.axis && m.frame.axis[2] < 1 - 1e-9 ? m.frame.axis : null;
     let k = 0, u = u0, flags = 0;
@@ -363,7 +363,7 @@
       const sl = cl[k + 1] - cl[k], f = sl > 0 ? (u - cl[k]) / sl : 0;
       const a = p[k], b = p[k + 1];
       if (ax) flags |= stock.stampTilted(a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f, a.z + (b.z - a.z) * f, ax, R, prof, lc, tl.L || lc + 30, id);
-      else flags |= stock.stamp(a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f, a.z + (b.z - a.z) * f, R, prof, lc, id);
+      else flags |= stock.stamp(a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f, a.z + (b.z - a.z) * f, R, prof, lc, id, uc);
       if (u >= u1) break;
       u = Math.min(u1, u + step);
     }
@@ -373,7 +373,7 @@
       const pl = [at(u0)];
       for (let kk = 1; kk < cl.length - 1; kk++) if (cl[kk] > u0 + 1e-9 && cl[kk] < u1 - 1e-9) pl.push(p[kk]);
       if (u1 > u0 + 1e-9) pl.push(at(u1));
-      flags = SIM.vox.sweep(pl, ax, SIM.vsdf[m.tool], id, ['chamfer', 'center'].includes(tl.type));
+      flags = SIM.vox.sweep(pl, ax, SIM.vsdf[m.tool], id, ['chamfer', 'center'].includes(PAL.baseType(tl)));
     }
     if (flags & 1) {
       if (m.kind === 'G0' || m.kind === 'WZW') addDyn(m.line, 'rapid', 'Eilgang im Material! Mit G0 darf nicht zerspant werden – hier G1 mit Vorschub verwenden.');

@@ -10,7 +10,21 @@
     lc: ['Schneidenlänge', 'mm'], L: ['Auskraglänge', 'mm'], z: ['Schneiden z', ''],
     P: ['Steigung P', 'mm'], dn: ['Hals-Ø', 'mm'], ln: ['Halslänge', 'mm']
   };
-  const fieldLbl = (t, f) => t.type === 'dovetail' && f === 'angle' ? ['Flankenwinkel', '°'] : (t.type === 'tslot' || t.type === 'dovetail') && f === 'lc' ? ['Schneidenbreite', 'mm'] : FIELD[f];
+  // Feldbezeichnungen, die je Werkzeugart anders heißen
+  const FIELD_T = {
+    dovetail: { angle: ['Flankenwinkel', '°'], lc: ['Schneidenbreite', 'mm'] },
+    tslot: { lc: ['Schneidenbreite', 'mm'] },
+    disc: { lc: ['Schneidenbreite', 'mm'] },
+    taper: { D: ['Ø D an der Spitze', 'mm'], angle: ['Konuswinkel je Seite', '°'] },
+    qround: { D: ['Ø D unten (Korrektur)', 'mm'], rc: ['Radius r', 'mm'] },
+    engrave: { angle: ['Spitzenwinkel', '°'] },
+    csink: { angle: ['Senkwinkel', '°'] },
+    cbore: { D: ['Senk-Ø D', 'mm'], dn: ['Zapfen-Ø', 'mm'], ln: ['Zapfenlänge', 'mm'] },
+    cdrill: { D: ['Senk-Ø D', 'mm'], dn: ['Bohrer-Ø d1', 'mm'], ln: ['Bohrerlänge', 'mm'], angle: ['Senkwinkel', '°'] },
+    sdrill: { D: ['Ø D (Stufe)', 'mm'], dn: ['Ø vorne', 'mm'], ln: ['Länge vordere Stufe', 'mm'], angle: ['Stufenwinkel', '°'] },
+    bore: { D: ['Ausdreh-Ø D', 'mm'], rc: ['Schneidenradius r', 'mm'] }
+  };
+  const fieldLbl = (t, f) => (FIELD_T[t.type] && FIELD_T[t.type][f]) || FIELD[f];
   const TYPE_ICON = {
     flat: '<rect x="8" y="2" width="10" height="26" fill="currentColor"/>',
     face: '<rect x="3" y="14" width="20" height="8" fill="currentColor"/><rect x="9" y="2" width="8" height="12" fill="currentColor"/>',
@@ -23,15 +37,94 @@
     thread: '<path d="M10 2h6v12h-6z" fill="currentColor"/><path d="M7 14h12l2 2-2 2 2 2-2 2 2 2-2 2H7l-2-2 2-2-2-2 2-2-2-2z" fill="currentColor"/>',
     reamer: '<path d="M9 2h8v23l-1 2h-6l-1-2z" fill="currentColor"/><path d="M11 9v16M15 9v16" stroke="#fff" stroke-width="1"/>',
     tslot: '<path d="M10 2h6v16h-6z" fill="currentColor"/><path d="M11 18h4v3h-4z" fill="currentColor"/><path d="M3 21h20v6H3z" fill="currentColor"/>',
-    dovetail: '<path d="M10 2h6v16h-6z" fill="currentColor"/><path d="M11 18h4v3h-4z" fill="currentColor"/><path d="M8 21h10l5 6H3z" fill="currentColor"/>'
+    dovetail: '<path d="M10 2h6v16h-6z" fill="currentColor"/><path d="M11 18h4v3h-4z" fill="currentColor"/><path d="M8 21h10l5 6H3z" fill="currentColor"/>',
+    slotdrill: '<rect x="9" y="2" width="8" height="26" fill="currentColor"/><path d="M13 12v16" stroke="#fff" stroke-width="1.2"/>',
+    taper: '<path d="M6 2h14l-4 26h-6z" fill="currentColor"/>',
+    qround: '<path d="M10 2h6v14h5v4a6 6 0 0 0-6 6v2h-4v-2a6 6 0 0 0-6-6v-4h5z" fill="currentColor"/>',
+    engrave: '<path d="M10 2h6v16l-2.5 10h-1L10 18z" fill="currentColor"/>',
+    disc: '<path d="M11 2h4v18h-4z" fill="currentColor"/><path d="M2 20h22v4H2z" fill="currentColor"/>',
+    csink: '<path d="M10 2h6v12h5l-8 13-8-13h5z" fill="currentColor"/>',
+    cbore: '<path d="M8 2h10v20H8z" fill="currentColor"/><path d="M11 22h4v6h-4z" fill="currentColor"/>',
+    cdrill: '<path d="M8 2h10v14l-3 5v4l-2 3-2-3v-4l-3-5z" fill="currentColor"/>',
+    sdrill: '<path d="M7 2h12v14l-3 2v6l-3 4-3-4v-6l-3-2z" fill="currentColor"/>',
+    bore: '<path d="M10 2h6v20h-6z" fill="currentColor"/><path d="M16 20h5v4h-5z" fill="currentColor"/>'
   };
-  const TYPE_SHORT = { flat: 'Schaft', face: 'Plan', ball: 'Radius', torus: 'Torus', drill: 'Bohrer', center: 'Anbohrer', chamfer: 'Fase', tap: 'Gewinde', thread: 'Gew.-Fräs.', reamer: 'Reibahle', tslot: 'T-Nut', dovetail: 'Schwalbe' };
+  // Gruppen im Auswahlfeld „Werkzeugart“
+  const TYPE_GROUPS = [
+    ['Schaft- und Planfräser', ['flat', 'slotdrill', 'face', 'ball', 'torus', 'taper']],
+    ['Fasen, Kanten, Gravur', ['chamfer', 'qround', 'engrave']],
+    ['Nutenfräser', ['tslot', 'disc', 'dovetail']],
+    ['Bohren, Zentrieren, Senken', ['drill', 'sdrill', 'center', 'cdrill', 'csink', 'cbore']],
+    ['Reiben, Ausdrehen', ['reamer', 'bore']],
+    ['Gewinde', ['tap', 'thread']]
+  ];
+  const TYPE_SHORT = { flat: 'Schaft', face: 'Plan', ball: 'Radius', torus: 'Torus', drill: 'Bohrer', center: 'Anbohrer', chamfer: 'Fase', tap: 'Gewinde', thread: 'Gew.-Fräs.', reamer: 'Reibahle', tslot: 'T-Nut', dovetail: 'Schwalbe',
+    slotdrill: 'Bohrnut', taper: 'Konisch', qround: 'Viertelkr.', engrave: 'Gravur', disc: 'Scheibe', csink: 'Senker', cbore: 'Flachsenk.', cdrill: 'Zentrier', sdrill: 'Stufe', bore: 'Ausdreh.' };
   function rAngle(t) {
     if (t.type === 'ball') return 'R' + fmt(t.D / 2, 1).replace(',0', '');
-    if (t.type === 'torus') return 'r' + fmt(t.rc, 1).replace(',0', '');
-    if (t.type === 'drill' || t.type === 'center' || t.type === 'chamfer' || t.type === 'dovetail') return fmt(t.angle, 0) + '°';
+    if (t.type === 'torus' || t.type === 'qround' || t.type === 'bore') return 'r' + fmt(t.rc, 1).replace(',0', '');
+    if (['drill', 'center', 'chamfer', 'dovetail', 'engrave', 'csink', 'cdrill', 'sdrill', 'taper'].includes(t.type)) return fmt(t.angle, t.type === 'taper' ? 1 : 0).replace(',0', '') + '°';
     if (t.type === 'thread') return 'P' + fmt(PAL.threadPitch(t), 2).replace(/,?0+$/, '');
     return '–';
+  }
+  /* Nur für die Skizze in der Werkzeugtabelle: Spannuten, Schneidplatten, Zähne (die Simulation bleibt unverändert).
+     Rückgabe: cut = im Schneidteil abgeschnitten, over = darüber (z. B. Schneidplatte am Ausdrehkopf). */
+  function toolDetail(t, P, X, Y, s) {
+    const cut = P.filter(p => p.part === 'cut'), lc = cut[cut.length - 1].z, R0 = t.D / 2;
+    const rAt = z => { for (let i = 1; i < cut.length; i++) { const a = cut[i - 1], b = cut[i]; if (z >= a.z - 1e-9 && z <= b.z + 1e-9) return b.z - a.z < 1e-9 ? Math.max(a.r, b.r) : a.r + (b.r - a.r) * (z - a.z) / (b.z - a.z); } return cut[cut.length - 1].r; };
+    const rMx = Math.max(...cut.map(p => p.r)), nf = Math.max(1, Math.min(6, Math.round(t.z || 2)));
+    const ty = PAL.baseType(t);
+    let o = '', over = '';
+    const line = (pts, w, c, op = 1) => { if (pts.length < 2) return ''; return `<path d="${pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('')}" fill="none" stroke="${c}" stroke-opacity="${op}" stroke-width="${w}" stroke-linecap="round"/>`; };
+    // Spannut als Kurve auf der Mantelfläche: Winkel θ(z) = φ + z·k; sichtbar ist die Vorderseite (cos θ > 0)
+    const flute = (phi, k, z0, z1) => {
+      const segs = []; let cur = [];
+      const n = Math.max(24, Math.ceil((z1 - z0) * s / 2));
+      for (let i = 0; i <= n; i++) {
+        const z = z0 + (z1 - z0) * i / n, th = phi + z * k;
+        if (Math.cos(th) > 0.05) cur.push([X(rAt(z) * Math.sin(th)), Y(z)]); else if (cur.length) { segs.push(cur); cur = []; }
+      }
+      if (cur.length) segs.push(cur);
+      for (const g of segs) { const w = Math.max(3, Math.min(9, 0.22 * R0 * s)); o += line(g, w, '#000', 0.38) + line(g.map(([x, y]) => [x - w * 0.35, y]), Math.max(1, w * 0.3), '#000', 0.35) + line(g.map(([x, y]) => [x + w * 0.55 + 0.6, y]), 1.3, '#fff', 0.7); }
+    };
+    const helix = ['flat', 'slotdrill', 'ball', 'torus', 'taper', 'drill', 'sdrill', 'cdrill'].includes(t.type) || ty === 'flat';
+    const straight = ['reamer', 'tap', 'center', 'csink', 'chamfer', 'engrave', 'qround', 'thread', 'cbore', 'dovetail'].includes(t.type);
+    const z0 = t.type === 'cbore' ? Math.max(t.ln || 0, 0.5) : 0;
+    if (helix) {
+      const k = Math.tan(30 * Math.PI / 180) / Math.max(rMx, 0.5);   // Drall 30°
+      for (let f = 0; f < nf; f++) flute(2 * Math.PI * f / nf + 0.3, k, z0, lc);
+      // Spitze beim Bohrer: Querschneide und Hauptschneiden
+      if (['drill', 'sdrill', 'cdrill'].includes(t.type)) {
+        const zt = cut[1] ? cut[1].z : 0, rt = cut[1] ? cut[1].r : R0;
+        o += line([[X(-rt * 0.9), Y(zt * 0.9)], [X(0), Y(0)], [X(rt * 0.9), Y(zt * 0.9)]], 1.2, '#000', 0.35);
+      }
+    } else if (straight) {
+      for (let f = 0; f < nf; f++) flute(2 * Math.PI * f / nf + 0.45, 0, z0, lc);
+    }
+    if (t.type === 'face') {
+      // Wendeschneidplatten am Umfang
+      const h = Math.min(lc * 0.85, 6), w = Math.min(R0 * 0.22, 6);
+      for (let f = 0; f < Math.max(3, nf); f++) {
+        const th = 2 * Math.PI * f / Math.max(3, nf) + 0.25; if (Math.cos(th) <= 0.1) continue;
+        const xc = R0 * Math.sin(th), ww = w * Math.cos(th) * 0.9 + 1.5 / s;
+        o += `<path d="M${X(xc - ww / 2)} ${Y(0.2)}L${X(xc + ww / 2)} ${Y(0.2)}L${X(xc + ww / 2 + 0.4)} ${Y(h)}L${X(xc - ww / 2 + 0.4)} ${Y(h)}Z" fill="#c9a227" stroke="#7a5f12" stroke-width=".8"/>`;
+      }
+    }
+    if (t.type === 'tslot' || t.type === 'disc') {
+      // Zähne am Umfang der Scheibe (am Rand dichter, weil schräg gesehen)
+      const nz = Math.max(6, Math.round(t.z || 6) * 2);
+      for (let f = 0; f < nz; f++) {
+        const th = Math.PI * (f + 0.5) / nz - Math.PI / 2, x = R0 * Math.sin(th);
+        o += line([[X(x), Y(0)], [X(x + Math.min(1.2, R0 * 0.05)), Y(lc)]], 1.1, '#000', 0.4);
+      }
+    }
+    if (t.type === 'bore') {
+      // Schneidplatte am Ausdrehkopf (rechts)
+      const hH = cut[cut.length - 1].z, a = Math.min(hH * 0.8, 5);
+      over += `<path d="M${X(R0)} ${Y(0.3)}L${X(R0 - a)} ${Y(0.3)}L${X(R0 - a * 0.4)} ${Y(Math.min(hH, a))}Z" fill="#c9a227" stroke="#7a5f12" stroke-width=".8"/>`;
+      over += `<circle cx="${X(R0 - a * 0.55)}" cy="${Y(a * 0.35)}" r="1.4" fill="#5b4a12"/>`;
+    }
+    return { cut: o, over };
   }
   function toolSketch(t) {
     const P = PAL.toolOutline(t);
@@ -40,25 +133,45 @@
     const W = 240, H = 300, padT = 14, padB = 56;
     const s = Math.min((W / 2 - 46) / Math.max(rMax, 1), (H - padT - padB) / zTop);
     const cx = 92, X = r => cx + r * s, Y = z => H - padB - z * s;
-    const pts = P.filter(p => p.z <= zTop + 1e-9).map(p => ({ ...p }));
+    let pts = P.filter(p => p.z <= zTop + 1e-9).map(p => ({ ...p }));
     if (pts[pts.length - 1].z < zTop) pts.push({ r: pts[pts.length - 1].r, z: zTop, part: 'holder' });
+    // nur in der Skizze: Gewindezähne am Gewindebohrer (Steigung nach Regelgewinde, mindestens 3 px je Zahn)
+    if (t.type === 'tap') {
+      const R0 = t.D / 2, c = Math.min(R0 * 0.25, 1.5), lcT = Math.max(t.lc, c + 1);
+      const MP = [[3, 0.5], [4, 0.7], [5, 0.8], [6, 1], [8, 1.25], [10, 1.5], [12, 1.75], [16, 2], [20, 2.5], [24, 3], [30, 3.5]];
+      let pitch = (MP.find(m => t.D <= m[0] + 0.01) || [0, 4])[1]; pitch = Math.max(pitch, 3 / s);
+      const dep = Math.min(pitch * 0.55, R0 * 0.2), teeth = [];
+      for (let z = c; z + pitch <= lcT + 1e-9; z += pitch) teeth.push({ r: R0 - dep, z, part: 'cut' }, { r: R0, z: z + pitch / 2, part: 'cut' });
+      const iEnd = pts.findIndex(p => p.part === 'cut' && p.z >= lcT - 1e-9);
+      const iStart = pts.findIndex(p => p.part === 'cut' && Math.abs(p.r - R0) < 1e-6);
+      if (iStart > 0 && iEnd > iStart) pts = [...pts.slice(0, iStart), ...teeth, ...pts.slice(iEnd)];
+    }
     let d = '';
     pts.forEach((p, i) => { d += (i ? 'L' : 'M') + X(p.r).toFixed(1) + ' ' + Y(Math.min(p.z, zTop)).toFixed(1); });
     for (let i = pts.length - 1; i >= 0; i--) d += 'L' + X(-pts[i].r).toFixed(1) + ' ' + Y(Math.min(pts[i].z, zTop)).toFixed(1);
     const zc = P.find(p => p.part === 'shank').z;
+    const cutD = (() => { const c = pts.filter(p => p.part === 'cut'); let q = ''; c.forEach((p, i) => { q += (i ? 'L' : 'M') + X(p.r).toFixed(1) + ' ' + Y(p.z).toFixed(1); }); for (let i = c.length - 1; i >= 0; i--) q += 'L' + X(-c[i].r).toFixed(1) + ' ' + Y(c[i].z).toFixed(1); return q + 'Z'; })();
+    const detail = toolDetail(t, P, X, Y, s);
     const rD = t.D / 2, lab = (x, y, s2, c, a = 'start') => `<text x="${x}" y="${y}" text-anchor="${a}" font-family="IBM Plex Mono" font-size="13" font-weight="600" fill="${c}">${s2}</text>`;
     const yDim = Y(0) + 22;
     const xr1 = X(rMax) + 16, xr2 = xr1 + 34;
     let ang = '';
-    if (t.type === 'drill' || t.type === 'center' || t.type === 'chamfer') ang = lab(X(-rD) - 6, Y(0) - 2, fmt(t.angle, 0) + '°', '#1d4f86', 'end');
+    if (['drill', 'center', 'chamfer', 'engrave', 'csink', 'cdrill', 'sdrill'].includes(t.type)) ang = lab(X(-rD) - 6, Y(0) - 2, fmt(t.angle, 0) + '°', '#1d4f86', 'end');
+    if (t.type === 'taper') ang = lab(X(-rD) - 6, Y(t.lc / 2), fmt(t.angle, 1).replace(',0', '') + '°', '#1d4f86', 'end');
+    if (t.type === 'qround' || t.type === 'bore') ang = lab(X(-rD) - 6, Y(0) - 2, 'r' + fmt(t.rc, 1), '#1d4f86', 'end');
     if (t.type === 'torus') ang = lab(X(-rD) - 6, Y(0) - 2, 'r' + fmt(t.rc, 1), '#1d4f86', 'end');
     if (t.type === 'dovetail') ang = lab(X(-rD) - 6, Y(0) - 2, fmt(t.angle, 0) + '°', '#1d4f86', 'end');
     if (t.type === 'thread') ang = lab(X(-rD) - 6, Y(t.lc / 2), 'P' + fmt(PAL.threadPitch(t), 2).replace(/,?0+$/, ''), '#1d4f86', 'end');
     return `<svg role="img" aria-label="Skizze ${esc(t.name)}: Durchmesser ${fmt(t.D, 1)} mm, Schneidenlänge ${fmt(t.lc, 1)} mm, Auskraglänge ${fmt(t.L, 1)} mm" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
-      <defs><clipPath id="tsClip"><rect x="0" y="${Y(zc)}" width="${W}" height="${H}"/></clipPath><clipPath id="tsHold"><rect x="0" y="0" width="${W}" height="${Y(zH)}"/></clipPath></defs>
+      <defs><linearGradient id="tsShade" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".28"/><stop offset=".32" stop-color="#fff" stop-opacity=".3"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".32"/></linearGradient>
+      <clipPath id="tsClip"><rect x="0" y="${Y(zc)}" width="${W}" height="${H}"/></clipPath><clipPath id="tsHold"><rect x="0" y="0" width="${W}" height="${Y(zH)}"/></clipPath></defs>
       <path d="${d}Z" fill="#c7ccd3" stroke="#6f7a86"/>
       <path d="${d}Z" fill="#4d5560" clip-path="url(#tsHold)"/>
       <path d="${d}Z" fill="${toolColor(t)}" stroke="#5b4a3a" stroke-width=".8" clip-path="url(#tsClip)"/>
+      <clipPath id="tsCut"><path d="${cutD}"/></clipPath>
+      <g clip-path="url(#tsCut)">${detail.cut}</g>${detail.over}
+      <path d="${d}Z" fill="url(#tsShade)" stroke="none" pointer-events="none"/>
+      <path d="${d}Z" fill="none" stroke="#3d454f" stroke-width=".9"/>
       <path d="M${cx} ${padT - 6}V${Y(0) + 8}" stroke="#1c232b" stroke-width=".8" stroke-dasharray="5 3"/>
       <path d="M${X(-rD)} ${yDim}H${X(rD)}M${X(-rD)} ${yDim - 6}v12M${X(rD)} ${yDim - 6}v12" stroke="#058b8c" stroke-width="2"/>
       ${lab(cx, yDim + 22, 'Ø ' + fmt(t.D, 1).replace(',0', ''), '#046b6c', 'middle')}
@@ -88,7 +201,12 @@
       $('tdTitle').textContent = `T${t.nr} · ${t.name}`;
       $('tdState').textContent = this.dirty ? 'geändert – noch nicht übernommen' : 'wird bearbeitet';
       $('tdSketch').innerHTML = toolSketch(t);
-      $('tdTypes').innerHTML = `<select id="tdTypeSel" aria-label="Werkzeugart">` + Object.keys(TOOL_TYPES).map(k => `<option value="${k}"${k === t.type ? ' selected' : ''}>${esc(TOOL_TYPES[k].label)}</option>`).join('') + `</select>`;
+      const opt = k => `<option value="${k}"${k === t.type ? ' selected' : ''}>${esc(TOOL_TYPES[k].label)}</option>`;
+      const inGrp = new Set(TYPE_GROUPS.flatMap(g => g[1]));
+      const rest = Object.keys(TOOL_TYPES).filter(k => !inGrp.has(k));
+      $('tdTypes').innerHTML = `<select id="tdTypeSel" aria-label="Werkzeugart">` +
+        TYPE_GROUPS.map(([lbl, ks]) => `<optgroup label="${esc(lbl)}">${ks.filter(k => TOOL_TYPES[k]).map(opt).join('')}</optgroup>`).join('') +
+        (rest.length ? `<optgroup label="Weitere">${rest.map(opt).join('')}</optgroup>` : '') + `</select>`;
       const fld = (k, lbl, unit, val, type = 'number', extra = '') => `<label class="fld"${extra}><span class="lbl">${lbl}</span><span class="field"><input data-k="${k}" type="${type}" ${type === 'number' ? `step="any" min="0" inputmode="${S.ui.keysTools === false ? 'decimal' : 'none'}"` : ''} value="${esc(val)}">${unit ? `<em>${unit}</em>` : ''}</span></label>`;
       $('tdFields').innerHTML = fld('nr', 'T-Nummer', '', t.nr) + fld('name', 'Name', '', t.name, 'text') +
         TOOL_TYPES[t.type].fields.map(f => fld(f, fieldLbl(t, f)[0], fieldLbl(t, f)[1], t[f] ?? '')).join('');
@@ -116,6 +234,16 @@
       else if (t.type === 'reamer') txt = 'Reiben mit G81 nach dem Vorbohren (z. B. Ø7,8 für H7 Ø8). Geringe Drehzahl, großer Vorschub, Aufmaß etwa 0,2 mm.';
       else if (t.type === 'tslot') { txt = `T-Nutenfräser: erst die Nut mit dem Schaftfräser (Breite ≥ Hals-Ø ${fmt(t.dn || 0, 1)}), dann seitlich in Nuttiefe einfahren – nicht senkrecht eintauchen.`; warn = !(t.dn < t.D); }
       else if (t.type === 'dovetail') { txt = 'Schwalbenschwanzfräser: Nut vorher mit dem Schaftfräser vorarbeiten, dann in Tiefe seitlich einfahren. Der Flankenwinkel ist meist 45° oder 60°.'; warn = !(t.dn < t.D); }
+      else if (t.type === 'slotdrill') txt = 'Bohrnutenfräser (Zweischneider) schneiden über die Mitte und dürfen senkrecht eintauchen – gut für Nuten und Langlöcher aus dem Vollen.';
+      else if (t.type === 'taper') { txt = `Konischer Schaftfräser für Formschrägen: Ø D ist der Durchmesser an der Spitze (gilt für die Radiuskorrektur), nach oben wird er je Seite um den Konuswinkel breiter (oben Ø ${fmt(PAL.cutR(t) * 2, 1)} mm).`; warn = !(t.angle > 0 && t.angle <= 30); }
+      else if (t.type === 'qround') { txt = `Viertelkreisfräser zum Verrunden von Außenkanten: Ø D ist der untere Durchmesser (für G41/G42). Für eine Rundung r ${fmt(t.rc, 1)} die Spitze auf Z−${fmt(t.rc, 1)} unter die Kante stellen. Außen-Ø ${fmt(PAL.cutR(t) * 2, 1)} mm.`; warn = !(t.rc > 0 && t.lc >= t.rc); }
+      else if (t.type === 'engrave') { txt = 'Gravierfräser mit kleiner Spitze für Schriften und feine Linien. Die Linienbreite ergibt sich aus Spitzen-Ø, Winkel und Tiefe.'; warn = !(t.tipD < t.D); }
+      else if (t.type === 'disc') { txt = `Scheibenfräser für schmale seitliche Nuten: seitlich in Nuttiefe einfahren. Die Schneidenbreite ist die Nutbreite, Hals-Ø ${fmt(t.dn || 0, 1)} mm.`; warn = !(t.dn < t.D); }
+      else if (t.type === 'csink') txt = 'Kegelsenker für Senkschrauben (meist 90°): nach dem Bohren mit G81 so tief senken, bis der Senk-Ø an der Oberfläche erreicht ist.';
+      else if (t.type === 'cbore') { txt = `Flachsenker für Zylinderschrauben: Der Zapfen (Ø ${fmt(t.dn || 0, 1)} mm) führt im vorgebohrten Loch – Loch-Ø etwas größer als der Zapfen. Senken mit G81.`; warn = !(t.dn < t.D); }
+      else if (t.type === 'cdrill') { txt = 'Zentrierbohrer DIN 333: kleiner Bohrer (d1) mit 60°-Senkung – zum Zentrieren vor dem Bohren, mit G81 und geringer Tiefe.'; warn = !(t.dn < t.D); }
+      else if (t.type === 'sdrill') { txt = 'Stufenbohrer: bohrt den kleinen Ø und den großen Ø in einem Arbeitsgang (z. B. Kernloch und Senkung). Bohren mit G81.'; warn = !(t.dn < t.D); }
+      else if (t.type === 'bore') txt = 'Ausdrehwerkzeug (Bohrstange / Feinbohrkopf) für genaue Bohrungen mit G86 nach dem Vorbohren. Ø D auf das Fertigmaß einstellen.';
       else txt = 'Die Schneidenlänge begrenzt die Zustelltiefe. Taucht der Schaft ins Material, meldet die Simulation eine Kollision.';
       const h = $('tdHint');
       h.className = 'hintbox' + (warn ? ' warn' : '');
@@ -165,6 +293,17 @@
     if (t.type === 'dovetail' && old !== 'dovetail') t.angle = 60;
     if ((t.type === 'tslot' || t.type === 'dovetail') && old !== t.type) t.lc = Math.min(t.lc, Math.max(4, Math.round(t.D * 0.3)));
     if (t.type === 'reamer' && old !== 'reamer') t.z = 6;
+    // Startwerte der neuen Werkzeugarten
+    if (old !== t.type) {
+      const STARTW = {
+        slotdrill: { z: 2 }, taper: { D: 6, angle: 3, lc: 20, z: 3 }, qround: { D: 8, rc: 3, lc: 6, z: 3 },
+        engrave: { D: 6, tipD: 0.2, angle: 60, lc: 6, z: 1 }, disc: { D: 40, lc: 3, dn: 16, ln: 15, z: 12 },
+        csink: { D: 16, angle: 90, lc: 10, z: 3 }, cbore: { D: 11, dn: 6.6, ln: 4, lc: 8, z: 3 },
+        cdrill: { D: 6.3, dn: 2.5, ln: 3, angle: 60, lc: 10, z: 2 }, sdrill: { D: 10, dn: 6.8, ln: 12, angle: 90, lc: 40, z: 2 },
+        bore: { D: 20, rc: 0.4, lc: 30, z: 1 }
+      }[t.type];
+      if (STARTW) Object.assign(t, STARTW);
+    }
     TOOLED.change(); TOOLED.table(); TOOLED.detail();
   });
   $('tdFields').addEventListener('focusin', e => { if (e.target.dataset.k) TOOLED.lastField = e.target; });
