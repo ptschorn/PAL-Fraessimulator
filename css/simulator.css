@@ -208,6 +208,13 @@ main { min-height: 0; position: relative; }
 .icon-btn:hover { color: var(--err); border-color: var(--line-2); }
 
 /* Meldungen */
+.msgfilt { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px 10px 2px; }
+.msgfilt .mf { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px; border: 1px solid var(--line-2); border-radius: 12px; background: transparent; color: var(--muted, var(--faint)); font: 600 12px var(--f-ui); cursor: pointer; }
+.msgfilt .mf b { font: 600 11px var(--f-mono); min-width: 14px; text-align: center; padding: 0 4px; border-radius: 7px; background: var(--w03, rgba(127,127,127,.12)); }
+.msgfilt .mf:hover:not(:disabled) { color: var(--ink); border-color: var(--faint); }
+.msgfilt .mf:disabled { opacity: .4; cursor: default; }
+.msgfilt .mf[aria-pressed="true"] { color: var(--ink); border-color: var(--ink); }
+.msgfilt .mf-err b { color: var(--err); } .msgfilt .mf-warn b { color: var(--warn); } .msgfilt .mf-info b { color: var(--blue); }
 .msglist { list-style: none; margin: 0; padding: 4px 0; overflow: auto; flex: 1; min-height: 0; }
 .msg { display: grid; grid-template-columns: 62px 1fr; gap: 8px; padding: 5px 12px; font-size: 13.5px; line-height: 1.35; }
 .msg[tabindex] { cursor: pointer; }
@@ -225,6 +232,9 @@ main { min-height: 0; position: relative; }
 .plist { flex: 1; overflow-y: auto; overflow-x: hidden; font: 15px/27px var(--f-mono); padding: 4px 0; }
 .pl { padding: 0 12px; white-space: pre; cursor: pointer; overflow: hidden; text-overflow: ellipsis; }
 .pl:hover { background: var(--win-2); }
+.pltip { position: fixed; z-index: 60; padding: 8px 12px; background: var(--win); color: var(--ink); border: 1px solid var(--line-2); border-radius: 8px; box-shadow: 0 6px 24px rgba(0, 0, 0, .28); font: 15px/24px var(--f-mono); white-space: pre-wrap; overflow-wrap: anywhere; pointer-events: none; }
+.pltip[hidden] { display: none; }
+.pltip .n { display: inline-block; min-width: 3.2ch; color: var(--faint); margin-right: 1ch; }
 .pl .n { display: inline-block; min-width: 3.2ch; color: var(--faint); margin-right: 1ch; }
 .pl.act { background: var(--accent-soft); box-shadow: inset 4px 0 var(--accent); }
 .pl.act .n { color: var(--acc-dk); }

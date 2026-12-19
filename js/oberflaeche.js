@@ -116,13 +116,15 @@
     try { s = JSON.parse(localStorage.getItem(STORE_KEY)); } catch (e) { s = null; }
     const d = clone(DEFAULTS);
     // erster Start: kein Projekt geladen – leeres Programm mit Standard-Werkzeugtabelle
-    if (!s || !s.tools) return { ...d, ...clone(EXAMPLES.find(x => x.id === 'vorlage').setup), code: '', cur: { id: null, name: '' }, v: 7, ui: { help: true, keys: true, keysTools: true, font: 16, dec: '.', nStep: 10, keysStart: 'last', speed0: 5, sp5: 1, def365: 1, def366: 1, def367: 1, stopWarn: true, cabinStart: 'last' }, snd: { vol: 60, spin: false, cut: false, rap: false, cool: false, v: 2 } };
+    if (!s || !s.tools) return { ...d, ...clone(EXAMPLES.find(x => x.id === 'vorlage').setup), code: '', cur: { id: null, name: '' }, v: 7, ui: { help: true, keys: true, keysTools: true, font: 16, dec: '.', nStep: 10, keysStart: 'last', speed0: 5, sp5: 1, def365: 1, def366: 1, def367: 1, def502: 1, stopWarn: true, cabinStart: 'last' }, snd: { vol: 60, spin: false, cut: false, rap: false, cool: false, v: 2 } };
     if (!(s.v >= 2)) { for (const t of d.tools) if (!s.tools.some(x => x.nr === t.nr)) s.tools.push(t); s.v = 2; }
     const v0 = s.v || 0;
     if (!(v0 >= 4)) migrateMks(s); else if (v0 === 6) unshiftVise(s);
     if (!(v0 >= 5)) { if (s.machine && (!s.machine.res || s.machine.res === 360)) s.machine.res = 560; }   // Standard jetzt „fein“
     if (s.ui && !s.ui.sp5) { if (s.ui.speed0 === 10) s.ui.speed0 = 5; s.ui.sp5 = 1; }   // Standard jetzt 5×
     // neue Grundeinstellungen (einmalig): Späne aus, Dezimalpunkt, Akzentfarbe Orange
+    // einmalig: Planfräser 45° (T14) in vorhandene Werkzeugtabellen aufnehmen, wenn die Nummer frei ist
+    if (!(s.ui && s.ui.def502)) { s.ui = { ...(s.ui || {}), def502: 1 }; if (Array.isArray(s.tools) && !s.tools.some(t => t && t.nr === 14)) s.tools = [...s.tools, { ...DEFAULTS.tools.find(t => t.nr === 14) }]; migrated = true; }
     if (!(s.ui && s.ui.def367)) { s.ui = { ...(s.ui || {}), def367: 1 }; s.showContour = false; migrated = true; }   // einmalig: Kontur aus
     if (!(s.ui && s.ui.def366)) { s.ui = { ...(s.ui || {}), stopWarn: true, def366: 1 }; migrated = true; }   // einmalig: bei Warnungen anhalten
     if (!(s.ui && s.ui.def365)) {
@@ -133,7 +135,8 @@
     return { v: 7,
       stock: { ...d.stock, ...s.stock }, zero: { ...d.zero, ...s.zero },
       machine: { ...d.machine, ...s.machine, tcp: { ...d.machine.tcp, ...(s.machine || {}).tcp } },
-      tools: s.tools, code: typeof s.code === 'string' ? s.code : EXAMPLES[0].code, cur: s.cur || { id: null, name: '' },
+      tools: (Array.isArray(s.tools) ? s.tools.map(t => (t && t.type === 'face' && !(t.angle > 0 && t.angle <= 90) ? { ...t, angle: 90 } : t)) : s.tools), code: typeof s.code === 'string' ? s.code : EXAMPLES[0].code, cur: s.cur || { id: null, name: '' },
+      msgFilt: typeof s.msgFilt === 'string' ? s.msgFilt : 'all',
       showMachine: s.showMachine, showTable: s.showTable, showWks: s.showWks, showChips: s.showChips === true, showCoolant: s.showCoolant, showColors: s.showColors, showPath: s.showPath, showContour: s.showContour, showEdges: s.showEdges, sound: s.snd && s.snd.v >= 2 ? s.sound === true : false, ui: { help: true, keys: true, keysTools: true, font: 16, dec: '.', nStep: 10, keysStart: 'last', speed0: 5, stopWarn: true, cabinStart: 'last', ...(s.ui || {}) }, snd: s.snd && s.snd.v >= 2 ? { vol: 60, spin: false, cut: false, rap: false, cool: false, ...s.snd } : { vol: (s.snd && s.snd.vol) ?? 60, spin: false, cut: false, rap: false, cool: false, v: 2 }
     };
   }
@@ -426,6 +429,11 @@
     const m = /^\s*N(\d+)/i.exec(lines()[l] || '');
     return m ? 'N' + m[1] : 'Z' + (l + 1);
   }
+  const MSGF = [['all', 'Alle'], ['err', 'Fehler'], ['warn', 'Warnungen'], ['info', 'Hinweise']];
+  document.addEventListener('click', e => {
+    const b = e.target.closest('.msgfilt .mf'); if (!b || b.disabled) return;
+    S.msgFilt = b.dataset.f; saveState(); renderMessages();
+  });
   function renderMessages() {
     msgDirty = false;
     const r = SIM.res; if (!r) return;
@@ -437,9 +445,18 @@
       c.textContent = errs ? `${errs} Fehler` : warns ? `${warns} Warnung${warns > 1 ? 'en' : ''}` : 'keine Fehler';
       c.className = 'chip msgcount ' + (errs ? 'err' : warns ? 'warn' : 'ok');
     }
+    // Filter nach Kategorie (Alle / Fehler / Warnungen / Hinweise)
+    const cat = m => (m.lvl === 'crash' ? 'err' : m.lvl);
+    const cnt = { all: all.filter(m => m.lvl !== 'ok').length, err: errs, warn: warns, info: all.filter(m => m.lvl === 'info').length };
+    let fk = S.msgFilt || 'all';
+    if (fk !== 'all' && !cnt[fk]) fk = 'all';   // Kategorie leer: wieder alles zeigen
+    for (const box of $$('.msgfilt')) {
+      box.innerHTML = MSGF.map(([k, t]) => `<button type="button" class="mf mf-${k}" data-f="${k}" aria-pressed="${k === fk}"${k !== 'all' && !cnt[k] ? ' disabled' : ''}>${t}<b>${cnt[k]}</b></button>`).join('');
+    }
+    const shown = fk === 'all' ? all : all.filter(m => cat(m) === fk);
     for (const ul of $$('.msglist')) {
       ul.innerHTML = '';
-      for (const m of all) {
+      for (const m of shown) {
         const li = document.createElement('li');
         li.className = 'msg msg-' + m.lvl;
         const lt = lineLabel(m.line);
@@ -480,12 +497,39 @@
     }
     $('simPos').textContent = l >= 0 ? `${lineLabel(l)} · Zeile ${l + 1}` : '';
   }
+  // Abgeschnittene Sätze: ganzer Satz als Einblendung (Maus: beim Drüberfahren, Touch: beim Antippen)
+  const plTip = document.createElement('div'); plTip.className = 'pltip'; plTip.hidden = true; plTip.setAttribute('role', 'tooltip'); document.body.appendChild(plTip);
+  let tipL = -1, tipT = null;
+  function hideTip() { clearTimeout(tipT); plTip.hidden = true; tipL = -1; }
+  function showTip(l, ms) {
+    const d = plist.querySelector(`.pl[data-l="${l}"]`);
+    if (!d || d.scrollWidth <= d.clientWidth + 1) { hideTip(); return; }
+    clearTimeout(tipT);
+    if (tipL !== l) {
+      plTip.innerHTML = hlLine(lines()[l]); plTip.hidden = false;
+      const r = d.getBoundingClientRect(), w = Math.min(Math.max(r.width, 280), innerWidth - 16);
+      plTip.style.width = w + 'px'; plTip.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + 'px';
+      const h = plTip.offsetHeight; plTip.style.top = (r.bottom + 4 + h > innerHeight - 8 ? r.top - 4 - h : r.bottom + 4) + 'px';
+      tipL = l;
+    }
+    if (ms) tipT = setTimeout(hideTip, ms);
+  }
+  let hovT = null;
+  plist.addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse') return;
+    const d = e.target.closest('.pl'), l = d ? +d.dataset.l : -1;
+    if (l === tipL) return;
+    clearTimeout(hovT); hideTip();
+    if (l >= 0) hovT = setTimeout(() => showTip(l), 300);
+  });
+  plist.addEventListener('pointerleave', e => { if (e.pointerType !== 'mouse') return; clearTimeout(hovT); hideTip(); });
+  let tipAt = 0;   // Mitlaufen der Liste direkt nach dem Antippen soll die Einblendung nicht schließen
+  plist.addEventListener('scroll', () => { if (performance.now() - tipAt < 600) return; clearTimeout(hovT); hideTip(); }, { passive: true });
   plist.addEventListener('click', e => {
     const d = e.target.closest('.pl'); if (!d) return;
     const l = +d.dataset.l, m = SIM.res.moves.find(x => x.line === l);
-    if (!m) return;
-    SIM.playing = false; seek(m.t0 + 1e-6); setStatus('Pause');
-    renderMessages(); renderPlist();
+    if (m) { SIM.playing = false; seek(m.t0 + 1e-6); setStatus('Pause'); renderMessages(); renderPlist(); }
+    hideTip(); tipAt = performance.now(); requestAnimationFrame(() => showTip(l, 4000));
   });
 
   /* ---------------- Steuerung ---------------- */

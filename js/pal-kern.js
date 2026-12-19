@@ -1969,12 +1969,15 @@ const PAL = (() => {
     const zp = Math.max(tl.ln > 0 ? tl.ln : rp * 3, rp * k1 + 0.2);
     return { R, rp, k1, k2, zp, zs: zp + (R - rp) * k2 };
   };
+  // Planfräser: Einstellwinkel κ (45° = Schneide läuft unter 45° nach außen; 90° oder keine Angabe = Eckfräser/zylindrisch)
+  const faceK = tl => (tl.type === 'face' && tl.angle > 0 && tl.angle < 89.9 ? Math.max(10, tl.angle) * Math.PI / 180 : 0);
   const taperA = tl => Math.max(0.5, Math.min(30, tl.angle > 0 && tl.angle <= 30 ? tl.angle : 3)) * Math.PI / 180;
   /* größter Schneidenradius – bei Viertelkreis- und konischem Fräser größer als D/2 (D ist dort der Ø an der Spitze) */
   function cutR(tl) {
     const R = tl.D / 2;
     if (tl.type === 'qround') return R + Math.max(0.2, tl.rc || 0);
     if (tl.type === 'taper') return R + Math.max(tl.lc, 0.1) * Math.tan(taperA(tl));
+    if (faceK(tl)) return R + Math.max(tl.lc, 0.1) / Math.tan(faceK(tl));
     return R;
   }
   function cutProfile(tl) {
@@ -1985,6 +1988,7 @@ const PAL = (() => {
       case 'cdrill': case 'sdrill': { const g = stepGeo(tl); return d => (d <= g.rp ? d * g.k1 : g.zp + (d - g.rp) * g.k2); }
       case 'qround': { const rc = Math.max(0.2, tl.rc || 0); return d => (d <= R ? 0 : Math.sqrt(Math.max(0, rc * rc - (R + rc - d) ** 2))); }
       case 'taper': { const t = Math.tan(taperA(tl)); return d => (d <= R ? 0 : (d - R) / t); }
+      case 'face': if (faceK(tl)) { const t = Math.tan(faceK(tl)); return d => (d <= R ? 0 : (d - R) * t); } break;
     }
     switch (baseType(tl)) {
       case 'ball': return d => R - Math.sqrt(Math.max(0, R * R - d * d));
@@ -2025,7 +2029,7 @@ const PAL = (() => {
     const add = (r, z, part = 'cut') => P.push({ r, z, part });
     add(0, 0);
     const ty = baseType(tl);
-    switch (['cbore', 'cdrill', 'sdrill', 'qround', 'taper', 'bore'].includes(tl.type) ? tl.type : ty) {
+    switch (['cbore', 'cdrill', 'sdrill', 'qround', 'taper', 'bore', 'face'].includes(tl.type) ? tl.type : ty) {
       case 'cbore': {
         const rp = Math.min((tl.dn > 0 ? tl.dn : tl.D * 0.5) / 2, R - 0.3), zp = Math.max(tl.ln || 0, 0.5);
         add(rp, 0); add(rp, zp); add(R, zp); add(R, Math.max(lc, zp + 1)); break;
@@ -2042,6 +2046,15 @@ const PAL = (() => {
       }
       case 'taper':
         add(R, 0); add(cutR(tl), lc); break;
+      case 'face': {
+        // Wendeplatten an der Unterkante (Ø D an der Schneidenecke), bei κ < 90° schräg nach außen; darüber der Fräskörper
+        add(R, 0); const Rt = cutR(tl); add(Rt, lc);
+        if (faceK(tl)) {
+          const Rb = Math.max(Rt * 0.92, R), hb = Math.max(lc + 4, Math.min(R * 1.3, Math.max(tl.L || 0, lc + 8) - 6));
+          add(Rb, lc, 'shank'); add(Rb, hb, 'shank');
+        }
+        break;
+      }
       case 'bore': {
         // Ausdrehkopf: kurzer Kopf mit Schneide (Eckenradius r), darüber die schlanke Bohrstange
         const rc = Math.min(Math.max(tl.rc || 0, 0), R * 0.5), hH = Math.min(lc, Math.max(4, R * 0.5));
@@ -2334,15 +2347,17 @@ const PAL = (() => {
      schmalen Band um die Oberfläche genau (±2c). Zerspanen: D = min(D, Abstand zum Werkzeugkörper).
      Die Oberfläche (D = 0) wird mit „Surface Nets“ in Blöcken trianguliert – so werden auch Hinterschneidungen exakt. */
   function toolSDF(t) {
-    const R = t.D / 2, Lt = Math.max(t.L || 0, (t.lc || 0) + 5, 10);
+    let R = t.D / 2;
+    const Lt = Math.max(t.L || 0, (t.lc || 0) + 5, 10);
     // 2D-Rechteck [0..r] × [h0..h1] in (ρ, h). Bewusst max(dx, dy) statt euklidischem Abstand: das Feld bleibt an
     // Kanten eben (keine Rundung um die Werkzeugecke) – so werden Kanten im Werkstück scharf dargestellt.
     const box = (rho, h, r, h0, h1) => Math.max(rho - r, Math.abs(h - (h0 + h1) / 2) - (h1 - h0) / 2);
     let f;
     const ty = baseType(t);
-    if (['cbore', 'cdrill', 'sdrill', 'qround', 'taper', 'disc'].includes(t.type)) {
+    if (['cbore', 'cdrill', 'sdrill', 'qround', 'taper', 'disc'].includes(t.type) || faceK(t)) {
       // Profil aus der Werkzeugkontur: Radius als Funktion der Höhe
       const P = toolOutline(t).filter(p => p.part !== 'holder');
+      R = Math.max(R, ...P.map(p => p.r));   // Suchradius im 3D-Modell = größter Konturradius (sonst nur bis D/2 geschnitten)
       const rAt = h => { for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i]; if (h >= a.z && h <= b.z) return b.z - a.z < 1e-9 ? Math.max(a.r, b.r) : a.r + (b.r - a.r) * (h - a.z) / (b.z - a.z); } return 0; };
       const st = 0.02, N = Math.ceil(Lt / st) + 2, LUT = new Float32Array(N);
       for (let i = 0; i < N; i++) LUT[i] = rAt(Math.min(Lt, i * st));
@@ -2356,6 +2371,7 @@ const PAL = (() => {
     } else if (ty === 'tslot' || ty === 'dovetail' || ty === 'thread') {
       // Profil aus der Werkzeugkontur: Radius als Funktion der Höhe (Hinterschnitt, Gewindekamm)
       const P = toolOutline(t).filter(p => p.part !== 'holder');
+      R = Math.max(R, ...P.map(p => p.r));   // Suchradius im 3D-Modell = größter Konturradius (sonst nur bis D/2 geschnitten)
       const rAt = h => { for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i]; if (h >= a.z && h <= b.z) return b.z - a.z < 1e-9 ? Math.max(a.r, b.r) : a.r + (b.r - a.r) * (h - a.z) / (b.z - a.z); } return 0; };
       const lc = t.lc || Lt, kq = t.type === 'thread' ? 1.6 : 1, st = 0.02, N = Math.ceil(Lt / st) + 2, LUT = new Float32Array(N);
       for (let i = 0; i < N; i++) LUT[i] = rAt(Math.min(Lt, i * st));

@@ -14,7 +14,7 @@ const DEFAULTS = {
     { nr: 2, name: 'Spiralbohrer HSS', type: 'drill', D: 8, rc: 0, angle: 118, tipD: 0, lc: 45, L: 80, z: 2 },
     { nr: 3, name: 'Radiusfräser', type: 'ball', D: 6, rc: 3, angle: 118, tipD: 0, lc: 12, L: 50, z: 2 },
     { nr: 4, name: 'Fasenfräser 90°', type: 'chamfer', D: 12, rc: 0, angle: 90, tipD: 2, lc: 6, L: 50, z: 4 },
-    { nr: 5, name: 'Planfräser', type: 'face', D: 40, rc: 0, angle: 118, tipD: 0, lc: 6, L: 50, z: 5 },
+    { nr: 5, name: 'Planfräser', type: 'face', D: 40, rc: 0, angle: 90, tipD: 0, lc: 6, L: 50, z: 5 },
     { nr: 6, name: 'Torusfräser', type: 'torus', D: 16, rc: 2, angle: 118, tipD: 0, lc: 25, L: 70, z: 4 },
     { nr: 7, name: 'NC-Anbohrer', type: 'center', D: 10, rc: 0, angle: 90, tipD: 0, lc: 6, L: 50, z: 2 },
     { nr: 8, name: 'Gewindebohrer M8', type: 'tap', D: 8, rc: 0, angle: 118, tipD: 0, lc: 22, L: 70, z: 3 },
@@ -22,33 +22,35 @@ const DEFAULTS = {
     { nr: 10, name: 'Gewindefräser P1,5', type: 'thread', D: 12, rc: 0, angle: 118, tipD: 0, lc: 11, L: 60, z: 3, P: 1.5 },
     { nr: 11, name: 'T-Nutenfräser 20×6', type: 'tslot', D: 20, rc: 0, angle: 118, tipD: 0, lc: 6, L: 60, z: 6, dn: 8, ln: 12 },
     { nr: 12, name: 'Schwalbenschwanzfräser 60°', type: 'dovetail', D: 20, rc: 0, angle: 60, tipD: 0, lc: 6, L: 60, z: 6, dn: 8, ln: 8 },
-    { nr: 13, name: 'Reibahle Ø8 H7', type: 'reamer', D: 8, rc: 0, angle: 118, tipD: 0, lc: 20, L: 70, z: 6 }
+    { nr: 13, name: 'Reibahle Ø8 H7', type: 'reamer', D: 8, rc: 0, angle: 118, tipD: 0, lc: 20, L: 70, z: 6 },
+    { nr: 14, name: 'Planfräser 45° Ø50', type: 'face', D: 50, rc: 0, angle: 45, tipD: 0, lc: 6, L: 48, z: 4 }
   ]
 };
 
+/* Werkzeugarten: Name im Auswahlfeld, Eingabefelder und Startwerte (def) beim Umstellen der Art – typische Werkzeuge aus dem Katalog */
 const TOOL_TYPES = {
-  flat:    { label: 'Schaftfräser',      fields: ['D', 'lc', 'L', 'z'] },
-  slotdrill: { label: 'Bohrnutenfräser',   fields: ['D', 'lc', 'L', 'z'] },
-  face:    { label: 'Planfräser',        fields: ['D', 'lc', 'L', 'z'] },
-  ball:    { label: 'Radiusfräser (Kugel)', fields: ['D', 'lc', 'L', 'z'] },
-  torus:   { label: 'Torusfräser',       fields: ['D', 'rc', 'lc', 'L', 'z'] },
-  taper:   { label: 'Konischer Schaftfräser', fields: ['D', 'angle', 'lc', 'L', 'z'] },
-  chamfer: { label: 'Fasenfräser',       fields: ['D', 'tipD', 'angle', 'lc', 'L', 'z'] },
-  qround:  { label: 'Viertelkreisfräser',  fields: ['D', 'rc', 'lc', 'L', 'z'] },
-  engrave: { label: 'Gravierfräser',       fields: ['D', 'tipD', 'angle', 'lc', 'L', 'z'] },
-  tslot:   { label: 'T-Nutenfräser',     fields: ['D', 'lc', 'dn', 'ln', 'L', 'z'] },
-  disc:    { label: 'Scheibenfräser',      fields: ['D', 'lc', 'dn', 'ln', 'L', 'z'] },
-  dovetail: { label: 'Schwalbenschwanzfräser', fields: ['D', 'angle', 'lc', 'dn', 'ln', 'L', 'z'] },
-  thread:  { label: 'Gewindefräser',     fields: ['D', 'P', 'lc', 'L', 'z'] },
-  drill:   { label: 'Spiralbohrer',      fields: ['D', 'angle', 'lc', 'L', 'z'] },
-  sdrill:  { label: 'Stufenbohrer',        fields: ['D', 'dn', 'ln', 'angle', 'lc', 'L', 'z'] },
-  center:  { label: 'NC-Anbohrer',       fields: ['D', 'angle', 'lc', 'L', 'z'] },
-  cdrill:  { label: 'Zentrierbohrer',      fields: ['D', 'dn', 'ln', 'angle', 'lc', 'L', 'z'] },
-  csink:   { label: 'Kegelsenker',         fields: ['D', 'angle', 'lc', 'L', 'z'] },
-  cbore:   { label: 'Flachsenker',         fields: ['D', 'dn', 'ln', 'lc', 'L', 'z'] },
-  reamer:  { label: 'Reibahle',          fields: ['D', 'lc', 'L', 'z'] },
-  bore:    { label: 'Ausdrehwerkzeug',     fields: ['D', 'rc', 'lc', 'L', 'z'] },
-  tap:     { label: 'Gewindebohrer',     fields: ['D', 'lc', 'L', 'z'] }
+  flat:    { label: 'Schaftfräser',      fields: ['D', 'lc', 'L', 'z'], def: { D: 10, lc: 22, L: 60, z: 3 } },
+  slotdrill: { label: 'Bohrnutenfräser',   fields: ['D', 'lc', 'L', 'z'], def: { D: 8, lc: 19, L: 55, z: 2 } },
+  face:    { label: 'Planfräser',        fields: ['D', 'angle', 'lc', 'L', 'z'], def: { D: 50, angle: 45, lc: 6, L: 48, z: 4 } },
+  ball:    { label: 'Radiusfräser (Kugel)', fields: ['D', 'lc', 'L', 'z'], def: { D: 6, rc: 3, lc: 12, L: 50, z: 2 } },
+  torus:   { label: 'Torusfräser',       fields: ['D', 'rc', 'lc', 'L', 'z'], def: { D: 16, rc: 2, lc: 25, L: 70, z: 4 } },
+  taper:   { label: 'Konischer Schaftfräser', fields: ['D', 'angle', 'lc', 'L', 'z'], def: { D: 6, angle: 3, lc: 20, L: 60, z: 3 } },
+  chamfer: { label: 'Fasenfräser',       fields: ['D', 'tipD', 'angle', 'lc', 'L', 'z'], def: { D: 12, tipD: 2, angle: 90, lc: 6, L: 50, z: 4 } },
+  qround:  { label: 'Viertelkreisfräser',  fields: ['D', 'rc', 'lc', 'L', 'z'], def: { D: 8, rc: 3, lc: 6, L: 50, z: 3 } },
+  engrave: { label: 'Gravierfräser',       fields: ['D', 'tipD', 'angle', 'lc', 'L', 'z'], def: { D: 6, tipD: 0.2, angle: 60, lc: 6, L: 45, z: 1 } },
+  tslot:   { label: 'T-Nutenfräser',     fields: ['D', 'lc', 'dn', 'ln', 'L', 'z'], def: { D: 20, lc: 6, dn: 8, ln: 12, L: 60, z: 6 } },
+  disc:    { label: 'Scheibenfräser',      fields: ['D', 'lc', 'dn', 'ln', 'L', 'z'], def: { D: 40, lc: 3, dn: 16, ln: 15, L: 60, z: 12 } },
+  dovetail: { label: 'Schwalbenschwanzfräser', fields: ['D', 'angle', 'lc', 'dn', 'ln', 'L', 'z'], def: { D: 20, angle: 60, lc: 6, dn: 8, ln: 8, L: 60, z: 6 } },
+  thread:  { label: 'Gewindefräser',     fields: ['D', 'P', 'lc', 'L', 'z'], def: { D: 12, P: 1.5, lc: 11, L: 60, z: 3 } },
+  drill:   { label: 'Spiralbohrer',      fields: ['D', 'angle', 'lc', 'L', 'z'], def: { D: 8, angle: 118, lc: 45, L: 80, z: 2 } },
+  sdrill:  { label: 'Stufenbohrer',        fields: ['D', 'dn', 'ln', 'angle', 'lc', 'L', 'z'], def: { D: 10, dn: 6.8, ln: 12, angle: 90, lc: 40, L: 80, z: 2 } },
+  center:  { label: 'NC-Anbohrer',       fields: ['D', 'angle', 'lc', 'L', 'z'], def: { D: 10, angle: 90, lc: 6, L: 50, z: 2 } },
+  cdrill:  { label: 'Zentrierbohrer',      fields: ['D', 'dn', 'ln', 'angle', 'lc', 'L', 'z'], def: { D: 6.3, dn: 2.5, ln: 3, angle: 60, lc: 10, L: 50, z: 2 } },
+  csink:   { label: 'Kegelsenker',         fields: ['D', 'angle', 'lc', 'L', 'z'], def: { D: 16, angle: 90, lc: 10, L: 60, z: 3 } },
+  cbore:   { label: 'Flachsenker',         fields: ['D', 'dn', 'ln', 'lc', 'L', 'z'], def: { D: 11, dn: 6.6, ln: 4, lc: 8, L: 60, z: 3 } },
+  reamer:  { label: 'Reibahle',          fields: ['D', 'lc', 'L', 'z'], def: { D: 8, lc: 20, L: 70, z: 6 } },
+  bore:    { label: 'Ausdrehwerkzeug',     fields: ['D', 'rc', 'lc', 'L', 'z'], def: { D: 20, rc: 0.4, lc: 30, L: 80, z: 1 } },
+  tap:     { label: 'Gewindebohrer',     fields: ['D', 'lc', 'L', 'z'], def: { D: 8, lc: 22, L: 70, z: 3 } }
 };
 
 const EXAMPLES = [

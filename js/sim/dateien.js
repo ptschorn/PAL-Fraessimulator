@@ -112,7 +112,7 @@
     else if (d.v === undefined && d.app === 'pal-fraessimulator') migrateMks(d);
     else if (d.v === 6) unshiftVise(d);
     const def = clone(DEFAULTS);
-    S.tools = d.tools; S.stock = { ...def.stock, ...d.stock }; S.zero = { ...def.zero, ...d.zero };
+    S.tools = d.tools.map(t => (t && t.type === 'face' && !(t.angle > 0 && t.angle <= 90) ? { ...t, angle: 90 } : t)); S.stock = { ...def.stock, ...d.stock }; S.zero = { ...def.zero, ...d.zero };
     S.machine = { ...def.machine, ...d.machine, tcp: { ...def.machine.tcp, ...(d.machine || {}).tcp } };
     setMO();
     TOOLED.dirty = STOCKED.dirty = false; saveState(); applyMat();
