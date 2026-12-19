@@ -1,0 +1,185 @@
+{
+ "app": "pal-fraessimulator",
+ "v": 7,
+ "typ": "projekt",
+ "name": "Formplatte (IHK-Programmierbeispiel 3)",
+ "code": "(IHK-Programmierbeispiel 3 - Formplatte, Rohteil 120x90x16, S235JR+C)\n(Nullpunkt G54 links vorne oben; Bloecke N1-N49 wie im Lösungsvorschlag, ab N50 ergänzt)\nN1 G54\nN2 T7 TL0.1 M6 G94 F220 S550 M13\nN3 G0 X30 Y-12 Z2\nN4 G1 Z-4\nN5 Y5\nN6 Y-12\nN7 G0 Z2\nN8 X-12 Y32\nN9 Z-4\nN10 G1 X7\nN11 X-12\nN12 G0 Y90\nN13 G1 X5\nN14 Y102\nN15 G0 X30\nN16 G1 D60 AS-12\nN17 Y102\nN18 T9 TR0.5 TL0.1 M6 F1010 S3180 M13\nN19 G0 X-8 Y4 Z2\nN20 G1 Z-4\nN21 G41 G1 X5 Y4\nN22 Y20\nN23 X20 RN8\nN24 Y40 RN8\nN25 G1 X5 AS150\nN26 Y70.635\nN27 G3 X19.596 Y86 I-5 J19.365\nN28 G1 X40\nN29 X100 AS-12 RN8\nN30 X102.711 Y86\nN31 X116 RN6\nN32 Y30\nN33 X110 Y4 RN6\nN34 X45 RN-3\nN35 Y18 RN8\nN36 X15 RN8\nN37 Y4 RN-3\nN38 X5\nN39 G40 G1 X-8\nN40 G0 Z2\nN41 G73 ZA-8 R30.05 D6 V2 E80\nN42 G79 X75 Y40 Z0\nN43 T8 M6 F150 S550 M13\nN44 G23 N3 N17\nN45 G0 Z2\nN46 G73 ZA-8 R30.05 D8 V2 E100 H4\nN47 G79 X75 Y40 Z0\nN48 T10 M6 F630 S3180 M13\nN49 G23 N19 N39\nN50 T1 M6 F120 S790 M13\n(Zentrieren und Senken: M8 mit 90°-Senkung Ø9 auf dem Taschenboden Z-8, Ø16H7 anzentrieren)\nN51 G81 ZA-12.5 V2\nN52 G77 IA75 JA40 R20 AN0 AI120 O3 Z-8\nN53 G81 ZA-13 V2\nN54 G79 X75 Y40 Z-8\n(Kernloch M8 und Vorbohren Ø16H7: Ø6,8 durchgehend)\nN55 T15 M6 F95 S1400 M13\nN56 G82 ZA-19 D5 V2\nN57 G77 IA75 JA40 R20 AN0 AI120 O3 Z-8\nN58 G79 X75 Y40 Z-8\n(Gewinde M8 durchgehend, Überlauf 3xP)\nN59 T16 M6 S400 M8\nN60 G84 ZA-19.75 F1.25 M3 V2\nN61 G77 IA75 JA40 R20 AN0 AI120 O3 Z-8\n(Bohren und Reiben Ø16H7)\nN62 T13 M6 F90 S600 M13\nN63 G82 ZA-22 D8 V2\nN64 G79 X75 Y40 Z-8\nN65 T14 M6 F85 S300 M13\nN66 G85 ZA-18 V2 E170\nN67 G79 X75 Y40 Z-8\n(3 Nuten 10 mm breit, 1 mm tief im Taschenboden, je 120°)\nN68 T11 M6 F570 S3820 M13\nN69 G74 LP30 BP10 ZA-9 D1 V2 EP3\nN70 G79 X75 Y40 Z-8 AR60\nN71 G79 X75 Y40 Z-8 AR180\nN72 G79 X75 Y40 Z-8 AR300\n(Langloch 10P9 x 30, 12 tief)\nN73 T12 M6 F570 S4770 M13\nN74 G74 LP30 BP10 ZA-12 D4 V2 EP0\nN75 G79 X25 Y60 Z0\nN76 G0 Z50 M9\nN77 M30",
+ "tools": [
+  {
+   "nr": 1,
+   "name": "NC-Anbohrer 90° Ø12",
+   "type": "center",
+   "D": 12,
+   "rc": 0,
+   "angle": 90,
+   "tipD": 0,
+   "lc": 8,
+   "L": 50,
+   "z": 2
+  },
+  {
+   "nr": 7,
+   "name": "Schaftfräser Ø20 HSS (Schruppen)",
+   "type": "flat",
+   "D": 20,
+   "rc": 0,
+   "angle": 118,
+   "tipD": 0,
+   "lc": 32,
+   "L": 70,
+   "z": 4
+  },
+  {
+   "nr": 8,
+   "name": "Schaftfräser Ø20 HSS (Schlichten)",
+   "type": "flat",
+   "D": 20,
+   "rc": 0,
+   "angle": 118,
+   "tipD": 0,
+   "lc": 32,
+   "L": 70,
+   "z": 4
+  },
+  {
+   "nr": 9,
+   "name": "Schaftfräser Ø12 VHM (Schruppen)",
+   "type": "flat",
+   "D": 12,
+   "rc": 0,
+   "angle": 118,
+   "tipD": 0,
+   "lc": 26,
+   "L": 60,
+   "z": 4
+  },
+  {
+   "nr": 10,
+   "name": "Schaftfräser Ø12 VHM (Schlichten)",
+   "type": "flat",
+   "D": 12,
+   "rc": 0,
+   "angle": 118,
+   "tipD": 0,
+   "lc": 26,
+   "L": 60,
+   "z": 4
+  },
+  {
+   "nr": 11,
+   "name": "Schaftfräser Ø10 VHM",
+   "type": "flat",
+   "D": 10,
+   "rc": 0,
+   "angle": 118,
+   "tipD": 0,
+   "lc": 22,
+   "L": 55,
+   "z": 3
+  },
+  {
+   "nr": 12,
+   "name": "Schaftfräser Ø8 VHM",
+   "type": "flat",
+   "D": 8,
+   "rc": 0,
+   "angle": 118,
+   "tipD": 0,
+   "lc": 19,
+   "L": 50,
+   "z": 3
+  },
+  {
+   "nr": 13,
+   "name": "Spiralbohrer Ø15,75 HSS",
+   "type": "drill",
+   "D": 15.75,
+   "rc": 0,
+   "angle": 118,
+   "tipD": 0,
+   "lc": 60,
+   "L": 110,
+   "z": 2
+  },
+  {
+   "nr": 14,
+   "name": "Maschinenreibahle Ø16 H7",
+   "type": "reamer",
+   "D": 16,
+   "rc": 0,
+   "angle": 118,
+   "tipD": 0,
+   "lc": 30,
+   "L": 110,
+   "z": 6
+  },
+  {
+   "nr": 15,
+   "name": "Spiralbohrer Ø6,8 HSS",
+   "type": "drill",
+   "D": 6.8,
+   "rc": 0,
+   "angle": 118,
+   "tipD": 0,
+   "lc": 55,
+   "L": 90,
+   "z": 2
+  },
+  {
+   "nr": 16,
+   "name": "Maschinengewindebohrer M8",
+   "type": "tap",
+   "D": 8,
+   "rc": 0,
+   "angle": 118,
+   "tipD": 0,
+   "lc": 22,
+   "L": 75,
+   "z": 3
+  }
+ ],
+ "stock": {
+  "form": "quader",
+  "L": 120,
+  "B": 90,
+  "H": 16,
+  "x0": 160,
+  "y0": 75,
+  "mat": "steel"
+ },
+ "zero": {
+  "G54": {
+   "x": 160,
+   "y": 75,
+   "z": 68
+  },
+  "G55": {
+   "x": 0,
+   "y": 0,
+   "z": 0
+  },
+  "G56": {
+   "x": 0,
+   "y": 0,
+   "z": 0
+  },
+  "G57": {
+   "x": 0,
+   "y": 0,
+   "z": 0
+  }
+ },
+ "machine": {
+  "rapid": 8000,
+  "tcp": {
+   "x": 150,
+   "y": 75,
+   "z": 150
+  },
+  "maxRpm": 24000,
+  "res": 560,
+  "vise": true,
+  "chuck": false,
+  "over": 10
+ }
+}

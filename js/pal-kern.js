@@ -297,10 +297,13 @@ const PAL_FACTORY = () => {
     const feedRate = () => (st.feedMode === 94 ? st.F : st.F * rpm());
     const snap = () => ({
       tool: st.tool, spindle: st.spindle, coolant: st.coolant, n: rpm(), F: st.F, S: st.S, feedMode: st.feedMode, spMode: st.spMode,
-      plane: st.plane, abs: st.abs, zp: st.zp, frame: frameReal(), comp: st.comp, N: st.N, gmot: st.motion
+      plane: st.plane, abs: st.abs, zp: st.zp, frame: frameReal(), comp: st.comp, N: st.N, gmot: st.motion, TR: st.TR, TL: st.TL
     });
 
     function addMove(kind, pts, feed, line, extra = {}, sn = snap()) {
+      // TL (PAL: inkrementelle Veränderung der Werkzeuglänge): die Steuerung hält das Werkzeug für um TL länger,
+      // die Schneide fährt also überall um TL höher als programmiert (z. B. TL0.1 = 0,1 mm Aufmaß am Boden)
+      if (sn.TL && kind !== 'WZW') pts = pts.map(q => ({ ...q, z: q.z + sn.TL }));
       if (st.sw) pts = pts.map(swR);
       const cl = [0];
       for (let i = 1; i < pts.length; i++) {
@@ -618,7 +621,7 @@ const PAL_FACTORY = () => {
     function helixCycle(g, W, cx) {
       const { p, zS, zSafe, zBot, vf, tl, cl, go } = cx;
       if (!tl) fail(cx.ln, `G${g}: Zyklus ohne Werkzeug.`);
-      const rt = tl.D / 2;
+      const rt = Math.max(0.05, tl.D / 2 + (st.TR || 0));   // TR: Radiuswert der Steuerung
       if (W.BG !== undefined && W.BG !== 2 && W.BG !== 3) fail(cl, `BG${fmt(W.BG)} gibt es nicht (BG2 im Uhrzeigersinn, BG3 im Gegenuhrzeigersinn).`);
       const helix = (r, a0, sweep, dir, z0, z1, f) => {
         const n = Math.max(8, arcSteps(r, sweep)), sg = dir === 2 ? -1 : 1, pts = [{ ...st.pos }];
@@ -686,7 +689,7 @@ const PAL_FACTORY = () => {
     function pocket(g, W, cx) {
       const { p, zS, zSafe, zBot, vf, tl, cl, go } = cx;
       if (!tl) fail(cx.ln, 'Taschenzyklus ohne Werkzeug.');
-      const rt = tl.D / 2, step = Math.max(0.2, 0.7 * tl.D);
+      const rtT = tl.D / 2, rt = Math.max(0.05, rtT + (st.TR || 0)), step = Math.max(0.2, 0.7 * tl.D);   // TR: Radiuswert der Steuerung (Aufmaß bzw. Passmaß)
       if (HOLE.includes(tl.type) || ((baseType(tl) === 'chamfer' || baseType(tl) === 'center') && W.QM !== -1))   // Fasen (QM−1) auch mit NC-Anbohrer
         msg('warn', cx.ln, `T${tl.nr} ist ein ${TOOLNAME[tl.type]} – Taschen und Nuten fräst man mit einem Schaftfräser. Wegen der Werkzeugspitze bleibt der Boden uneben und wirkt weniger tief.`, 'pkt' + cx.ln + '_' + tl.nr);
       const AK = W.AK || 0, AL = W.AL || 0, E = W.E > 0 ? W.E : vf;
@@ -876,18 +879,18 @@ const PAL_FACTORY = () => {
         if (!['chamfer', 'center', 'drill'].includes(baseType(tl))) fail(cl, `QM-1 (Fasen) braucht ein Fas- oder Zentrierwerkzeug – T${tl.nr} ist ein ${tl.name || 'Fräser'} ohne Spitzenwinkel.`);
         if (!(W.CB > 0)) fail(cl, 'QM-1: Fasenbreite CB angeben.');
         const CB = W.CB, k = 1 / Math.tan(Math.max(10, Math.min(179, tl.angle || 90)) / 2 * RAD);
-        const r0 = baseType(tl) === 'chamfer' ? Math.min(Math.max(tl.tipD || 0, 0) / 2, rt) : 0;
+        const r0 = baseType(tl) === 'chamfer' ? Math.min(Math.max(tl.tipD || 0, 0) / 2, rtT) : 0;
         const CM = W.CM === undefined ? 50 : W.CM;
         if (!(CM >= 0 && CM <= 100)) fail(cl, 'CM muss zwischen 0 und 100 % liegen.');
-        const rc = r0 + CM / 100 * (rt - r0);
-        if (rc - CB / 2 < r0 - 1e-6 || rc + CB / 2 > rt + 1e-6) msg('warn', cl, `Die Fase CB${fmt(CB)} passt bei CM${fmt(CM)} nicht vollständig auf die Schneide von T${tl.nr}.`, 'cbw' + cl);
+        const rc = r0 + CM / 100 * (rtT - r0);
+        if (rc - CB / 2 < r0 - 1e-6 || rc + CB / 2 > rtT + 1e-6) msg('warn', cl, `Die Fase CB${fmt(CB)} passt bei CM${fmt(CM)} nicht vollständig auf die Schneide von T${tl.nr}.`, 'cbw' + cl);
         const tip = zTop => zTop - CB * k / 2 - (rc - r0) * k;
         const dIn = rc - CB / 2;          // Abstand Bahn ↔ Kante (positiv: Bahn liegt in der Tasche)
         const zTopP = zS;
         // Spitze unter dem Taschenboden? Dann fräst die Fase eine Rille in den Boden (Arbeitspunkt CM zu weit außen)
         const dip = zBot - tip(zTopP);
         if (dip > 1e-3) {
-          const cmMax = Math.floor(100 * ((zTopP - zBot - CB * k / 2) / k) / (rt - r0)), cmMin = Math.ceil(100 * (CB / 2) / (rt - r0));
+          const cmMax = Math.floor(100 * ((zTopP - zBot - CB * k / 2) / k) / (rtT - r0)), cmMin = Math.ceil(100 * (CB / 2) / (rtT - r0));
           msg('warn', cl, `QM-1: Die Spitze von T${tl.nr} taucht ${fmt(dip)} mm unter den Taschenboden – die Fase fräst eine Rille in den Boden. `
             + (cmMax >= cmMin ? `Abhilfe: CM kleiner wählen (CM${cmMin} bis CM${cmMax}).` : `Die Tasche ist für diese Fase zu flach: CB verkleinern oder ein Werkzeug mit stumpfer Spitze (Fasfräser) nehmen.`), 'cbdip' + cl);
         }
@@ -1243,7 +1246,7 @@ const PAL_FACTORY = () => {
       };
       const runPaths = (F, paths, z, T, zFrom) => {
         let here = null;
-        const zz = z + T.tl0;   // TL: Längenkorrektur verschiebt die Bahn in Z
+        const zz = z;   // TL wirkt in addMove auf alle Bahnen
         if (pIn) {
           if (F.at(pIn.x, pIn.y) >= T.o) { paths = [{ pts: [pIn], closed: false, dot: true }, ...paths]; pinUsed = true; }
         }
@@ -1638,12 +1641,15 @@ const PAL_FACTORY = () => {
       }
       if (W.T !== undefined) {
         if (!Number.isInteger(W.T) || W.T < 0) fail(ln, `T${fmt(W.T)} ist keine gültige Werkzeugnummer.`);
-        st.preT = W.T;
+        st.preT = W.T; st.preTR = W.TR; st.preTL = W.TL;
         if (!ms.includes(6)) msg('warn', ln, `T${W.T} ohne M6: Das Werkzeug ist nur vorgewählt. Nach PAL 2020 wird es erst mit M6 eingewechselt (T${W.T} M6).`, 'tnom6' + ln);
       }
       if (W.TC !== undefined) msg('info', ln, `TC${fmt(W.TC)}: Im Simulator hat jedes Werkzeug genau einen Korrekturspeicher – es gelten die Werte aus der Werkzeugtabelle.`, 'tc');
-      if (W.TR !== undefined) st.TR = W.TR;
-      if (W.TL !== undefined) st.TL = W.TL;
+      // TR/TL im Satz mit T (ohne M6) gehören zum vorgewählten Werkzeug; mit TC (ohne M6) gilt: neu setzen, sonst Voreinstellung 0
+      if (!ms.includes(6)) {
+        if (W.TC !== undefined) { st.TR = W.TR !== undefined ? W.TR : 0; st.TL = W.TL !== undefined ? W.TL : 0; }
+        else if (W.T === undefined) { if (W.TR !== undefined) st.TR = W.TR; if (W.TL !== undefined) st.TL = W.TL; }
+      }
       if (W.S !== undefined) { if (W.S < 0) fail(ln, 'Negative Drehzahl S ist nicht zulässig.'); st.S = W.S; }
 
       // ---- M-Funktionen vor der Bewegung
@@ -1662,7 +1668,8 @@ const PAL_FACTORY = () => {
         addMove('WZW', [{ ...st.pos }, up], cfg.rapid, ln, { label: 'Anfahrt Wechselposition' });
         st.pos = up;
         addMove('WZW', [{ ...up }, { ...up }], 0, ln, { dwell: 2, tool: idx, label: 'Werkzeugwechsel' });
-        st.tool = idx; st.TR = W.TR !== undefined ? W.TR : 0; st.TL = W.TL !== undefined ? W.TL : 0;
+        st.tool = idx; st.TR = W.TR !== undefined ? W.TR : st.preTR !== undefined ? st.preTR : 0; st.TL = W.TL !== undefined ? W.TL : st.preTL !== undefined ? st.preTL : 0;
+        st.preTR = st.preTL = undefined;
       }
       if (ms.includes(60)) msg('info', ln, 'M60: konstanter Vorschub – das ist auch die Grundeinstellung des Simulators.', 'm60');
       for (const m of ms) {

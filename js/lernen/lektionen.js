@@ -1158,9 +1158,9 @@ M30`,
   add('Technologie', {
     id: 'tm6', k: 'T M6', t: 'T und M6 – Werkzeugwechsel',
     d: `<p>Mit <code>T</code> wird das Werkzeug aus der <b>Werkzeugtabelle</b> gewählt, mit <code>M6</code> wird es <b>eingewechselt</b>. Die Spindel fährt dazu im Eilgang senkrecht nach oben auf die Höhe des Werkzeugwechselpunkts, X und Y bleiben stehen. Den ganzen Werkzeugwechselpunkt fährt nur <code>G14</code> an. Nach PAL 2020 steht der Werkzeugwechsel in einem eigenen Satz <code>T… M6</code>, die Schnittdaten folgen im nächsten Satz (z. B. <code>S2000 F150 M3</code>). <code>T</code> ohne M6 wählt das Werkzeug nur vor.</p>
-<p><code>T0 M6</code> legt das Werkzeug ab. Mit <code>TC</code> wird gewählt, aus welchem <b>Korrekturspeicher</b> Länge und Radius des Werkzeugs genommen werden (Standard TC1). Mit <code>TR</code> und <code>TL</code> können Korrekturwerte für Radius und Länge angegeben werden.</p>
+<p><code>T0 M6</code> legt das Werkzeug ab. Mit <code>TC</code> wird gewählt, aus welchem <b>Korrekturspeicher</b> Länge und Radius des Werkzeugs genommen werden (Standard TC1). Mit <code>TR</code> und <code>TL</code> werden Radius und Länge des Werkzeugs <b>inkrementell verändert</b>: <code>T9 TR0.5 TL0.1 M6</code> lässt beim Schruppen 0,5 mm am Rand und 0,1 mm am Boden stehen. Die Werte gelten bis zum nächsten Werkzeugwechsel oder <code>TC</code>.</p>
 <p>Werkzeuge in den Übungen: T1 Schaftfräser Ø10, T2 Bohrer Ø8, T3 Radiusfräser Ø6, T4 Fasenfräser, T5 Planfräser Ø40, T7 NC-Anbohrer, T8 Gewindebohrer M8, T10 Gewindefräser.</p>`,
-    p: [['T', 'Werkzeugnummer aus der Werkzeugtabelle'], ['M6', 'Werkzeug einwechseln'], ['T0 M6', 'Werkzeug ablegen'], ['TC', 'Nummer des Korrekturspeichers'], ['TR TL', 'Korrektur Radius / Länge']],
+    p: [['T', 'Werkzeugnummer aus der Werkzeugtabelle'], ['M6', 'Werkzeug einwechseln'], ['T0 M6', 'Werkzeug ablegen'], ['TC', 'Nummer des Korrekturspeichers'], ['TR TL', 'Radius / Länge inkrementell verändern (Aufmaß)']],
     ex: K + `T7 M6 (NC-ANBOHRER)
 S2000 F150 M3
 G0 X50 Y40 Z2
