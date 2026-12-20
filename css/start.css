@@ -113,13 +113,33 @@ body[data-area="tutorial"] .softkeys .sk.ak-tutorial { display: block; }
 .st-s.st-hl:empty { display: none; }
 
 /* Übergang Karte → Bereich: die Karte wächst zum Bildschirm, der Rest tritt zurück */
-::view-transition-group(stzoom) { animation-duration: .42s; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+::view-transition-group(stzoom) { animation-duration: .32s; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
 ::view-transition-old(stzoom), ::view-transition-new(stzoom) { width: 100%; height: 100%; object-fit: cover; object-position: top center; }
-::view-transition-old(stzoom) { animation: .2s ease-out both st-vt-out; }
-::view-transition-new(stzoom) { animation: .32s ease-in .06s both st-vt-in; }
-::view-transition-old(root) { animation: .3s ease-out both st-vt-back; }
-::view-transition-new(root) { animation: .3s ease-in .12s both st-vt-in; }
+::view-transition-old(stzoom) { animation: .14s ease-out both st-vt-out; }
+::view-transition-new(stzoom) { animation: .22s ease-in .04s both st-vt-in; }
+html.vt-start::view-transition-old(root) { animation: .22s ease-out both st-vt-back; }
+html.vt-start::view-transition-new(root) { animation: .22s ease-in .08s both st-vt-in; }
 @keyframes st-vt-out { to { opacity: 0; } }
 @keyframes st-vt-in { from { opacity: 0; } }
-@keyframes st-vt-back { to { opacity: 0; transform: scale(.97); } }
+@keyframes st-vt-back { to { opacity: 0; transform: scale(.99); } }
+/* Einstellungen: Fenster wächst aus dem Zahnrad bzw. schrumpft dorthin zurück, der Hintergrund blendet weich über */
+::view-transition-group(setzoom) { animation-duration: .24s; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+html.vt-set-out::view-transition-group(setzoom) { animation-duration: .18s; animation-timing-function: cubic-bezier(.5, 0, .8, .4); }
+::view-transition-old(setzoom), ::view-transition-new(setzoom) { width: 100%; height: 100%; object-fit: cover; object-position: top center; }
+html.vt-set-in::view-transition-old(setzoom) { animation: .12s ease-out both st-vt-out; }
+html.vt-set-in::view-transition-new(setzoom) { animation: .18s ease-in .03s both st-vt-in; }
+html.vt-set-out::view-transition-old(setzoom) { animation: .16s ease-in both st-vt-out; }
+html.vt-set-out::view-transition-new(setzoom) { animation: .08s ease-out .1s both st-vt-in; }
+html.vt-set-in::view-transition-old(root), html.vt-set-in::view-transition-new(root), html.vt-set-out::view-transition-old(root), html.vt-set-out::view-transition-new(root) { animation-duration: .18s; }
+/* Reiterwechsel: alter Bildschirm gleitet zur Seite und blendet aus, der neue kommt aus der Richtung des Reiters */
+html.vt-tab-fwd::view-transition-group(tabscr), html.vt-tab-back::view-transition-group(tabscr) { animation-duration: .18s; }
+html.vt-tab-fwd::view-transition-old(tabscr) { animation: .14s ease-in both vt-tab-out-l; }
+html.vt-tab-fwd::view-transition-new(tabscr) { animation: .18s cubic-bezier(.2, .8, .2, 1) both vt-tab-in-r; }
+html.vt-tab-back::view-transition-old(tabscr) { animation: .14s ease-in both vt-tab-out-r; }
+html.vt-tab-back::view-transition-new(tabscr) { animation: .18s cubic-bezier(.2, .8, .2, 1) both vt-tab-in-l; }
+html.vt-tab-fwd::view-transition-old(root), html.vt-tab-fwd::view-transition-new(root), html.vt-tab-back::view-transition-old(root), html.vt-tab-back::view-transition-new(root) { animation-duration: .14s; }
+@keyframes vt-tab-out-l { to { opacity: 0; transform: translateX(-14px); } }
+@keyframes vt-tab-out-r { to { opacity: 0; transform: translateX(14px); } }
+@keyframes vt-tab-in-r { from { opacity: 0; transform: translateX(14px); } }
+@keyframes vt-tab-in-l { from { opacity: 0; transform: translateX(-14px); } }
 @media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }

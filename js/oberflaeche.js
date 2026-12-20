@@ -636,10 +636,39 @@
     GFX.dirty = true;
     if (after) requestAnimationFrame(after);
   }
-  for (const b of $$('[data-go]')) b.addEventListener('click', () => show(b.dataset.go));
+  /* Übergänge (View Transitions) – ohne Unterstützung oder bei „weniger Bewegung“ geht alles ohne Animation */
+  const vtOk = () => !!document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function vtRun(cls, pairs, update) {
+    // pairs: [[Element vorher, Element nachher, Name], …] – das Element „vorher“ wird zum Element „nachher“
+    const de = document.documentElement;
+    for (const [a, , n] of pairs) if (a) a.style.viewTransitionName = n;
+    de.classList.add(cls);
+    const el = x => (typeof x === 'function' ? x() : x);
+    const clean = () => { for (const [a, b] of pairs) for (const e of [el(a), el(b)]) if (e && e.style) e.style.viewTransitionName = ''; de.classList.remove(cls); };
+    let vt;
+    try { vt = document.startViewTransition(() => { for (const [a] of pairs) if (a) a.style.viewTransitionName = ''; update(); for (const [, b, n] of pairs) { const e = el(b); if (e) e.style.viewTransitionName = n; } }); }
+    catch (e) { clean(); update(); return; }
+    vt.finished.finally(() => { clean(); for (const sc of $$('.screen')) sc.style.viewTransitionName = ''; });
+  }
+  // Dialog wächst aus seinem Knopf bzw. schrumpft beim Schließen dorthin zurück
+  function zoomDlg(back, btn, v, openNow) {
+    if (v === !back.hidden) return;
+    const dlg = back.querySelector('[role="dialog"]');
+    if (!vtOk() || !btn.offsetParent || !dlg) { openNow(v); return; }
+    vtRun(v ? 'vt-set-in' : 'vt-set-out', [[v ? btn : dlg, v ? dlg : btn, 'setzoom']], () => openNow(v));
+  }
+  // Reiter (Programm, Simulation, Werkzeuge, Rohteil, Projekte): neuer Bildschirm schiebt sich in Richtung der Reihenfolge herein
+  const TABS = ['start', 'hilfe', 'prog', 'sim', 'tools', 'stock', 'files'];   // Reihenfolge wie in der Leiste
+  function goTab(name) {
+    const a = TABS.indexOf(screen), b = TABS.indexOf(name);
+    if (name === screen || a < 0 || b < 0 || isDirty(screen) || !vtOk()) { show(name); return; }
+    vtRun(b > a ? 'vt-tab-fwd' : 'vt-tab-back', [[$('scr-' + screen), () => $('scr-' + name), 'tabscr']], () => show(name));
+  }
+  for (const b of $$('[data-go]')) b.addEventListener('click', () => goTab(b.dataset.go));
   {
     const back = $('infoBack');
-    const open = v => { back.hidden = !v; if (v) $('infoClose').focus(); else $('btnInfo').focus(); };
+    const openNow = v => { back.hidden = !v; if (v) $('infoClose').focus(); else $('btnInfo').focus(); };
+    const open = v => zoomDlg(back, $('btnInfo'), v, openNow);
     $('btnInfo').addEventListener('click', () => open(true));
     $('infoClose').addEventListener('click', () => open(false));
     back.addEventListener('click', e => { if (e.target === back) open(false); });
@@ -831,7 +860,8 @@
       $('setMsg').textContent = '';
       syncSegs();
     };
-    const open = v => { back.hidden = !v; if (v) { syncSet(); $('setClose').focus(); } else $('btnSet').focus(); };
+    const openNow = v => { back.hidden = !v; if (v) { syncSet(); $('setClose').focus(); } else $('btnSet').focus(); };
+    const open = v => zoomDlg(back, $('btnSet'), v, openNow);   // wächst aus dem Zahnrad, schrumpft beim Schließen zurück
     $('btnSet').addEventListener('click', () => open(true));
     $('setClose').addEventListener('click', () => open(false));
     back.addEventListener('click', e => { if (e.target === back) open(false); });

@@ -7,7 +7,7 @@ const START = (() => {
     const go = () => SIMAPP.show(b.dataset.start);
     const card = b.closest('.st-card');
     if (!card || !document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) { go(); return; }
-    card.style.viewTransitionName = 'stzoom';
+    card.style.viewTransitionName = 'stzoom'; document.documentElement.classList.add('vt-start');
     let vt;
     try {
       vt = document.startViewTransition(() => {
@@ -16,8 +16,8 @@ const START = (() => {
         const sc = document.querySelector('.screen:not([hidden])');
         if (sc && sc.id !== 'scr-start') sc.style.viewTransitionName = 'stzoom';
       });
-    } catch (e) { card.style.viewTransitionName = ''; go(); return; }
-    vt.finished.finally(() => { for (const el of document.querySelectorAll('.screen')) el.style.viewTransitionName = ''; card.style.viewTransitionName = ''; });
+    } catch (e) { card.style.viewTransitionName = ''; document.documentElement.classList.remove('vt-start'); go(); return; }
+    vt.finished.finally(() => { for (const el of document.querySelectorAll('.screen')) el.style.viewTransitionName = ''; card.style.viewTransitionName = ''; document.documentElement.classList.remove('vt-start'); });
   });
   // Text im Kartenbild auf die Breite kürzen (hinten mit …)
   function fitText(el, maxW) {
