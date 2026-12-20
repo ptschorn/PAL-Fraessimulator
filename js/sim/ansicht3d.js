@@ -266,6 +266,43 @@
       primitive: { topology: 'triangle-list' }
     });
     const edgeU = device.createBuffer({ size: 32, usage: BU.UNIFORM | BU.COPY_DST });
+    /* Flächenrichtungen vor der Kantensuche glätten (nur Volumenmodell): über ca. 1,2 Rasterzellen mitteln,
+       damit die kleinen, leicht schiefen Dreiecke an Fasen und Senkungen nicht um die Schwelle rauschen.
+       Eigener Durchgang, damit der Kanten-Shader einfach bleibt. */
+    const NBLUR = `
+      @group(0) @binding(0) var nT: texture_2d<f32>;
+      @group(0) @binding(1) var pT: texture_2d<f32>;
+      struct E { eye: vec4f, k: vec4f };
+      @group(0) @binding(3) var<uniform> e: E;
+      @vertex fn vs(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {
+        let x = f32(i32(i) / 2) * 4.0 - 1.0; let y = f32(i32(i) % 2) * 4.0 - 1.0; return vec4f(x, y, 0.0, 1.0);
+      }
+      @fragment fn fs(@builtin(position) fp: vec4f) -> @location(0) vec4f {
+        let c = vec2i(fp.xy);
+        let n0 = textureLoad(nT, c, 0);
+        if (n0.w < 0.5 || e.k.z <= 0.0) { return n0; }
+        let p0 = textureLoad(pT, c, 0).xyz;
+        let foot = select(length(p0 - e.eye.xyz), 1.0, e.k.w > 0.5) * e.k.y;
+        let s = clamp(i32(round(1.0 * e.k.z / foot)), 1, 5);
+        let dim = vec2i(textureDimensions(nT));
+        var acc = vec3f(0.0);
+        for (var y = -1; y <= 1; y++) { for (var x = -1; x <= 1; x++) {
+          let q = clamp(c + vec2i(x, y) * s, vec2i(0), dim - 1);
+          let nn = textureLoad(nT, q, 0);
+          // nur Nachbarn auf derselben Fläche bzw. dicht daneben (kein Mitteln über Sprünge hinweg)
+          // nur Nachbarn derselben Fläche: ähnliche Richtung und kein Höhensprung – echte Knicke bleiben scharf
+          if (nn.w > 0.5 && dot(nn.xyz, n0.xyz) > 0.9 && abs(dot(textureLoad(pT, q, 0).xyz - p0, n0.xyz)) < 2.0 * e.k.z) { acc = acc + nn.xyz; }
+        } }
+        let l = length(acc);
+        return vec4f(select(n0.xyz, acc / max(l, 1e-6), l > 1e-4), 1.0);
+      }`;
+    const nblurMod = device.createShaderModule({ code: NBLUR });
+    const nblurPipe = device.createRenderPipeline({
+      layout: device.createPipelineLayout({ bindGroupLayouts: [edgeLay] }),
+      vertex: { module: nblurMod, entryPoint: 'vs' },
+      fragment: { module: nblurMod, entryPoint: 'fs', targets: [{ format: 'rgba16float' }] },
+      primitive: { topology: 'triangle-list' }
+    });
     /* Nachglättung (FXAA) für die Kantenlinien: die werden pixelgenau ohne Mehrfachabtastung gezeichnet */
     const FXAA = `
       @group(0) @binding(0) var tx: texture_2d<f32>;
@@ -303,18 +340,23 @@
       primitive: { topology: 'triangle-list' }
     });
     const fxaaSmp = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
-    let eN = null, eP = null, eD = null, edgeBG = null;
+    let eN = null, eP = null, eD = null, eNB = null, edgeBG = null, nblurBG = null;
     function edgeTargets(force) {
       if (!force && eN) return;
-      for (const t of [eN, eP, eD]) if (t) t.destroy();
-      eN = eP = eD = edgeBG = null;
+      for (const t of [eN, eP, eD, eNB]) if (t) t.destroy();
+      eN = eP = eD = eNB = edgeBG = nblurBG = null;
       if (!GFX.showEdges || !texW) return;
       const U = GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING;
       eN = device.createTexture({ size: [texW, texH], format: 'rgba16float', usage: U });
       eP = device.createTexture({ size: [texW, texH], format: 'rgba32float', usage: U });
       eD = device.createTexture({ size: [texW, texH], format: 'depth24plus', usage: GPUTextureUsage.RENDER_ATTACHMENT });
-      edgeBG = device.createBindGroup({ layout: edgeLay, entries: [
+      eNB = device.createTexture({ size: [texW, texH], format: 'rgba16float', usage: U });
+      nblurBG = device.createBindGroup({ layout: edgeLay, entries: [
         { binding: 0, resource: eN.createView() }, { binding: 1, resource: eP.createView() },
+        { binding: 3, resource: { buffer: edgeU } }] });
+      // Kantensuche liest die geglätteten Richtungen
+      edgeBG = device.createBindGroup({ layout: edgeLay, entries: [
+        { binding: 0, resource: eNB.createView() }, { binding: 1, resource: eP.createView() },
         { binding: 3, resource: { buffer: edgeU } }] });
     }
     GFX.showEdges = S.showEdges === true;
@@ -1604,7 +1646,9 @@
         }
         gp.end();
         const dpr = window.devicePixelRatio || 1;
-        device.queue.writeBuffer(edgeU, 0, new Float32Array([eyeV[0], eyeV[1], eyeV[2], 0, Math.max(1, Math.round(1.25 * dpr)), 1 / GFX.pxScale, 0, cam.ortho ? 1 : 0]));
+        device.queue.writeBuffer(edgeU, 0, new Float32Array([eyeV[0], eyeV[1], eyeV[2], 0, Math.max(1, Math.round(1.25 * dpr)), 1 / GFX.pxScale, (!PART.shaded && SIM.vox && SIM.vox.c) || 0, cam.ortho ? 1 : 0]));
+        const bp = enc.beginRenderPass({ colorAttachments: [{ view: eNB.createView(), clearValue: { r: 0, g: 0, b: 0, a: 0 }, loadOp: 'clear', storeOp: 'store' }] });
+        bp.setPipeline(nblurPipe); bp.setBindGroup(0, nblurBG); bp.draw(3); bp.end();
         const ep = enc.beginRenderPass({ colorAttachments: [{ view: sceneView, loadOp: 'load', storeOp: 'store' }] });
         ep.setPipeline(edgePipe); ep.setBindGroup(0, edgeBG); ep.draw(3); ep.end();
       }
