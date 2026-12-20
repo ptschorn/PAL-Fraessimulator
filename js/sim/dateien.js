@@ -32,6 +32,7 @@
   const isKnown = () => !ta.value.trim() || EXAMPLES.some(e => e.code === ta.value) || LIB.some(p => p.code === ta.value);
   function setCode(code, id = null, name = '') {
     ta.value = code; S.code = code; S.cur = { id, name }; saveState(); editorEl.scrollTop = 0; UI.curLine = 0; inp.value = lines()[0] || '';
+    UI.undoReset();   // neues Programm: Rückgängig beginnt hier
     interpret(); UI.GFX.fit(true);
   }
   const fmtDate = t => new Date(t).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });

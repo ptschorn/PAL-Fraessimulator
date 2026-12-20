@@ -50,7 +50,7 @@
       if (two) { hid3.set(b, b.hidden); b.hidden = true; } else if (hid3.has(b)) b.hidden = hid3.get(b);
     }
     $('btnSides').hidden = !two;
-    if (two) { ['lblW', 'lblM', 'lblWX', 'lblWY', 'lblWZ'].forEach(id => { if ($(id)) $(id).hidden = true; }); R2.invalidate(); R2.fit(); }
+    if (two) { if (G3.measOff) G3.measOff(); ['lblW', 'lblM', 'lblWX', 'lblWY', 'lblWZ'].forEach(id => { if ($(id)) $(id).hidden = true; }); R2.invalidate(); R2.fit(); }
     else if (UI.stock) UI.stock.dirty = { i0: 0, j0: 0, i1: UI.stock.nx - 1, j1: UI.stock.ny - 1 };
     syncDim(); GFX.dirty = true;
   }
@@ -409,6 +409,7 @@
     const PART = { mesh: null, shaded: null, res: null, T: 0 };
     const pb = $('partBar'), bCalc = $('btnPartCalc'), bStl = $('btnPartStl'), bBack = $('btnPartBack');
     function partExit() {
+      if (G3.measOff) G3.measOff();
       if (PART.cam) { Object.assign(cam, PART.cam); PART.cam = null; }
       PART.mesh = PART.shaded = PART.res = null; GFX.part = null;
       if (partGpu) { voxFree(partGpu); partGpu = null; }
@@ -424,6 +425,9 @@
       if (pb.hidden === show) pb.hidden = !show;
       if (bCalc.hidden !== on) bCalc.hidden = on;
       for (const el of [bStl, bBack]) if (el.hidden === on) el.hidden = !on;
+      const bm = $('btnMeasure'), mOn = on && !UI.canvas.hidden;   // Messen nur am herausgenommenen Bauteil in 3D
+      if (bm && bm.hidden === mOn) bm.hidden = !mOn;
+      if (!mOn && G3.measOff) G3.measOff();
     }
     function loadManifold() {
       if (!loadManifold.p) {
@@ -1176,24 +1180,45 @@
       return e;
     }
     window.PAL_ST = () => ST();
-    G3.fit = (whole) => {
-      const s = ST();
+    /* Sanfte Kamerafahrt: Ansichtswechsel und Einpassen gleiten in ca. 0,3 s zum Ziel (bei „weniger Bewegung“ sofort) */
+    let camAnim = null;
+    const easeIO = k => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
+    function camTo(goal, ms = 320) {
+      const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (reduce || !UI.canvas.width) { camAnim = null; Object.assign(cam, { ...goal, target: goal.target.slice() }); GFX.dirty = true; return; }
+      const from = { yaw: cam.yaw, pitch: cam.pitch, dist: cam.dist, target: cam.target.slice() };
+      let dy = goal.yaw - from.yaw; dy = ((dy + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;   // kürzester Weg
+      camAnim = { from, to: { ...goal, yaw: from.yaw + dy, target: goal.target.slice() }, t0: performance.now(), ms };
+      GFX.dirty = true;
+    }
+    function camStep() {
+      if (!camAnim) return;
+      const k = Math.min(1, (performance.now() - camAnim.t0) / camAnim.ms), e = easeIO(k), a = camAnim.from, b = camAnim.to;
+      cam.yaw = a.yaw + (b.yaw - a.yaw) * e; cam.pitch = a.pitch + (b.pitch - a.pitch) * e;
+      cam.dist = Math.exp(Math.log(a.dist) + (Math.log(b.dist) - Math.log(a.dist)) * e);   // Zoom gleichmäßig empfunden
+      for (let i = 0; i < 3; i++) cam.target[i] = a.target[i] + (b.target[i] - a.target[i]) * e;
+      if (k >= 1) camAnim = null; else requestAnimationFrame(() => { GFX.dirty = true; });
+    }
+    const camStop = () => { if (camAnim) { camAnim = null; } };
+    G3.fit = (whole, view) => {
+      const s = ST(), cur = camAnim ? camAnim.to : cam;
+      const goal = { yaw: view ? view[0] : cur.yaw, pitch: view ? view[1] : cur.pitch, dist: cur.dist, target: cur.target.slice() };
       if (GFX.showMachine && whole && GFX.mach && !PART.shaded) {
         const M = GFX.mach;
-        cam.target = [GFX.cabin === 'aus' ? M.sx : M.cx, M.yc, M.zc];
-        cam.dist = M.span * 2.4;
+        goal.target = [GFX.cabin === 'aus' ? M.sx : M.cx, M.yc, M.zc];
+        goal.dist = M.span * 2.4;
       } else {
-        cam.target = [s.x0 + s.L / 2, s.y0 + s.B / 2, s.H * 0.4];
-        cam.dist = Math.max(s.L, s.B, s.H * 3) * 2.1;
+        goal.target = [s.x0 + s.L / 2, s.y0 + s.B / 2, s.H * 0.4];
+        goal.dist = Math.max(s.L, s.B, s.H * 3) * 2.1;
       }
-      GFX.dirty = true;
+      camTo(goal);
     };
     const VIEWS = { iso: [-2.2, 0.62], top: [-Math.PI / 2, Math.PI / 2 - 0.0001], front: [-Math.PI / 2, 0.03], right: [0, 0.03] };
     document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => {
       if (VIEW2D) return;
-      const v = VIEWS[b.dataset.view]; cam.yaw = v[0]; cam.pitch = v[1];
+      const v = VIEWS[b.dataset.view];
       if (b.dataset.view === 'top') { cam.ortho = true; $('btnOrtho').setAttribute('aria-pressed', 'true'); }
-      GFX.fit(b.dataset.view === 'iso');
+      G3.fit(b.dataset.view === 'iso', v); if (R2) R2.fit();
     }));
     $('btnOrtho').addEventListener('click', e => { cam.ortho = !cam.ortho; e.currentTarget.setAttribute('aria-pressed', String(cam.ortho)); GFX.dirty = true; });
     GFX.showMachine = S.showMachine !== false;
@@ -1247,6 +1272,7 @@
     };
     UI.canvas.addEventListener('contextmenu', e => e.preventDefault());
     UI.canvas.addEventListener('pointerdown', e => {
+      camStop();
       try { UI.canvas.setPointerCapture(e.pointerId); } catch (er) { /* ohne Capture */ }
       ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
       mode = e.button === 2 || e.button === 1 || e.shiftKey ? 'pan' : 'rot';
@@ -1269,7 +1295,7 @@
     });
     const up = e => { ptrs.delete(e.pointerId); if (ptrs.size < 2) { pinch0 = 0; cen0 = null; } };
     UI.canvas.addEventListener('pointerup', up); UI.canvas.addEventListener('pointercancel', up);
-    UI.canvas.addEventListener('wheel', e => { e.preventDefault(); cam.dist *= Math.exp(e.deltaY * 0.0012); cam.dist = Math.max(5, Math.min(5000, cam.dist)); GFX.dirty = true; }, { passive: false });
+    UI.canvas.addEventListener('wheel', e => { e.preventDefault(); camStop(); cam.dist *= Math.exp(e.deltaY * 0.0012); cam.dist = Math.max(5, Math.min(5000, cam.dist)); GFX.dirty = true; }, { passive: false });
 
     /* --- Theme --- */
     let bg = [0.8, 0.83, 0.86], rawCol = [0.72, 0.75, 0.78];
@@ -1309,8 +1335,123 @@
     // Bildschirmfoto der 3D-Ansicht (für Tests; die Zeichenfläche selbst lässt sich nicht zuverlässig auslesen)
     let capReq = null;
     GFX.capture = () => new Promise(res => { capReq = res; GFX.dirty = true; });
+    /* --- Messen: zwei Punkte am Werkstück antippen → Abstand und ΔX ΔY ΔZ ---
+       Getroffen wird das Höhenmodell des Rohteils (Oberseiten und Wände); Punkte liegen in Rohteil-Koordinaten. */
+    const MEAS = { on: false, pts: [], down: null };
+    const mBox = $('measBox'), mSvg = $('measSvg');
+    function rayAt(cx, cy) {
+      const w = UI.canvas.clientWidth, h = UI.canvas.clientHeight, x = (cx / w) * 2 - 1, y = 1 - (cy / h) * 2;
+      const e0 = eye(), f = norm(sub(cam.target, e0));
+      const upv = Math.abs(cam.pitch) > 1.55 ? [-Math.cos(cam.yaw), -Math.sin(cam.yaw), 0] : [0, 0, 1];
+      const r = norm(cross(f, upv)), u = cross(r, f), th = Math.tan(cam.fov / 2), asp = w / h;
+      if (cam.ortho) { const hh = cam.dist * th; return { o: [0, 1, 2].map(i => e0[i] + r[i] * x * hh * asp + u[i] * y * hh), d: f }; }
+      return { o: e0, d: norm([0, 1, 2].map(i => f[i] + r[i] * x * th * asp + u[i] * y * th)) };
+    }
+    // Welt → Rohteil (Lage des Tisches TM und Verschiebung sh aus dem letzten Bild umkehren)
+    function toLocal(p) {
+      const A = GFX.lastTM || M_ID, sh = GFX.lastSh || [0, 0, 0];
+      const q = [p[0] - sh[0] - A[3], p[1] - sh[1] - A[7], p[2] - A[11]];
+      return [A[0] * q[0] + A[4] * q[1] + A[8] * q[2], A[1] * q[0] + A[5] * q[1] + A[9] * q[2], A[2] * q[0] + A[6] * q[1] + A[10] * q[2]];
+    }
+    function dirLocal(d) { const A = GFX.lastTM || M_ID; return [A[0] * d[0] + A[4] * d[1] + A[8] * d[2], A[1] * d[0] + A[5] * d[1] + A[9] * d[2], A[2] * d[0] + A[6] * d[1] + A[10] * d[2]]; }
+    // Strahl gegen das Dreiecksnetz des Fertigteils (genau, auch Hinterschnitte und Bohrungen)
+    function pickMesh(o, d) {
+      const m = PART.mesh; if (!m || !m.tri) return null;
+      const P = m.pos, T = m.tri; let best = Infinity;
+      for (let k = 0; k < T.length; k += 3) {
+        const a = T[k] * 3, b = T[k + 1] * 3, c = T[k + 2] * 3;
+        const e1x = P[b] - P[a], e1y = P[b + 1] - P[a + 1], e1z = P[b + 2] - P[a + 2];
+        const e2x = P[c] - P[a], e2y = P[c + 1] - P[a + 1], e2z = P[c + 2] - P[a + 2];
+        const px = d[1] * e2z - d[2] * e2y, py = d[2] * e2x - d[0] * e2z, pz = d[0] * e2y - d[1] * e2x;
+        const det = e1x * px + e1y * py + e1z * pz; if (Math.abs(det) < 1e-12) continue;
+        const inv = 1 / det, tx = o[0] - P[a], ty = o[1] - P[a + 1], tz = o[2] - P[a + 2];
+        const u = (tx * px + ty * py + tz * pz) * inv; if (u < 0 || u > 1) continue;
+        const qx = ty * e1z - tz * e1y, qy = tz * e1x - tx * e1z, qz = tx * e1y - ty * e1x;
+        const v = (d[0] * qx + d[1] * qy + d[2] * qz) * inv; if (v < 0 || u + v > 1) continue;
+        const t = (e2x * qx + e2y * qy + e2z * qz) * inv;
+        if (t > 1e-6 && t < best) best = t;
+      }
+      return best < Infinity ? [o[0] + d[0] * best, o[1] + d[1] * best, o[2] + d[2] * best] : null;
+    }
+    function pick(cx, cy) {
+      const st = UI.stock; if (!st) return null;
+      const ray = rayAt(cx, cy), o = toLocal(ray.o), d = dirLocal(ray.d);
+      if (PART.mesh) return pickMesh(o, d);
+      const solid = (x, y, z) => {
+        if (z < 0) return false;
+        const i = Math.floor((x - st.x0) / st.cx), j = Math.floor((y - st.y0) / st.cy);
+        if (i < 0 || j < 0 || i >= st.nx || j >= st.ny) return false;
+        return z < st.h[(j * st.nx + i) * 2];
+      };
+      // Strahl mit dem Quader des Rohteils schneiden, dann in kleinen Schritten abtasten und genau eingrenzen
+      const lo = [st.x0, st.y0, 0], hi = [st.x0 + st.L, st.y0 + st.B, st.H + 0.01];
+      let t0 = 0, t1 = 1e9;
+      for (let k = 0; k < 3; k++) {
+        if (Math.abs(d[k]) < 1e-12) { if (o[k] < lo[k] || o[k] > hi[k]) return null; continue; }
+        let a = (lo[k] - o[k]) / d[k], b = (hi[k] - o[k]) / d[k]; if (a > b) [a, b] = [b, a];
+        t0 = Math.max(t0, a); t1 = Math.min(t1, b);
+      }
+      if (t0 > t1) return null;
+      const step = Math.min(st.cx, st.cy) * 0.35, P = t => [o[0] + d[0] * t, o[1] + d[1] * t, o[2] + d[2] * t];
+      let prev = t0;
+      for (let t = t0; t <= t1 + step; t += step) {
+        const q = P(Math.min(t, t1));
+        if (solid(q[0], q[1], q[2])) {
+          let a = prev, b = Math.min(t, t1);
+          for (let n = 0; n < 24; n++) { const m = (a + b) / 2, r = P(m); if (solid(r[0], r[1], r[2])) b = m; else a = m; }
+          const hp = P(b);
+          // auf Kante/Fläche einrasten: sehr nahe an der Oberseite → genau auf deren Höhe
+          const i = Math.floor((hp[0] - st.x0) / st.cx), j = Math.floor((hp[1] - st.y0) / st.cy), top = st.h[(Math.min(st.ny - 1, Math.max(0, j)) * st.nx + Math.min(st.nx - 1, Math.max(0, i))) * 2];
+          if (Math.abs(hp[2] - top) < step) hp[2] = top;
+          return hp;
+        }
+        prev = t;
+      }
+      return null;
+    }
+    const f3 = v => (Math.abs(v) < 0.0005 ? 0 : v).toFixed(3).replace('.', UI.S && UI.S.dec === ',' ? ',' : '.');
+    function measRender() {
+      if (!MEAS.on) { mSvg.innerHTML = ''; mBox.hidden = true; return; }
+      const A = GFX.lastTM || M_ID, sh = GFX.lastSh || [0, 0, 0];
+      const W = p => { const q = apM(A, p); return [q[0] + sh[0], q[1] + sh[1], q[2]]; };
+      const sp = MEAS.pts.map(p => project(W(p)));
+      let h = '';
+      if (sp.length === 2 && sp[0] && sp[1]) h += `<line x1="${sp[0][0]}" y1="${sp[0][1]}" x2="${sp[1][0]}" y2="${sp[1][1]}" class="ml"/>`;
+      sp.forEach((q, i) => { if (q) h += `<circle cx="${q[0]}" cy="${q[1]}" r="5" class="mp"/><text x="${q[0] + 8}" y="${q[1] - 8}" class="mt">${i + 1}</text>`; });
+      mSvg.innerHTML = h;
+      mBox.hidden = false;
+      const z = GFX.lastOff || { x: 0, y: 0, z: 0 }, P = MEAS.pts;
+      const row = (k, v) => `<span>${k}</span><b>${v}</b>`;
+      if (!P.length) { mBox.innerHTML = `<div class="mh">Messen</div><div class="mi">Punkt 1 am Werkstück antippen</div><button type="button" class="mx" data-m="off" aria-label="Messen beenden">✕</button>`; return; }
+      const c1 = `X${f3(P[0][0] - z.x)} Y${f3(P[0][1] - z.y)} Z${f3(P[0][2] - z.z)}`;
+      if (P.length === 1) { mBox.innerHTML = `<div class="mh">Messen</div><div class="mi">1: ${c1}</div><div class="mi">Punkt 2 antippen</div><button type="button" class="mx" data-m="off" aria-label="Messen beenden">✕</button>`; return; }
+      const dx = P[1][0] - P[0][0], dy = P[1][1] - P[0][1], dz = P[1][2] - P[0][2];
+      mBox.innerHTML = `<div class="mh">Messen</div><div class="mg">${row('Abstand', f3(Math.hypot(dx, dy, dz)) + ' mm')}${row('ΔX', f3(dx))}${row('ΔY', f3(dy))}${row('ΔZ', f3(dz))}${row('in XY', f3(Math.hypot(dx, dy)))}</div>` +
+        `<div class="mi">1: ${c1}<br>2: X${f3(P[1][0] - z.x)} Y${f3(P[1][1] - z.y)} Z${f3(P[1][2] - z.z)}</div><div class="mi dim">Werkstückkoordinaten · neuer Punkt beginnt neu</div><button type="button" class="mx" data-m="off" aria-label="Messen beenden">✕</button>`;
+    }
+    function measSet(on) {
+      MEAS.on = on; MEAS.pts = [];
+      $('btnMeasure').setAttribute('aria-pressed', String(on));
+      UI.canvas.classList.toggle('measuring', on);
+      measRender(); GFX.dirty = true;
+    }
+    $('btnMeasure').addEventListener('click', () => measSet(!MEAS.on));
+    mBox.addEventListener('click', e => { if (e.target.closest('[data-m="off"]')) measSet(false); });
+    UI.canvas.addEventListener('pointerdown', e => { if (MEAS.on && e.button === 0) MEAS.down = { x: e.clientX, y: e.clientY, n: ptrs.size }; });
+    UI.canvas.addEventListener('pointerup', e => {
+      if (!MEAS.on || !MEAS.down) return;
+      const d = MEAS.down; MEAS.down = null;
+      if (d.n > 1 || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6) return;   // war Drehen/Verschieben
+      const r = UI.canvas.getBoundingClientRect(), hp = pick(e.clientX - r.left, e.clientY - r.top);
+      if (!hp) return;
+      if (MEAS.pts.length >= 2) MEAS.pts = [];
+      MEAS.pts.push(hp); measRender(); GFX.dirty = true;
+    });
+    G3.measOff = () => { if (MEAS.on) measSet(false); };
+    GFX.measPick = pick;   // für Tests
     G3.draw = (cs) => {
       resize();
+      camStep();
       if (!UI.canvas.width || !UI.canvas.height || UI.canvas.hidden) return;
       if (OFF && !capReq) return;
       targets();
@@ -1498,6 +1639,8 @@
         else $(id).hidden = true;
       });
       if (GFX.showWks && !partOn) placeLabel($('lblM'), onT(TA, [MO.x, MO.y, MO.z])); else $('lblM').hidden = true;
+      GFX.lastOff = off;
+      if (MEAS.on) measRender();
     };
   }
 

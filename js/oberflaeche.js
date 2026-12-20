@@ -252,6 +252,7 @@
     get swivelAngles() { return swivelAngles; },
     get swivelPivot() { return swivelPivot; },
     get ta() { return M_eingabe.ta; },
+    get undoReset() { return M_eingabe.undoReset; },
     get toInt() { return toInt; },
     get toolColor() { return toolColor; },
     get TOOLED() { return M_werkzeuge.TOOLED; },
@@ -535,9 +536,13 @@
   plist.addEventListener('pointerleave', e => { if (e.pointerType !== 'mouse') return; clearTimeout(hovT); hideTip(); });
   let tipAt = 0;   // Mitlaufen der Liste direkt nach dem Antippen soll die Einblendung nicht schließen
   plist.addEventListener('scroll', () => { if (performance.now() - tipAt < 600) return; clearTimeout(hovT); hideTip(); }, { passive: true });
+  let lastTap = { l: -1, t: 0 };   // Doppeltipp/Doppelklick auf einen Satz: im Editor öffnen
   plist.addEventListener('click', e => {
     const d = e.target.closest('.pl'); if (!d) return;
-    const l = +d.dataset.l, m = SIM.res.moves.find(x => x.line === l);
+    const l = +d.dataset.l, now = performance.now();
+    if (lastTap.l === l && now - lastTap.t < 400) { lastTap = { l: -1, t: 0 }; hideTip(); gotoLine(l); return; }
+    lastTap = { l, t: now };
+    const m = SIM.res.moves.find(x => x.line === l);
     if (m) { SIM.playing = false; seek(m.t0 + 1e-6); setStatus('Pause'); renderMessages(); renderPlist(); }
     hideTip(); tipAt = performance.now(); requestAnimationFrame(() => showTip(l, 4000));
   });

@@ -439,3 +439,20 @@ table.grid { width: 100%; border-collapse: collapse; }
 .helpdock:not([hidden]) { display: flex; flex-direction: column; }
 .helpdock > * { flex: none; }
 .helpdock .ch-f { margin-top: auto; position: sticky; bottom: 0; z-index: 1; }
+
+/* Messen in der 3D-Ansicht */
+.meas-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.meas-svg .ml { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 6 4; }
+.meas-svg .mp { fill: var(--accent); stroke: #fff; stroke-width: 2; }
+.meas-svg .mt { font: 700 12px var(--f-mono); fill: var(--ink); paint-order: stroke; stroke: var(--view-bg); stroke-width: 3px; }
+.meas-box { right: 8px; top: 8px; min-width: 190px; padding: 8px 34px 8px 12px; font: 12.5px var(--f-ui); color: var(--ink-2); }
+.meas-box .mh { font: 700 11px var(--f-ui); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+.meas-box .mg { display: grid; grid-template-columns: auto auto; gap: 2px 14px; font: 500 13px var(--f-mono); }
+.meas-box .mg b { text-align: right; color: var(--ink); }
+.meas-box .mg span:first-child, .meas-box .mg b:nth-child(2) { color: var(--accent-2, var(--accent)); font-weight: 700; }
+.meas-box .mi { margin-top: 4px; font: 12px var(--f-mono); }
+.meas-box .mi.dim { color: var(--muted); font-family: var(--f-ui); }
+.meas-box .mx { position: absolute; right: 6px; top: 6px; width: 24px; height: 24px; border: 0; background: transparent; color: var(--muted); cursor: pointer; border-radius: 4px; }
+.meas-box .mx:hover { color: var(--ink); background: var(--w08, rgba(127,127,127,.15)); }
+#gl.measuring { cursor: crosshair; }
+.partbar .pb[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-2, var(--accent)); border-color: var(--accent-line); }

@@ -172,6 +172,7 @@
     <li><b>Befehlshilfe</b> – Skizze und Adressen zum Befehl im aktuellen Satz. Pflichtangaben sind umrahmt.</li>
     <li><b>Eingabezeile</b> – zeigt den Satz unter dem Cursor. Änderungen wirken sofort. „Satz übernehmen“ oder Enter legt den nächsten Satz an (mit fortlaufender Satznummer, falls eingeschaltet).</li>
     <li><b>Tastenfeld</b> – Befehle und Adressen antippen. Lange drücken zeigt die Hilfe zur Taste, ▶ blättert weiter.</li>
+    <li><b>Rückgängig / Wiederholen</b> – in der Leiste unten, auch mit Strg+Z und Strg+Y.</li>
     <li><b>Tastenfeld ein/aus</b> – auf dem Tablet erscheint die Bildschirmtastatur nur, wenn das Tastenfeld ausgeblendet ist.</li>
     <li><b>Simulation</b> – das Programm abspielen.</li>
     <li><b>Werkzeuge</b> – die Werkzeugtabelle.</li>
@@ -193,7 +194,7 @@
   <p class="hlead">Die Simulation zeigt die Bearbeitung in einer 3D-Maschine oder als 2D-Zeichnung und rechnet das Werkstück mit.</p>
   <figure class="hfig"><img src="img/hilfe/sim3d.webp" alt="Simulationsbildschirm mit 3D-Maschine, Programmliste und Positionsanzeige" loading="lazy"></figure>
   <ol class="hleg">
-    <li><b>Programmliste</b> – der laufende Satz ist markiert. Ein Klick auf einen Satz springt an dessen Anfang (Satzvorlauf).</li>
+    <li><b>Programmliste</b> – der laufende Satz ist markiert. Ein Klick auf einen Satz springt an dessen Anfang (Satzvorlauf), ein Doppelklick bzw. doppeltes Antippen öffnet ihn im Programm zum Bearbeiten.</li>
     <li><b>Ansicht</b> – Blickrichtung und Anzeigen (siehe unten).</li>
     <li><b>3D / 2D</b> – zwischen 3D-Maschine und 2D-Zeichnung umschalten.</li>
     <li><b>Automatik / Einzelsatz</b> – durchlaufen oder Satz für Satz.</li>
@@ -216,6 +217,7 @@
     <div>
       <table class="htab">
         <tr><td>Blickrichtung</td><td>Iso, Oben, Vorne, Rechts. „Einpassen“ zeigt alles, „Parallel“ schaltet die Perspektive ab – gut zum Ablesen.</td></tr>
+        <tr><td>Messen</td><td>Nach „Bauteil herausnehmen“ neben „STL speichern“: zwei Punkte am Bauteil antippen – Abstand, ΔX, ΔY, ΔZ und die Werkstückkoordinaten beider Punkte. Ein dritter Punkt beginnt neu, ✕ beendet das Messen (nur in 3D).</td></tr>
         <tr><td>Werkzeugfarben</td><td>bearbeitete Flächen in der Farbe des Werkzeugs</td></tr>
         <tr><td>Bahn</td><td>Werkzeugbahn: G0 rot gestrichelt, G1 grün, G2 blau, G3 violett</td></tr>
         <tr><td>Kontur</td><td>bei G41/G42 die programmierte Kontur (gelb)</td></tr>
@@ -548,6 +550,8 @@
               <span><i style="border-color:#8c80fa"></i>G3</span>
               <span><i style="border-color:#f5b700;border-top-width:3px"></i>Kontur</span>
             </div>
+            <svg class="meas-svg" id="measSvg" aria-hidden="true"></svg>
+            <div class="overlay meas-box" id="measBox" hidden aria-live="polite"></div>
             <span class="vlbl zl" id="lblW" hidden aria-label="Werkstücknullpunkt W"><svg class="zsym" viewBox="-15 -15 30 30" width="30" height="30" aria-hidden="true"><path d="M-13.65 0H13.65M0 -13.65V13.65" stroke="#fff" stroke-opacity=".6" stroke-width="2.93333"/><circle r="10.5" fill="#fff" stroke="#111" stroke-width="1.51667"/><path d="M0 0L6.51 0A6.51 6.51 0 0 1 0 6.51Z" fill="#111"/><circle r="6.51" fill="none" stroke="#111" stroke-width="1.16667"/><path d="M-13.65 0H13.65M0 -13.65V13.65" stroke="#111" stroke-width="0.933333"/></svg></span>
             <span class="vlbl zl" id="lblM" hidden aria-label="Maschinennullpunkt M"><svg class="zsym" viewBox="-15 -15 30 30" width="30" height="30" aria-hidden="true"><path d="M-13.65 0H13.65M0 -13.65V13.65" stroke="#fff" stroke-opacity=".6" stroke-width="2.93333"/><circle r="10.5" fill="#fff" stroke="#111" stroke-width="1.51667"/><path d="M0 0L-6.51 0A6.51 6.51 0 0 1 0 -6.51Z" fill="#111"/><circle r="6.51" fill="none" stroke="#111" stroke-width="1.16667"/><path d="M-13.65 0H13.65M0 -13.65V13.65" stroke="#111" stroke-width="0.933333"/></svg></span>
             <span class="vlbl axl" id="lblWX" hidden style="color:#d63a3a">X+</span>
@@ -557,6 +561,7 @@
               <button class="pb pmain" type="button" id="btnPartCalc" title="Das fertige Bauteil wird aus allen Werkzeugbewegungen exakt berechnet und ohne Maschine angezeigt: runde Bohrungen, scharfe Kanten. Dauert einige Sekunden."><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg><span>Bauteil herausnehmen</span></button>
               <button class="pb pmain" type="button" id="btnPartBack" hidden><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></svg><span>Zurück in die Maschine</span></button>
               <button class="pb" type="button" id="btnPartStl" hidden title="Fertigteil als STL-Datei speichern (Millimeter, Ursprung: Rohteilecke links vorn unten)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 21h16"/></svg><span>STL speichern</span></button>
+              <button class="pb" type="button" id="btnMeasure" hidden aria-pressed="false" title="Abstand zwischen zwei Punkten am Bauteil messen"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17 17 3l4 4L7 21z"/><path d="m7 13 2 2M10 10l2 2M13 7l2 2"/></svg><span>Messen</span></button>
             </div>
             <div class="overlay nogl" id="noGL" hidden role="status">
               <div><b>3D-Ansicht nicht verfügbar – 2D-Draufsicht aktiv.</b> <span id="noGLWhy"></span>
@@ -822,6 +827,8 @@
   <span class="gap"><button class="sk go" type="button" id="skBack" hidden>← Zurück</button></span>
   <button class="sk go" type="button" id="skApply" style="visibility:hidden">Übernehmen</button>
   <button class="sk" type="button" id="skCancel" style="visibility:hidden">Abbrechen</button>
+  <button class="sk" type="button" id="skUndo" title="Rückgängig (Strg+Z)" disabled aria-label="Rückgängig">↶<span class="skt"> Rückgängig</span></button>
+  <button class="sk" type="button" id="skRedo" title="Wiederholen (Strg+Y)" disabled aria-label="Wiederholen">↷<span class="skt"> Wiederholen</span></button>
   <span class="rbtns">
   <button class="infobtn kbtog" id="btnKeysTog" type="button" aria-pressed="true" aria-label="Tastenfeld" title="Tastenfeld ein- oder ausblenden" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M9.5 10h.01M13 10h.01M16.5 10h.01M6 13.5h.01M18 13.5h.01M8.5 14.5h7"/></svg></button>
   <button class="infobtn" id="btnFull" type="button" aria-label="Vollbild" aria-pressed="false" title="Vollbild" hidden>
@@ -960,7 +967,7 @@
       Alle Daten bleiben in diesem Browser bzw. in den gespeicherten Projektdateien.
     </div>
     <dl class="about-meta">
-      <dt>Version</dt><dd>0.5.16</dd>
+      <dt>Version</dt><dd>0.5.20</dd>
       <dt>Entwicklung</dt><dd>Patrick Tschorn</dd>
       <dt>Hinweis</dt><dd>Lehr- und Übungswerkzeug – ersetzt keine Prüfung an der echten Maschine.</dd>
       <dt>Bibliotheken</dt><dd>Manifold (Fertigteil-Berechnung) – Apache License 2.0, siehe js/lib/manifold-LICENSE.txt</dd>

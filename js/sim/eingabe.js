@@ -62,8 +62,50 @@
       setCurLine(l); ensureVisible(l);
     });
   }
+  /* ---------------- Rückgängig / Wiederholen ----------------
+     Eigener Verlauf (Tastenfeld und Eingabezeile ändern das Programm per Skript – das kennt der Browser-Verlauf nicht).
+     Tippen in derselben Zeile kurz hintereinander zählt als ein Schritt. */
+  const undoS = [], redoS = [];
+  let lastCode = ta.value, lastT = 0, lastL = 0, applying = false;
+  const snap = () => ({ code: lastCode, line: lastL });
+  function recordChange() {
+    if (applying || ta.value === lastCode) return;
+    const now = performance.now();
+    if (!undoS.length || now - lastT > 900 || curLine !== lastL || lastCode.split('\n').length !== ta.value.split('\n').length) {
+      undoS.push(snap()); if (undoS.length > 300) undoS.shift();
+    }
+    redoS.length = 0; lastCode = ta.value; lastT = now; lastL = curLine;
+    undoBtns();
+  }
+  function undoBtns() { $('skUndo').disabled = !undoS.length; $('skRedo').disabled = !redoS.length; }
+  function undoStep(redo) {
+    const from = redo ? redoS : undoS, to = redo ? undoS : redoS;
+    if (!from.length) return;
+    const e = from.pop();
+    to.push({ code: ta.value, line: curLine });
+    applying = true;
+    const st = editorEl.scrollTop;
+    ta.value = e.code; editorEl.scrollTop = st;
+    codeChanged();
+    applying = false;
+    lastCode = ta.value; lastT = 0; lastL = e.line;
+    const l = Math.min(e.line, lines().length - 1);
+    curLine = -1; setCurLine(l); ensureVisible(l);
+    undoBtns();
+  }
+  // neues Programm geladen: Verlauf beginnt neu
+  function undoReset() { undoS.length = redoS.length = 0; lastCode = ta.value; lastT = 0; undoBtns(); }
+  $('skUndo').addEventListener('click', () => undoStep(false));
+  $('skRedo').addEventListener('click', () => undoStep(true));
+  document.addEventListener('keydown', e => {
+    if (UI.screen !== 'prog' || !(e.ctrlKey || e.metaKey) || e.altKey) return;
+    const k = e.key.toLowerCase();
+    if (k === 'z' && !e.shiftKey) { e.preventDefault(); undoStep(false); }
+    else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); undoStep(true); }
+  });
   let editTimer = null;
   function codeChanged() {
+    recordChange();
     S.code = ta.value; saveState();
     renderEditor();
     clearTimeout(editTimer); editTimer = setTimeout(() => interpret(), 350);
@@ -328,7 +370,9 @@
   function applyUiToggles() {
     $('keys').hidden = !S.ui.keys;
     $('kpTools').hidden = S.ui.keysTools === false;
-    const scr = typeof UI.screen !== 'undefined' ? UI.screen : '', onT = scr === 'tools', onL = scr === 'tutorial' || scr === 'uebungen', kb = $('btnKeysTog');
+    const scr0 = typeof UI.screen !== 'undefined' ? UI.screen : '';
+    $('skUndo').classList.toggle('off', scr0 !== 'prog'); $('skRedo').classList.toggle('off', scr0 !== 'prog');
+    const scr = scr0, onT = scr === 'tools', onL = scr === 'tutorial' || scr === 'uebungen', kb = $('btnKeysTog');
     kb.hidden = !(scr === 'prog' || onT || onL);
     kb.setAttribute('aria-pressed', String(onT ? S.ui.keysTools !== false : onL ? S.ui.keysLern !== false : !!S.ui.keys));
     if (onL) kfApply(); else if (typeof kfHide === 'function') kfHide();
@@ -448,7 +492,7 @@
     /* Befehlshilfe ist fest im rechten Fenster – nichts zu positionieren */
   }
 
-  return { ICON_INFO, ICON_WARN, applyUiToggles,
+  return { ICON_INFO, ICON_WARN, applyUiToggles, undoReset,
     get curLine() { return curLine; }, set curLine(v) { curLine = v; }, editorEl, gotoLine, inp, keyBtn,
     lineFlags, lines, renderEditor, setCurLine, ta, tapClick, touchScroll, updateHelp };
 };
