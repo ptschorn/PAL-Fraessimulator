@@ -319,7 +319,8 @@ html[data-theme="light"] .st-lead, html[data-theme="light"] .st-d { color: var(-
 html[data-theme="light"] .st-s { color: var(--muted); }
 html[data-theme="light"] .st-card { background: #fff; border-color: rgba(20, 30, 40, .1); box-shadow: 0 1px 2px rgba(20, 30, 40, .04); }
 html[data-theme="light"] .st-card:hover, html[data-theme="light"] .st-card:focus-visible { background: #fff; border-color: rgba(var(--acc-rgb), .55); box-shadow: 0 8px 24px rgba(20, 30, 40, .08); }
-html[data-theme="light"] .st-go { color: var(--accent); }
+html[data-theme="light"] .st-go { color: var(--acc-dk); }
+html[data-theme="light"] .st-s.st-hl { color: var(--acc-dk); }   /* Tutorial-Stand / geladenes Projekt farbig wie der Pfeil */
 html[data-theme="light"] .hero-art .ax { fill: #3a4551; } html[data-theme="light"] .hero-art .dim { fill: #697482; }
 
 /* Einstellungen */

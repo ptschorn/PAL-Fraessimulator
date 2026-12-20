@@ -1,7 +1,33 @@
 /* ===== Startseite: die vier Bereiche mit ihrem Stand ===== */
 const START = (() => {
   const $ = id => document.getElementById(id);
-  for (const b of document.querySelectorAll('[data-start]')) b.addEventListener('click', () => SIMAPP.show(b.dataset.start));
+  /* Klick auf eine Karte: die Karte wächst fließend zum neuen Bildschirm (View Transitions),
+     ohne Unterstützung oder bei „weniger Bewegung“ geht es direkt weiter */
+  for (const b of document.querySelectorAll('[data-start]')) b.addEventListener('click', () => {
+    const go = () => SIMAPP.show(b.dataset.start);
+    const card = b.closest('.st-card');
+    if (!card || !document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) { go(); return; }
+    card.style.viewTransitionName = 'stzoom';
+    let vt;
+    try {
+      vt = document.startViewTransition(() => {
+        card.style.viewTransitionName = '';
+        go();
+        const sc = document.querySelector('.screen:not([hidden])');
+        if (sc && sc.id !== 'scr-start') sc.style.viewTransitionName = 'stzoom';
+      });
+    } catch (e) { card.style.viewTransitionName = ''; go(); return; }
+    vt.finished.finally(() => { for (const el of document.querySelectorAll('.screen')) el.style.viewTransitionName = ''; card.style.viewTransitionName = ''; });
+  });
+  // Text im Kartenbild auf die Breite kürzen (hinten mit …)
+  function fitText(el, maxW) {
+    if (!el || !el.getComputedTextLength) return;
+    let t = el.textContent;
+    if (!(el.getComputedTextLength() > maxW)) return;
+    let lo = 0, hi = t.length;
+    while (lo < hi) { const m = (lo + hi + 1) >> 1; el.textContent = t.slice(0, m).trimEnd() + '…'; if (el.getComputedTextLength() <= maxW) lo = m; else hi = m - 1; }
+    el.textContent = t.slice(0, lo).trimEnd() + '…';
+  }
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const cut = (t, n) => (t.length > n ? t.slice(0, n - 1) + '…' : t);
   /* Bild der Tutorial-Karte: aktueller Stand im Kapitel */
@@ -12,7 +38,7 @@ const START = (() => {
     const multi = typeof TUTLIB !== 'undefined' && TUTLIB.list.length > 1;
     if (multi && TUTLIB.needChoice()) { $('stTutPic').innerHTML = `<text x="130" y="58" text-anchor="middle" class="pl" style="font-size:12px;fill:#c7ced6">${TUTLIB.list.length} Tutorials zur Auswahl</text><text x="130" y="78" text-anchor="middle" class="pl" style="font-size:10.5px">${esc(cut(TUTLIB.list.map(k => k.titel).join(' · '), 44))}</text>`; return; }
     if (!L.length) { $('stTutPic').innerHTML = `<text x="130" y="64" text-anchor="middle" class="pl" style="font-size:12px">${esc(TUT.title)}</text>`; return; }
-    let h = `<text x="22" y="28" class="pl" style="font-size:10.5px">${esc(r.done ? 'Alle Kapitel abgeschlossen' : (multi ? cut(TUT.title, 18) + ' · ' : '') + `Kapitel ${r.ci + 1}/${r.nCh} · ${cut(r.chap, multi ? 18 : 30)}`)}</text>`;
+    let h = `<text x="22" y="28" class="pl" style="font-size:10.5px">${esc(r.done ? 'Alle Kapitel abgeschlossen' : (multi ? cut(TUT.title, 18) + ' · ' : '') + `Kapitel ${r.ci + 1}/${r.nCh} · ${r.chap}`)}</text>`;
     const lastDone = L.reduce((a, q, i) => (q.done ? i : a), -1), fill = Math.max(lastDone, cur);
     h += `<line x1="${x0}" y1="${y}" x2="${x1}" y2="${y}" stroke="#3a424b" stroke-width="3" stroke-linecap="round"/>`;
     if (fill > 0) h += `<line x1="${x0}" y1="${y}" x2="${X(fill)}" y2="${y}" stroke="#058b8c" stroke-width="3" stroke-linecap="round"/>`;
@@ -26,6 +52,9 @@ const START = (() => {
     const lab = r.done ? 'Glückwunsch – alles geschafft ✓' : `${r.type} ${r.step}: ${cut(r.title, 34)}`;
     h += `<text x="130" y="102" text-anchor="middle" class="pl" style="font-size:11px;fill:#c7ced6">${esc(lab)}</text>`;
     $('stTutPic').innerHTML = h;
+    const tx = $('stTutPic').querySelectorAll('text');
+    fitText(tx[0], 238 - 22);                  // Kopfzeile (Tutorial · Kapitel · Name)
+    fitText(tx[tx.length - 1], 236);           // Schritt unten
   }
   function enter() {
     const r = TUT.resume, p = SIMAPP.projectName, hasProj = p && p !== 'Kein Projekt geladen';
