@@ -162,6 +162,14 @@ main { min-height: 0; position: relative; }
 .kblock.g6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .kblock.n4 { grid-template-columns: repeat(4, minmax(0, 1fr)); flex: 1; }
 .kblock .wide { grid-column: span 2; }
+/* schwebendes Tastenfeld (Tutorial, Befehlsübungen): liegt unten über dem Inhalt */
+.kpfloat { position: fixed; left: 0; right: 0; bottom: 0; z-index: 70; padding: 6px 12px 12px; background: var(--win, #fff); border-top: 1px solid var(--line-2); box-shadow: 0 -8px 28px rgba(0, 0, 0, .28); }
+.kpfloat[hidden] { display: none; }
+.kpfloat .kfhead { display: flex; align-items: center; justify-content: space-between; padding: 0 2px 6px; font: 600 12px var(--f-ui); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.kpfloat .kfclose { width: 32px; height: 28px; border: 1px solid var(--line-2); border-radius: 6px; background: transparent; color: var(--ink-2); font-size: 15px; cursor: pointer; }
+.kpfloat .kfclose:hover { color: var(--ink); border-color: var(--faint); }
+.kpfloat .kblock .wide { grid-column: span 2; }
+@media (max-width: 760px) { .kpfloat { --key-h: 34px; padding: 4px 8px 8px; } .kpfloat .keys { flex-wrap: wrap; gap: 6px; } .kpfloat .kblock { flex: 1 1 100%; gap: 4px; } .kpfloat .kblock.g6, .kpfloat .kblock.n4 { grid-template-columns: repeat(8, minmax(0, 1fr)); } .kpfloat .key { font-size: 14px; } .kpfloat .kfhead { padding-bottom: 4px; } }
 .key.kpage { background: linear-gradient(#58636f, #3f4853); color: #fff; border-color: #2c3238; font: 600 14px var(--f-ui); }
 
 

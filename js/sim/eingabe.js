@@ -232,37 +232,115 @@
     if (k === 'enter') { commitLine(); return; }
     if (k === 'delline') { deleteLine(); return; }
     if (k.startsWith('page:')) { const id = k.slice(5); keyPage[id] = (keyPage[id] + 1) % PAGES[id].length; renderKeys(); return; }
-    const el = lastEdit;
+    typeKey(lastEdit, k);
+  });
+  // Taste in ein Eingabefeld schreiben (Leerzeichen vor Adressen, nach G/M-Funktionen automatisch)
+  function typeKey(el, k) {
     el.focus();
     let a = el.selectionStart, z = el.selectionEnd;
     if (k === '⌫') {
       if (a === z && a > 0) a--;
       el.setRangeText('', a, z, 'end');
     } else {
-      let s = k === '−' ? '-' : k === '␣' ? ' ' : k;
+      let s = k === '−' ? '-' : k === '␣' ? ' ' : k === '↵' ? '\n' : k;
       if (s === '(' || s === ';') { const before = el.value.slice(0, a); if (before && !/\s$/.test(before)) s = ' ' + s; }
       if (/^[A-Z]/.test(s)) {
         const before = el.value.slice(0, a);
-        if (before && !/\s$/.test(before)) s = ' ' + s;
+        if (before && !/[\s]$/.test(before)) s = ' ' + s;
         if (/^ ?[GM]\d/.test(s)) s += ' ';
       }
       el.setRangeText(s, a, z, 'end');
     }
     el.dispatchEvent(new Event('input'));
+  }
+
+  /* ---------------- Schwebendes Tastenfeld (Tutorial, Befehlsübungen) ----------------
+     Klappt auf, sobald man in ein Aufgabenfeld tippt, und liegt unten über dem Inhalt.
+     Schließt beim Tippen außerhalb oder mit ✕ (dann erscheint wieder die normale Tastatur). */
+  const kf = document.createElement('div');
+  kf.className = 'kpfloat'; kf.id = 'kpFloat'; kf.hidden = true;
+  kf.setAttribute('role', 'group'); kf.setAttribute('aria-label', 'Tastenfeld');
+  document.body.appendChild(kf);
+  const kfPage = { gm: 0, ad: 0 };
+  let kfEl = null, kfPad = null;
+  function kfRender() {
+    const blk = id => { const sv = keyPage[id]; keyPage[id] = kfPage[id]; const h = blockHtml(id); keyPage[id] = sv; return h; };
+    kf.innerHTML = `<div class="kfhead"><span>Tastenfeld</span><button class="kfclose" type="button" data-kf="close" aria-label="Tastenfeld schließen" title="Tastenfeld schließen (normale Tastatur)">✕</button></div>` +
+      `<div class="keys"><div class="kblock g6">${blk('gm')}</div><div class="kblock g6">${blk('ad')}</div>` +
+      `<div class="kblock n4">${KEYS.n.map(k => keyBtn(k, 'kn')).join('')}<button class="key kgo wide" type="button" data-key="↵" aria-label="Neue Zeile">↵ Neue Zeile</button></div></div>`;
+  }
+  // Scrollbereich um die Höhe des Tastenfelds verlängern und das Feld darüber sichtbar machen
+  const scrollParent = el => { for (let p = el.parentElement; p; p = p.parentElement) { const o = getComputedStyle(p).overflowY; if ((o === 'auto' || o === 'scroll') && p.scrollHeight > p.clientHeight - 1) return p; } return document.scrollingElement; };
+  function kfFit() {
+    if (!kfEl || kf.hidden) return;
+    const sk = document.querySelector('.softkeys'), skH = sk && sk.offsetParent ? sk.getBoundingClientRect().height : 0;
+    kf.style.bottom = skH + 'px';   // über der Leiste unten, damit der Tastenfeld-Knopf erreichbar bleibt
+    const h = kf.offsetHeight + skH, sp = scrollParent(kfEl);
+    if (kfPad && kfPad.el !== sp) { kfPad.el.style.paddingBottom = kfPad.old; kfPad = null; }
+    if (!kfPad) { kfPad = { el: sp, old: sp.style.paddingBottom }; }
+    sp.style.paddingBottom = (h + 16) + 'px';
+    const r = kfEl.getBoundingClientRect(), top = innerHeight - h - 12;
+    if (r.bottom > top) sp.scrollTop += Math.min(r.bottom - top, r.top - 70);
+  }
+  // Tastenfeld-Knopf unten in der Leiste (Tutorial/Befehlsübungen): ein = Tastenfeld beim Antippen, aus = normale Tastatur
+  function kfApply() {
+    const on = S.ui.keysLern !== false;
+    for (const id of ['kAns', 'uAns']) { const el = $(id); if (el) el.inputMode = on && el === kfEl && !kf.hidden ? 'none' : 'text'; }
+    if (!on) { kfOff = null; kfHide(); }
+    else if (kf.hidden && kfOff === null && document.activeElement && ['kAns', 'uAns'].includes(document.activeElement.id)) kfShow(document.activeElement);
+  }
+  function kfShow(el) {
+    if (S.ui.keysLern === false) return;
+    kfEl = el; el.inputMode = 'none';   // Tablet: keine zweite Bildschirmtastatur
+    if (kf.hidden) { kfRender(); kf.hidden = false; }
+    kfFit(); requestAnimationFrame(kfFit);
+  }
+  function kfHide(keepFocus) {
+    if (kf.hidden) return;
+    kf.hidden = true;
+    if (kfPad) { kfPad.el.style.paddingBottom = kfPad.old; kfPad = null; }
+    if (kfEl) kfEl.inputMode = 'text';
+    if (!keepFocus) kfEl = null;
+  }
+  let kfOff = null;   // mit ✕ geschlossen: bis zum Verlassen des Felds nicht wieder öffnen
+  for (const id of ['kAns', 'uAns']) {
+    const el = $(id); if (!el) continue;
+    el.addEventListener('focus', () => { if (kfOff !== el) kfShow(el); });
+    el.addEventListener('pointerdown', () => { if (kfOff !== el && kf.hidden) kfShow(el); });
+    el.addEventListener('input', () => { if (!kf.hidden && kfEl === el) requestAnimationFrame(kfFit); });
+  }
+  document.addEventListener('pointerdown', e => {
+    if (kf.hidden && !kfOff) return;
+    if (kf.contains(e.target) || (kfEl && e.target === kfEl) || (kfOff && e.target === kfOff)) return;
+    kfOff = null; kfHide();
+  }, true);
+  kf.addEventListener('pointerdown', e => { if (e.target.closest('button')) e.preventDefault(); });   // Fokus bleibt im Aufgabenfeld
+  kf.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || !kfEl) return;
+    if (b.dataset.kf === 'close') { const el = kfEl; kfOff = el; kfHide(); el.blur(); el.focus(); return; }
+    const k = b.dataset.key; if (!k) return;
+    if (k.startsWith('page:')) { const id = k.slice(5); kfPage[id] = (kfPage[id] + 1) % PAGES[id].length; kfRender(); return; }
+    typeKey(kfEl, k);
   });
+  addEventListener('resize', () => requestAnimationFrame(kfFit));
+  // Bildschirmwechsel: Tastenfeld zu
+  new MutationObserver(() => { if (kfEl && !kfEl.offsetParent) { kfOff = null; kfHide(); } }).observe(document.body, { attributes: true, subtree: true, attributeFilter: ['hidden', 'class'] });
   function applyUiToggles() {
     $('keys').hidden = !S.ui.keys;
     $('kpTools').hidden = S.ui.keysTools === false;
-    const onT = typeof UI.screen !== 'undefined' && UI.screen === 'tools', kb = $('btnKeysTog');
-    kb.hidden = !(typeof UI.screen !== 'undefined' && (UI.screen === 'prog' || UI.screen === 'tools'));
-    kb.setAttribute('aria-pressed', String(onT ? S.ui.keysTools !== false : !!S.ui.keys));
+    const scr = typeof UI.screen !== 'undefined' ? UI.screen : '', onT = scr === 'tools', onL = scr === 'tutorial' || scr === 'uebungen', kb = $('btnKeysTog');
+    kb.hidden = !(scr === 'prog' || onT || onL);
+    kb.setAttribute('aria-pressed', String(onT ? S.ui.keysTools !== false : onL ? S.ui.keysLern !== false : !!S.ui.keys));
+    if (onL) kfApply(); else if (typeof kfHide === 'function') kfHide();
     for (const i of $$('#tdFields input[type="number"]')) i.inputMode = S.ui.keysTools === false ? 'decimal' : 'none';
     // Tablet: Bei eingeblendetem Tastenfeld keine Bildschirmtastatur ausfahren (Cursor bleibt sichtbar)
     inp.inputMode = ta.inputMode = S.ui.keys ? 'none' : 'text';
     updateHelp();
   }
   $('btnKeysTog').addEventListener('click', () => {
-    if (UI.screen === 'tools') S.ui.keysTools = S.ui.keysTools === false; else S.ui.keys = !S.ui.keys;
+    if (UI.screen === 'tools') S.ui.keysTools = S.ui.keysTools === false;
+    else if (UI.screen === 'tutorial' || UI.screen === 'uebungen') S.ui.keysLern = S.ui.keysLern === false;
+    else S.ui.keys = !S.ui.keys;
     saveState(); applyUiToggles();
   });
 
