@@ -21,7 +21,7 @@ from version import current  # noqa: E402
 # was ins Paket gehört
 INCLUDE_DIRS = ['css', 'img', 'js', 'tutorials']
 EXCLUDE = {'css/editor.css', 'js/editor.js', 'js/baukasten-editor.js', 'js/befehle-editor.js', 'js/lernen/baukasten.js'}
-EXTRA = {'js/scorm.js': 'tools/scorm/scorm.js', 'js/lz-string.min.js': 'tools/scorm/lz-string.min.js'}
+EXTRA = {'drehen.html': 'drehen.html', 'js/scorm.js': 'tools/scorm/scorm.js', 'js/lz-string.min.js': 'tools/scorm/lz-string.min.js'}
 
 INLINE = """<script>
   // Anzeige des Speicherorts im Dialog „Über“ (SCORM-Paket)

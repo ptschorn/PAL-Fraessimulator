@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CNC-Lab Drehen</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' width='64' height='64'%3E %3Crect width='64' height='64' rx='14' fill='%231d2328'/%3E %3Cpath d='M14 0H32V64H14A14 14 0 0 1 0 50V14A14 14 0 0 1 14 0Z' fill='%23262d34'/%3E %3Crect x='0.5' y='0.5' width='63' height='63' rx='13.5' fill='none' stroke='%23ffffff' stroke-opacity='.08'/%3E %3Crect x='11.5' y='10' width='9' height='15' rx='2' fill='%234b545e'/%3E %3Crect x='13' y='24' width='6' height='16' rx='1' fill='%23aab2bb'/%3E %3Cpath d='M13 29l6-2.4M13 34l6-2.4M13 39l6-2.4' stroke='%236b7580' stroke-width='1.4' stroke-linecap='round'/%3E %3Crect x='6' y='40' width='20' height='14' rx='2.5' fill='%236f7984'/%3E %3Crect x='12' y='40' width='8' height='4.5' fill='%23058b8c'/%3E %3Crect x='37' y='17' width='17' height='3.6' rx='1.8' fill='%23058b8c'/%3E %3Crect x='37' y='25' width='12' height='3.6' rx='1.8' fill='%235c6670'/%3E %3Crect x='37' y='33' width='19' height='3.6' rx='1.8' fill='%23058b8c'/%3E %3Crect x='37' y='41' width='10' height='3.6' rx='1.8' fill='%235c6670'/%3E %3Crect x='37' y='49' width='14' height='3.6' rx='1.8' fill='%23058b8c' fill-opacity='.7'/%3E %3C/svg%3E">
+<link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAD2klEQVR4AbxXSW8TMRR+41mSFARlK0kIzWQp0JYCqSjLBQmJAwgE/AFAwG9AHEAglhsXThyQOPALQEABCS4gDggEVOxrBAfSBWjTpm2mk8kYv1GdTlJPhoq2Vj75+fOz/U3G/qwh4CqNkUR83YauR22Zbb8Zyu2d26kfUq0d1A/ptg396zoyD1raMxcadb0RXKUiINmRORMNN2VtSndYlrWMgZRKJfCDaZbADxMTZtPYeHGXYRRPr2hY9C7Zun4v1+AISLVuOtWghc5ZVtlp8865qI0JMyoBucNFkLCu64Fg4LxpmjBfBdeSJXI1FostJYsXLb88H09e+3D4TzQ0rjhKFFnuhJoiExn01BpoWdvmAGPkatL+u0kI2UYoSNHambRAAFRFqdAYI1chZimwrNIWIkmSPEvzzXgaSmnzrO36cigEo5mNUNjcKURRjwsFzpoAI52E0a1dMMYEiDC8c8fcCgh++QZLbnV7Ytntu/8uwLbtackizp0kGwYEcr2eUH//cadXYuErMNhk8fhqOHL4kAOMkauMEgSqqkGznoB4Il0BtpEXpFcooQBJArCtMgwODcHXbBYoBUAO6pSmcAQSqbWgJ9MVYBv5OsNAKAAHEOYD+NSxaBRouYxUXQz09ULPi2fT0N+XqzvOU4BtWRCNRMBkN6LEnLHuLKyzVDJhOD84DRYbz7o9f54CJELg46fPkM8Ps1cwfVPWzujnA+gPIi/wFIALpFNJaF4dw9AXfj6A3iDyAk8BlB3FkULB2YT4b/gp8PMB9AiRF3gKAPbe+SYsTRh+64OfD6BHiLygSsCmzi7YvXc/7Nl3EK5Fl8CJkQE4/uMTXNcjDod9mCNSg+cdzz33AYyRE+W6uSoBTSvD7LxXUe5cpw9zqsjJBp53PPfcBzBGbrLbs6paTZanbuYDIya4wWdw53AOa5EP+HkAjqsSgATHKssGNzjvVYt8wM8DcC5PAdg5E9iaBsVUAorsWq4C42xV9ZyKUJv6u4zn8KkOMxoGY00LGC3pajDOXBWZSnRFkiT1EyB0kHO9uZ91XY9SGzCH57tr7WcvLHz6TAiNXdPuXB4TWX5NaNn+yomel8/hfvctuHfnphDYhzk8312zzyhQh/JCEPb15M7lMS3THjJcGDuhqAq7cDk9P3UgoOUL48YVksu+f8Kc7pLGNtH8LA2Aa1HLPtb3/eN35xR8eddzctwsnlUU2Z5rEcGAlqNg7/v2+e0NXMsRgEH2zavzub6BJPtQeKwoyh8GdnpUUNkRqgdNU9kTeQP72d89sKAh9DAYDF38NT7Snv3wthvXRPwFAAD//6a7FOMAAAAGSURBVAMA8BBDos+uALsAAAAASUVORK5CYII=">
+<link rel="apple-touch-icon" sizes="180x180" href="data:image/png;base64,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">
+<meta name="apple-mobile-web-app-title" content="CNC-Lab">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script>try { const t = localStorage.getItem('pal-theme'); if (t === 'light' || t === 'grey') document.documentElement.dataset.theme = t; else if (t === 'system' && matchMedia('(prefers-color-scheme: light)').matches) document.documentElement.dataset.theme = 'light'; if (localStorage.getItem('pal-accent') !== 'green') document.documentElement.dataset.accent = 'orange'; } catch (e) { /* ohne Speicher */ }</script>
+<link rel="stylesheet" href="css/simulator.css">
+<link rel="stylesheet" href="css/lernen.css">
+<link rel="stylesheet" href="css/leiste.css">
+<link rel="stylesheet" href="css/design.css">
+<link rel="stylesheet" href="css/drehen.css">
+</head>
+<body data-area="drehen" class="dreh">
+<main>
+  <!-- ========== BEFEHLSÜBERSICHT DREHEN ========== -->
+  <section class="screen" id="scr-befehle" aria-label="Befehlsübersicht Drehen" hidden>
+    <div class="cols">
+      <div class="win lnav">
+        <div class="wh"><span class="grow">Befehle</span><span class="info" id="bCount"></span></div>
+        <div class="lsearch"><input id="bSearch" type="search" placeholder="Suchen, z. B. G81 oder Einstich" autocomplete="off" spellcheck="false" aria-label="Befehl suchen"></div>
+        <div class="scroll" id="bList"></div>
+      </div>
+      <div class="win lmain">
+        <div class="wh"><span class="grow" id="bHead"></span><span class="info" id="bNum"></span></div>
+        <div class="lback" id="bBack" hidden><button class="btn go" type="button" id="bBackBtn"></button><span id="bBackTxt"></span></div>
+        <div class="scroll" id="bScroll"><div class="lbody" id="bBody"></div></div>
+      </div>
+      <div class="lright"><div class="win lprev" id="bPrev"></div></div>
+    </div>
+  </section>
+
+  <!-- ========== PROGRAMM ========== -->
+  <section class="screen" id="scr-prog" aria-label="Programm bearbeiten" hidden>
+    <div class="cols">
+      <div class="win progwin">
+        <div class="wh"><span class="grow ptitle">Programm: <span id="pname"></span></span><span class="info" id="progPos"></span></div>
+        <div class="editor" id="editor">
+          <div class="edrow">
+            <div class="gutter" aria-hidden="true"><div class="gutter-inner" id="gutterInner"></div></div>
+            <div class="code-wrap">
+              <div class="hl" aria-hidden="true"><div class="hl-inner" id="hlInner"></div></div>
+              <textarea id="code" spellcheck="false" autocomplete="off" autocapitalize="characters" wrap="off" aria-label="PAL-Drehprogramm"></textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="rcol" style="width: clamp(320px, 30vw, 520px)">
+        <div class="win" style="flex: 2">
+          <div class="wh"><span class="grow">Befehlshilfe</span><span class="info" id="helpWhat"></span></div>
+          <div class="helpdock" id="cmdHelp" role="note" aria-live="polite"></div>
+        </div>
+        <div class="win msgwin" id="msgWin" style="flex: 1">
+          <div class="wh"><span class="grow">Meldungen</span><span class="info" id="progInfo"></span><span class="chip msgcount"></span><button class="wh-tog" id="msgTog" type="button" aria-expanded="true" aria-controls="msgWin" title="Meldungen einklappen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
+          <div class="msgfilt" role="group" aria-label="Meldungen filtern"></div>
+          <ul class="msglist" aria-live="polite"></ul>
+        </div>
+      </div>
+    </div>
+    <div class="entry">
+      <label class="lbl" for="inp">Eingabe</label>
+      <input id="inp" type="text" spellcheck="false" autocomplete="off" aria-describedby="inpState">
+      <span id="inpState"></span>
+    </div>
+    <div class="keys" id="keys"></div>
+  </section>
+
+  <!-- ========== SIMULATION ========== -->
+  <section class="screen" id="scr-sim" aria-label="Simulation" hidden>
+    <div class="cols">
+      <div class="win listwin">
+        <div class="wh"><span class="grow">Programm</span><span class="info" id="simPos"></span></div>
+        <div class="plist" id="plist"></div>
+      </div>
+      <div class="win simview">
+        <div class="vslot">
+          <div class="viewport" id="viewport">
+            <canvas id="c3d" aria-label="3D-Ansicht: Drehteil im Futter mit Werkzeug"></canvas>
+            <canvas id="c2d" hidden aria-label="2D-Ansicht: Halbschnitt mit Werkzeug und Werkzeugbahn"></canvas>
+            <div class="overlay dimsw" id="dimSw" role="group" aria-label="Darstellung">
+              <button type="button" data-dim="3d" aria-pressed="false">3D</button><button type="button" data-dim="2d" aria-pressed="true">2D</button>
+            </div>
+            <div class="overlay viewmenu" id="viewMenu">
+              <button class="vtoggle" type="button" id="btnView" aria-expanded="false" aria-controls="vmenu">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+                <span>Ansicht</span><span aria-hidden="true">▾</span></button>
+              <div class="vmenu" id="vmenu" hidden role="group" aria-label="Ansicht">
+                <div class="vsec">
+                  <span class="lbl">Ansicht</span>
+                  <div class="vgrid">
+                    <button class="vb" type="button" id="btnFit" title="Ansicht so einpassen, dass alles zu sehen ist">⤢ Einpassen</button>
+                    <button class="vb" type="button" id="btnFront" title="3D: Blick von vorn auf die Drehachse">Von vorn</button>
+                  </div>
+                </div>
+                <div class="vsec">
+                  <span class="lbl">Werkstück und Bahn</span>
+                  <div class="vgrid">
+                    <button class="vb" type="button" id="btnCut" aria-pressed="false" title="3D: vordere Hälfte weglassen – Bohrungen und Innenkonturen sichtbar">Halbschnitt</button>
+                    <button class="vb" type="button" id="btnPath" aria-pressed="true" title="Werkzeugbahn: G0 gestrichelt, G1/G2/G3 farbig">Bahn</button>
+                    <button class="vb" type="button" id="btnContour" aria-pressed="true" title="Programmierte Kontur der Zyklen">Kontur</button>
+                    <button class="vb" type="button" id="btnMirror" aria-pressed="true" title="2D: untere Hälfte gespiegelt zeigen">Ganzer Schnitt</button>
+                  </div>
+                </div>
+                <div class="vsec">
+                  <span class="lbl">Umgebung</span>
+                  <div class="vgrid">
+                    <button class="vb" type="button" id="btnChuck" aria-pressed="true" title="Spannfutter mit Backen">Futter</button>
+                    <button class="vb" type="button" id="btnHolder" aria-pressed="true" title="Werkzeughalter zeigen">Halter</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="overlay legend" id="pathLegend" aria-hidden="true">
+              <span><i style="border-top:2px dashed #e6474d"></i>G0</span>
+              <span><i style="border-color:#12b887"></i>G1</span>
+              <span><i style="border-color:#4dabf7"></i>G2</span>
+              <span><i style="border-color:#8c80fa"></i>G3</span>
+              <span><i style="border-color:#f5b700;border-top-width:3px"></i>Kontur</span>
+            </div>
+            <svg class="meas-svg" id="measSvg" aria-hidden="true"></svg>
+            <div class="overlay meas-box dmeas" id="measBox" hidden aria-live="polite"></div>
+            <div class="overlay partbar" id="partBar" hidden role="group" aria-label="Fertigteil">
+              <button class="pb pmain" type="button" id="btnPart" title="Das fertige Drehteil aus dem Futter nehmen und frei drehen"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg><span>Bauteil herausnehmen</span></button>
+              <button class="pb pmain" type="button" id="btnPartBack" hidden><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></svg><span>Zurück in die Maschine</span></button>
+              <button class="pb" type="button" id="btnStl" hidden title="Drehteil als STL-Datei speichern (Millimeter, Drehachse = Z, Ursprung im Werkstücknullpunkt)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 21h16"/></svg><span>STL speichern</span></button>
+              <button class="pb" type="button" id="btnMeasure" hidden aria-pressed="false" title="Abstand zwischen zwei Punkten am Bauteil messen"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17 17 3l4 4L7 21z"/><path d="m7 13 2 2M10 10l2 2M13 7l2 2"/></svg><span>Messen</span></button>
+            </div>
+            <div class="overlay nogl" id="noGL" hidden role="status"><div><b>3D-Ansicht nicht verfügbar.</b> Der Browser stellt kein WebGL2 bereit – die 2D-Ansicht zeigt alles Wichtige.</div></div>
+          </div>
+        </div>
+        <div class="transport" role="toolbar" aria-label="Programmablauf">
+          <div class="seg" role="group" aria-label="Betriebsart">
+            <button type="button" id="mAuto" aria-pressed="true" title="Automatik: alle Sätze laufen nacheinander durch" aria-label="Automatik">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 3.5h7M1.5 8h7M1.5 12.5h7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M12.5 2.5v10M10 10.2l2.5 2.6 2.5-2.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <button type="button" id="mSingle" aria-pressed="false" title="Einzelsatz: jeder Zyklus-Start führt genau einen Satz aus" aria-label="Einzelsatz">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5h8.5M6 12.5h8.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" opacity=".45"/><path d="M6 8h8.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M1.2 5.2L4 8l-2.8 2.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          </div>
+          <button class="btn ib" id="btnReset" type="button" title="Reset: Rohteil zurücksetzen, Programm an den Anfang" aria-label="Reset">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.5-3.6M3 2v3h3" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+          <button class="btn go ib" id="btnPlay" type="button" title="Zyklus-Start">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg>
+            <span class="sr" id="btnPlayTxt">Zyklus-Start</span></button>
+          <button class="btn ib" id="btnEnd" type="button" title="Bis Ende: sofort bis zum Programmende rechnen" aria-label="Bis Ende">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2.5v11l6-5.5zM8 2.5v11l6-5.5z" fill="currentColor"/></svg></button>
+          <label class="speed" for="speedSel" title="Tempo der Simulation">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 11.5a5.5 5.5 0 1 1 11 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M8 11.5l3-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            <span class="sr">Tempo</span>
+            <select id="speedSel">
+              <option value="1">1×</option><option value="2">2×</option><option value="5" selected>5×</option>
+              <option value="10">10×</option><option value="25">25×</option><option value="50">50×</option>
+              <option value="100">100×</option><option value="300">300×</option>
+            </select></label>
+          <div class="tl-wrap">
+            <input type="range" id="timeline" min="0" max="1000" value="0" aria-label="Zeitleiste">
+            <span id="timeTxt">0:00 / 0:00</span>
+          </div>
+        </div>
+      </div>
+      <div class="rcol" style="width: clamp(280px, 24vw, 420px)">
+        <div class="win dtwin">
+          <div class="wh"><span class="grow">Position</span><span class="info" id="droZp">Werkstück G54</span></div>
+          <div class="dro ddro" aria-label="Positionsanzeige">
+            <span></span><span class="lbl" style="text-align:right">Ist</span><span class="lbl" style="text-align:right">Restweg</span>
+            <span class="ax">X</span><span class="v" id="droX">0,000</span><span class="rw" id="rwX">0,000</span>
+            <span class="ax">Z</span><span class="v" id="droZ">0,000</span><span class="rw" id="rwZ">0,000</span>
+            <span class="mks"><span>X als Durchmesser</span><span id="droM"></span></span>
+          </div>
+          <div class="techw">
+            <div class="tsec" aria-hidden="true"><span>Technologie</span></div>
+            <div class="trow"><span class="lbl">T</span><span class="grow" id="techT" style="font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span></div>
+            <div class="trow"><span class="lbl">S</span><span class="val" id="techS"></span><span class="bar"><i id="barS"></i></span><span class="side" id="techSd"></span></div>
+            <div class="trow"><span class="lbl">F</span><span class="val" id="techF"></span><span class="bar"><i id="barF"></i></span><span class="side" id="techFd"></span></div>
+            <div class="satz" id="techVc"></div>
+            <div class="modal" id="modal"></div>
+            <div class="satz" id="techN"></div>
+          </div>
+        </div>
+        <div class="win msgwin" style="flex: 1">
+          <div class="wh"><span class="grow">Meldungen</span><span class="chip msgcount"></span></div>
+          <div class="msgfilt" role="group" aria-label="Meldungen filtern"></div>
+          <ul class="msglist" aria-live="polite"></ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== WERKZEUGE ========== -->
+  <section class="screen" id="scr-tools" aria-label="Werkzeugtabelle" hidden>
+    <div class="cols">
+      <div class="win" style="flex: 1">
+        <div class="wh"><span class="grow">Werkzeuge</span><span class="info" id="toolCount"></span></div>
+        <div class="scroll">
+          <table class="grid" id="toolTable">
+            <thead><tr><th class="l">Art</th><th class="l">T</th><th class="l">Name</th><th>r</th><th>κr / ∠</th><th>b / Ø</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="wfoot">
+          <button class="btn" id="btnToolNew" type="button">+ Neues Werkzeug</button>
+          <button class="btn" id="btnToolCopy" type="button">Kopieren</button>
+          <button class="btn" id="btnToolDel" type="button">Löschen</button>
+          <span class="grow"></span>
+          <button class="btn" id="btnFactory" type="button">Werkseinstellungen</button>
+        </div>
+      </div>
+      <div class="rcol" style="width: clamp(440px, 40vw, 660px)">
+        <div class="win" style="flex: 1">
+          <div class="wh"><span class="grow" id="tdTitle">T1</span><span class="info hot" id="tdState"></span></div>
+          <div class="scroll">
+            <div style="display:flex; gap:14px; padding:12px 14px">
+              <div class="tdleft">
+                <div id="tdSketch"></div>
+                <div id="tdColor"></div>
+              </div>
+              <div style="flex:1; display:flex; flex-direction:column; gap:8px; min-width:0">
+                <label class="fld"><span class="lbl">Art</span><span id="tdTypes"></span></label>
+                <div class="fgrid" id="tdFields" style="margin-top:4px"></div>
+              </div>
+            </div>
+          </div>
+          <div class="hintbox tdhint" id="tdHint"></div>
+        </div>
+        <div class="kp" id="kpTools"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== ROHTEIL / NULLPUNKT ========== -->
+  <section class="screen" id="scr-stock" aria-label="Rohteil und Nullpunkt" hidden>
+    <div class="cols">
+      <div class="rcol" style="width: clamp(300px, 26vw, 400px)">
+        <div class="win" style="flex:1">
+          <div class="wh">Rohteil</div>
+          <div class="scroll"><div class="pad">
+            <div class="fgrid">
+              <div class="stsec">Stange</div>
+              <label class="fld"><span class="lbl">Durchmesser D</span><span class="field"><input id="stD" type="number" step="any" inputmode="decimal" min="2"><em>mm</em></span></label>
+              <label class="fld"><span class="lbl">Länge L</span><span class="field"><input id="stL" type="number" step="any" inputmode="decimal" min="5"><em>mm</em></span></label>
+              <label class="fld"><span class="lbl">Bohrung (Rohr) Ø</span><span class="field"><input id="stDi" type="number" step="any" inputmode="decimal" min="0"><em>mm</em></span></label>
+              <label class="fld"><span class="lbl">Werkstoff</span><select id="stMat" class="stsel"><option value="stahl">Stahl</option><option value="alu">Aluminium</option><option value="messing">Messing</option><option value="pom">Kunststoff</option></select></label>
+              <div class="stsec">Spannung</div>
+              <label class="fld"><span class="lbl">Einspannlänge</span><span class="field"><input id="stE" type="number" step="any" inputmode="decimal" min="5"><em>mm</em></span></label>
+              <label class="fld"><span class="lbl">Planzugabe</span><span class="field"><input id="stPz" type="number" step="any" inputmode="decimal" min="0"><em>mm</em></span></label>
+            </div>
+            <p class="note" id="stockNote"></p>
+          </div></div>
+        </div>
+      </div>
+      <div class="win" style="flex: 1">
+        <div class="wh"><span class="grow">Rohteil im Futter</span><span class="info">Maße in mm</span></div>
+        <div class="dstock-sk" id="stockSk"></div>
+      </div>
+      <div class="rcol" style="width: clamp(300px, 26vw, 420px)">
+        <div class="win" style="flex:1">
+          <div class="wh">Nullpunkte</div>
+          <div class="pad">
+            <p class="note">G54 liegt auf der Drehachse an der fertigen Planfläche (rechts). G55–G57 sind dazu in Z verschoben.</p>
+            <table class="grid zpt" id="zpTable"><thead><tr><th class="l">NP</th><th>Z (zu G54)</th><th>Z (Maschine)</th></tr></thead><tbody></tbody></table>
+          </div>
+        </div>
+        <div class="win" style="flex:none">
+          <div class="wh">Werkzeugwechselpunkt (G14)</div>
+          <div class="pad">
+            <div class="fgrid">
+              <label class="fld"><span class="lbl">X (Ø, zu G54)</span><span class="field"><input id="wwX" type="number" step="any" inputmode="decimal"><em>mm</em></span></label>
+              <label class="fld"><span class="lbl">Z (zu G54)</span><span class="field"><input id="wwZ" type="number" step="any" inputmode="decimal"><em>mm</em></span></label>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== PROJEKTE ========== -->
+  <section class="screen" id="scr-files" aria-label="Projekte" hidden>
+    <div class="cols">
+      <div class="win" style="flex: 1">
+        <div class="wh">Projekte</div>
+        <div class="exlist">
+          <span class="lbl">Im Browser gespeichert</span>
+          <div id="libList" style="display:flex;flex-direction:column;gap:8px"></div>
+          <span class="lbl" style="margin-top:10px">Beispielprojekte</span>
+          <div id="exList" style="display:flex;flex-direction:column;gap:8px"></div>
+        </div>
+      </div>
+      <div class="rcol" style="width: clamp(330px, 32vw, 520px)">
+        <div class="win">
+          <div class="wh">Aktuelles Projekt</div>
+          <div class="pad">
+            <label class="fld"><span class="lbl">Name</span><span class="field"><input id="nameIn" type="text" maxlength="80" autocomplete="off"></span></label>
+            <div class="pills" style="flex-wrap:nowrap;align-items:center">
+              <button class="btn go" id="btnLibSave" type="button" style="flex:2">Im Browser speichern</button>
+              <button class="btn" id="btnLibCopy" type="button" style="flex:1">Als Kopie</button>
+            </div>
+            <span id="libState" class="libstate"></span>
+            <dl class="kv" id="curProj"></dl>
+            <span class="lbl" style="margin-top:4px">Projektdatei</span>
+            <div class="pills" style="flex-wrap:nowrap">
+              <button class="btn" id="btnNew" type="button" style="flex:1;padding:8px 6px">Neu</button>
+              <button class="btn" id="btnOpenProj" type="button" style="flex:1;padding:8px 6px">Öffnen …</button>
+              <button class="btn" id="btnSaveProj" type="button" style="flex:1;padding:8px 6px">Speichern</button>
+            </div>
+            <input type="file" id="projIn" accept=".json,application/json" hidden>
+            <p class="note">Ein Projekt enthält Programm, Werkzeugtabelle, Rohteil, Nullpunkte und Werkzeugwechselpunkt – geladen läuft es überall genauso. Strg+S speichert die Projektdatei.</p>
+            <p class="note" id="fileMsg" hidden></p>
+          </div>
+        </div>
+        <div class="win">
+          <div class="wh">NC-Programm</div>
+          <div class="pad">
+            <dl class="kv" id="curProg"></dl>
+            <div class="pills" style="flex-wrap:nowrap">
+              <button class="btn" id="btnOpen" type="button" style="flex:1;padding:8px 6px">Nur Programm öffnen …</button>
+              <button class="btn" id="btnSave" type="button" style="flex:1;padding:8px 6px">Nur Programm speichern (.nc)</button>
+            </div>
+            <input type="file" id="fileIn" accept=".nc,.txt,.pal,.mpf,.cnc,.h,text/plain" hidden>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<nav class="softkeys dkeys" aria-label="Bildschirme">
+  <a class="sk sk-home" href="index.html" title="Zur Startseite von CNC-Lab">Start</a>
+  <button class="sk sk-dr" type="button" data-go="prog">Programm</button>
+  <button class="sk sk-dr" type="button" data-go="sim">Simulation</button>
+  <button class="sk sk-dr" type="button" data-go="tools">Werkzeuge</button>
+  <button class="sk sk-dr" type="button" data-go="stock">Rohteil / Nullpunkt</button>
+  <button class="sk sk-dr" type="button" data-go="files">Projekte</button>
+  <span class="gap"></span>
+  <button class="sk go sk-dr" type="button" id="skApply" style="visibility:hidden">Übernehmen</button>
+  <button class="sk sk-dr" type="button" id="skCancel" style="visibility:hidden">Abbrechen</button>
+  <button class="sk sk-dr" type="button" id="skUndo" title="Rückgängig (Strg+Z)" disabled aria-label="Rückgängig">↶<span class="skt"> Rückgängig</span></button>
+  <button class="sk sk-dr" type="button" id="skRedo" title="Wiederholen (Strg+Y)" disabled aria-label="Wiederholen">↷<span class="skt"> Wiederholen</span></button>
+  <span class="rbtns">
+  <button class="infobtn kbtog" id="btnKeysTog" type="button" aria-pressed="true" aria-label="Tastenfeld" title="Tastenfeld ein- oder ausblenden" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M9.5 10h.01M13 10h.01M16.5 10h.01M6 13.5h.01M18 13.5h.01M8.5 14.5h7"/></svg></button>
+  <button class="infobtn" id="btnFull" type="button" aria-label="Vollbild" aria-pressed="false" title="Vollbild" hidden>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="fs-on"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></g><g class="fs-off" style="display:none"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></g></svg>
+  </button>
+  <button class="infobtn" id="btnSet" type="button" aria-label="Einstellungen" aria-haspopup="dialog" title="Einstellungen">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+  </button>
+  <button class="infobtn" id="btnInfo" type="button" aria-label="Über CNC-Lab Drehen" aria-haspopup="dialog" title="Über CNC-Lab Drehen">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.5h.01"/></svg>
+  </button>
+  </span>
+</nav>
+
+<div class="dlg-back" id="setBack" hidden>
+  <div class="win setdlg" role="dialog" aria-modal="true" aria-labelledby="setT">
+    <div class="sethead"><h2 id="setT">Einstellungen</h2><button class="setx" id="setClose" type="button" aria-label="Schließen">✕</button></div>
+    <div class="setbody">
+      <h3 class="setgrp"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span>Anzeige</span></h3>
+      <div class="setcard">
+      <div class="setrow">
+        <div class="settxt"><b>Farbschema</b><span>Gilt für Fräsen und Drehen. „System“ folgt der Einstellung des Betriebssystems.</span></div>
+        <div class="seg" id="setTheme" role="group" aria-label="Darstellung"><button type="button" data-th="light" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Hell</button><button type="button" data-th="grey" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>Grau</button><button type="button" data-th="dark" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>Dunkel</button><button type="button" data-th="system" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6M12 16v4"/></svg>System</button></div>
+      </div>
+      <div class="setrow">
+        <div class="settxt"><b>Akzentfarbe</b><span>Farbe für Schaltflächen, Markierungen und Hervorhebungen</span></div>
+        <div class="seg" id="setAccent" role="group" aria-label="Akzentfarbe"><button type="button" data-acc="green" aria-pressed="true"><span class="accdot" style="background:#058b8c"></span>Grün</button><button type="button" data-acc="orange" aria-pressed="false"><span class="accdot" style="background:#d2690c"></span>Orange</button></div>
+      </div>
+      <div class="setrow">
+        <div class="settxt"><b>Schriftgröße im Editor</b><span>Größer für Beamer und Tablet</span></div>
+        <select id="setFont" data-seg="Klein|Normal|Groß|Sehr groß" aria-label="Schriftgröße im Editor"><option value="14">klein</option><option value="16">normal</option><option value="19">groß</option><option value="22">sehr groß</option></select>
+      </div>
+      <div class="setrow">
+        <div class="settxt"><b>Dezimaltrenner</b><span>In Anzeigen und Meldungen, z. B. 12,5 oder 12.5. Im Programm gilt immer der Punkt.</span></div>
+        <div class="seg" id="setDec" role="group" aria-label="Dezimaltrenner"><button type="button" data-dec="," aria-pressed="true">Komma</button><button type="button" data-dec="." aria-pressed="false">Punkt</button></div>
+      </div>
+      </div>
+
+      <h3 class="setgrp"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h1M10 10h1M14 10h1M18 10h1M7 14h10"/></svg><span>Programmeingabe</span></h3>
+      <div class="setcard">
+      <div class="setrow">
+        <div class="settxt"><b>Satznummern</b><span>Nach „Satz übernehmen“ die nächste Satznummer vorschlagen</span></div>
+        <select id="setNStep" data-seg="Aus|1er|5er|10er" aria-label="Satznummern"><option value="0">aus</option><option value="1">N1, N2, N3 …</option><option value="5">N5, N10, N15 …</option><option value="10">N10, N20, N30 …</option></select>
+      </div>
+      <div class="setrow">
+        <div class="settxt"><b>Tastenfeld beim Start</b><span>Bei Programm und Werkzeugen</span></div>
+        <select id="setKeys" data-seg="Wie zuletzt|Ein|Aus" aria-label="Tastenfeld beim Start"><option value="last">wie zuletzt</option><option value="on">eingeblendet</option><option value="off">ausgeblendet</option></select>
+      </div>
+      </div>
+
+      <h3 class="setgrp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><span>Simulation</span></h3>
+      <div class="setcard">
+      <div class="setrow">
+        <div class="settxt"><b>Geschwindigkeit beim Start</b><span>Voreinstellung der Abspielgeschwindigkeit</span></div>
+        <select id="setSpeed" aria-label="Geschwindigkeit beim Start"><option value="1">1×</option><option value="2">2×</option><option value="5">5×</option><option value="10">10×</option><option value="25">25×</option><option value="50">50×</option><option value="100">100×</option><option value="300">300×</option></select>
+      </div>
+      <div class="setrow">
+        <div class="settxt"><b>Bei Warnungen anhalten</b><span>Kollision mit dem Futter, Eilgang im Werkstoff oder Schnitt bei stehender Spindel hält die Simulation an</span></div>
+        <div class="seg" id="setStopWarn" role="group" aria-label="Bei Warnungen anhalten"><button type="button" data-v="1" aria-pressed="false">Ja</button><button type="button" data-v="0" aria-pressed="true">Nein</button></div>
+      </div>
+      </div>
+
+      <h3 class="setgrp"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="7.5" ry="3"/><path d="M4.5 6v12c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V6M4.5 12c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3"/></svg><span>Daten</span></h3>
+      <div class="setcard">
+      <div class="setrow">
+        <div class="settxt"><b>Sicherung</b><span>Programme, Projekte, Werkzeuge und Einstellungen (Fräsen und Drehen) als Datei sichern oder wiederherstellen</span></div>
+        <div class="setbtns"><button class="btn" id="setExport" type="button">Exportieren</button><button class="btn" id="setImport" type="button">Importieren</button><input id="setImportFile" type="file" accept=".json,application/json" hidden></div>
+      </div>
+      <div class="setrow">
+        <div class="settxt"><b>Alles zurücksetzen</b><span>Löscht alle gespeicherten Daten in diesem Browser. Vorher am besten eine Sicherung exportieren.</span></div>
+        <button class="btn btn-warn" id="setReset" type="button">Zurücksetzen</button>
+      </div>
+      </div>
+      <p class="setmsg" id="setMsg" role="status" aria-live="polite"></p>
+    </div>
+  </div>
+</div>
+<div class="dlg-back" id="infoBack" hidden>
+  <div class="win about" role="dialog" aria-modal="true" aria-labelledby="aboutT">
+    <div class="wh"><span class="grow">Über</span><button class="icon-btn" id="infoClose" type="button" aria-label="Schließen">✕</button></div>
+    <div class="about-head"><svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="56" height="56" aria-hidden="true">
+  <rect width="64" height="64" rx="14" fill="#1d2328"/>
+  <path d="M14 0H32V64H14A14 14 0 0 1 0 50V14A14 14 0 0 1 14 0Z" fill="#262d34"/>
+  <rect x="0.5" y="0.5" width="63" height="63" rx="13.5" fill="none" stroke="#ffffff" stroke-opacity=".08"/>
+  <rect x="11.5" y="10" width="9" height="15" rx="2" fill="#4b545e"/>
+  <rect x="13" y="24" width="6" height="16" rx="1" fill="#aab2bb"/>
+  <path d="M13 29l6-2.4M13 34l6-2.4M13 39l6-2.4" stroke="#6b7580" stroke-width="1.4" stroke-linecap="round"/>
+  <rect x="6" y="40" width="20" height="14" rx="2.5" fill="#6f7984"/>
+  <rect x="12" y="40" width="8" height="4.5" fill="#058b8c"/>
+  <rect x="37" y="17" width="17" height="3.6" rx="1.8" fill="#058b8c"/>
+  <rect x="37" y="25" width="12" height="3.6" rx="1.8" fill="#5c6670"/>
+  <rect x="37" y="33" width="19" height="3.6" rx="1.8" fill="#058b8c"/>
+  <rect x="37" y="41" width="10" height="3.6" rx="1.8" fill="#5c6670"/>
+  <rect x="37" y="49" width="14" height="3.6" rx="1.8" fill="#058b8c" fill-opacity=".7"/>
+</svg>
+<div><h2 id="aboutT">CNC-Lab Drehen</h2><p>Drehen mit PAL im Browser simulieren</p></div></div>
+    <div class="about-body">
+      CNC-Drehprogramme nach PAL (2 Achsen) schreiben, prüfen und in 2D und 3D simulieren: Konturen mit Fasen und Rundungen, Schneidenradiuskorrektur, Schruppzyklen, Bohren, Freistiche, Einstiche und Gewinde.
+      X-Werte sind Durchmesser (bei XI und G91 Radiusmaße), I bei Kreisbögen ist ein Radiusmaß. Der Werkstoff wird als Halbschnitt mit etwa 0,05 mm Raster berechnet.
+    </div>
+    <dl class="about-meta">
+      <dt>Version</dt><dd>0.5.52</dd>
+      <dt>Entwicklung</dt><dd>Patrick Tschorn</dd>
+      <dt>Hinweis</dt><dd>Lehr- und Übungswerkzeug – ersetzt keine Prüfung an der echten Maschine.</dd>
+      <dt>Daten</dt><dd>Fortschritt und Programme werden nur lokal in diesem Browser gespeichert.</dd>
+    </dl>
+  </div>
+</div>
+<div class="dlg-back" id="dlgBack" hidden>
+  <div class="win dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT">
+    <div class="wh" id="dlgT">Änderungen nicht übernommen</div>
+    <p id="dlgTxt"></p>
+    <div class="wfoot">
+      <button class="btn" type="button" id="dlgStay">Zurück</button>
+      <button class="btn" type="button" id="dlgDrop">Verwerfen</button>
+      <button class="btn go" type="button" id="dlgApply">Übernehmen</button>
+    </div>
+  </div>
+</div>
+<div class="dlg-back" id="askBack" hidden>
+  <div class="win dlg" role="dialog" aria-modal="true" aria-labelledby="askT">
+    <div class="wh" id="askT"></div>
+    <div class="dask" id="askB"></div>
+    <div class="wfoot" id="askF"></div>
+  </div>
+</div>
+
+<script src="js/dreh/kern.js"></script>
+<script src="js/dreh/material.js"></script>
+<script src="js/dreh/befehle.js"></script>
+<script src="js/lernen/grafiken.js"></script>
+<script src="js/dreh/grafiken.js"></script>
+<script src="js/sim/skizze.js"></script>
+<script src="js/dreh/hilfe.js"></script>
+<script src="js/dreh/ansicht.js"></script>
+<script src="js/sim/rahmen.js"></script>
+<script src="js/sim/eingabe.js"></script>
+<script src="js/sim/dateien.js"></script>
+<script src="js/dreh/app.js"></script>
+<script src="js/dreh/befehle-seite.js"></script>
+</body>
+</html>

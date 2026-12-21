@@ -7,7 +7,7 @@
     #171b20; }
 .st { width: min(1240px, 100%); margin: 0 auto; padding: clamp(16px, 3vh, 40px) clamp(18px, 3vw, 40px) clamp(44px, 7vh, 80px); display: flex; flex-direction: column; gap: clamp(16px, 3vh, 34px); min-height: 100%; justify-content: flex-start; }
 /* senkrecht mittig, aber nie oben abgeschnitten (zentrierter Flex-Inhalt ließe sich auf kleinen Bildschirmen nicht nach oben scrollen) */
-.st > :first-child { margin-top: auto; } .st > :last-child { margin-bottom: auto; }
+/* oben fixiert: kein vertikales Zentrieren, damit „CNC-Lab“ beim Auf-/Zuklappen nicht springt */
 .st-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 32px; align-items: center; }
 .st-copy h1 { margin: 0; font: 600 clamp(36px, 4.4vw, 60px)/1.04 var(--f-ui); letter-spacing: -.02em; color: #fff; text-wrap: balance; }
 .st-lead { margin: 18px 0 0; font-size: clamp(16px, 1.35vw, 19px); line-height: 1.55; color: #aeb6bf; max-width: 34em; }
@@ -48,24 +48,6 @@
 #scr-start .st-card:hover .st-go, #scr-start .st-card:focus-visible .st-go { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) { .st-card, .st-cta, .st-go { transition: none; } .st-card:hover, .st-cta:hover { transform: none; } }
 
-/* Softkeys je Bereich: außerhalb von „Freies Fräsen“ nur Start und Zurück */
-body:not([data-area="fraesen"]) .softkeys .sk[data-go]:not([data-go="start"]):not(.sk-help) { visibility: hidden; }
-/* Hilfe-Knopf nur auf der Startseite und in der Hilfe */
-body:not([data-area="start"]):not([data-area="hilfe"]) .softkeys .sk-help { display: none; }
-body:not([data-area="fraesen"]) .softkeys #skApply, body:not([data-area="fraesen"]) .softkeys #skCancel { display: none; }
-.softkeys .gap { display: flex; }
-/* Alle Knöpfe der Leiste gleich breit: feste Breite für die Symbolknöpfe rechts (auch wenn das Tastenfeld-Symbol fehlt),
-   „Zurück“ so breit wie die anderen Knöpfe (Spalte ist 1,3 Teile breit) */
-.softkeys #skBack { flex: none; width: calc(100% / 1.3); white-space: normal; overflow: hidden; }
-.softkeys { grid-template-columns: repeat(6, minmax(0, 1fr)) minmax(0, 1.3fr) repeat(2, minmax(0, 1fr)) 156px !important; }
-.softkeys .rbtns { justify-content: flex-end; }
-/* Übernehmen/Abbrechen (Werkzeuge, Rohteil) und Rückgängig/Wiederholen (Programm) teilen sich dieselben zwei Plätze */
-.softkeys #skApply, .softkeys #skUndo { grid-row: 1; grid-column: 8; }
-.softkeys #skCancel, .softkeys #skRedo { grid-row: 1; grid-column: 9; }
-.softkeys #skUndo.off, .softkeys #skRedo.off { visibility: hidden; }
-body:not([data-area="fraesen"]) .softkeys #skUndo, body:not([data-area="fraesen"]) .softkeys #skRedo { display: none; }
-@media (max-width: 899px) { .softkeys #skUndo .skt, .softkeys #skRedo .skt { display: none; } .softkeys #skUndo, .softkeys #skRedo { font-size: 18px; } }
-
 @media (max-width: 1180px) and (orientation: portrait), (max-width: 899px) { .st-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } .st-card { min-height: 0; } }
 /* Tablet quer (z. B. iPad): vier Karten in einer Reihe, kompakt */
 @media (min-width: 900px) and (max-width: 1180px) and (orientation: landscape) {
@@ -79,14 +61,6 @@ body:not([data-area="fraesen"]) .softkeys #skUndo, body:not([data-area="fraesen"
 @media (max-width: 900px) {
   .st-hero { grid-template-columns: minmax(0, 1fr); }
   .st-art { order: -1; } .hero-art { max-width: 440px; }
-}
-@media (orientation: landscape) and (max-width: 1150px), (max-width: 699px), (orientation: portrait) and (max-height: 859px) {
-  .softkeys { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
-  .softkeys #skApply, .softkeys #skUndo, .softkeys #skCancel, .softkeys #skRedo { grid-row: auto; grid-column: auto; }
-  .softkeys #skUndo.off, .softkeys #skRedo.off { display: none; }
-  .softkeys .gap { display: none; }
-  .softkeys .gap:has(#skBack:not([hidden])) { display: flex; grid-column: 1 / -1; }
-  body:not([data-area="fraesen"]) .softkeys .sk[data-go]:not([data-go="start"]):not(.sk-help) { display: none; }
 }
 @media (max-width: 560px) { .st-cards { grid-template-columns: minmax(0, 1fr); } .st-actions > * { flex: 1; } }
 body[data-area="start"] { background: #171b20; }
@@ -151,3 +125,24 @@ html.vt-tab-fwd::view-transition-old(root), html.vt-tab-fwd::view-transition-new
 @keyframes vt-tab-in-r { from { opacity: 0; transform: translateX(14px); } }
 @keyframes vt-tab-in-l { from { opacity: 0; transform: translateX(-14px); } }
 @media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
+/* Zwei Karten-Reihen: Fräsen und Drehen */
+.st-row-h { display: flex; align-items: center; gap: 12px; margin: 4px 0 -4px; font: 600 12px var(--f-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--muted, #8a929b); }
+/* Reihen Fräsen / Drehen ein- und ausklappbar (immer nur eine offen) */
+button.st-row-h { width: 100%; background: none; border: 0; padding: 6px 0; cursor: pointer; text-align: left; }
+button.st-row-h:hover, button.st-row-h:focus-visible { color: var(--ink, #e9ecef); outline: none; }
+.st-row-h .st-chev { order: 3; width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s; }
+.st-row-h[aria-expanded="true"] .st-chev { transform: rotate(180deg); }   /* zu: Pfeil nach unten, offen: nach oben */
+.st-row-h::after { order: 2; }
+.st-beta { font: 700 10px var(--f-ui); letter-spacing: .06em; padding: 2px 7px; border-radius: 999px; background: rgba(232, 163, 61, .16); color: #e8a33d; border: 1px solid rgba(232, 163, 61, .45); }
+.st-cards[hidden] { display: none; }
+.st-row-h::after { content: ""; flex: 1; height: 1px; background: rgba(255, 255, 255, .08); }
+html[data-theme="light"] .st-row-h::after { background: rgba(0, 0, 0, .1); }
+a.st-card { text-decoration: none; color: inherit; }
+/* Drehen-Reihe: Karten so groß wie beim Fräsen (gleiches Raster, zwei der vier Plätze) */
+/* mit zwei Karten-Reihen: Titelbild etwas kleiner, damit beide Reihen auf den Bildschirm passen */
+@media (min-width: 900px) { .hero-art { max-height: min(300px, 30vh); width: auto; max-width: 100%; margin: 0 auto; } }
+@media (min-width: 900px) {
+  .st { gap: clamp(12px, 2vh, 28px); padding-bottom: clamp(28px, 4vh, 60px); }
+  .hero-art { max-height: min(280px, 23vh); }
+  .st-pic { height: clamp(104px, 14vh, 160px); }
+}

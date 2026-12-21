@@ -2,13 +2,17 @@
    Teil der Simulator-Oberfläche (oberflaeche.js). Gemeinsame Werte und Funktionen kommen über UI;
    „UI.name“ wird erst beim Zugriff gelesen (Werte, die sich ändern oder später entstehen). */
 (globalThis.PALUI = globalThis.PALUI || {}).dateien = UI => {
-  const { $, MATS, S, SIM, STOCKED, TOOLED, applyMat, armed, clone, editorEl, esc, fmtTime, inp, interpret,
-    lines, migrateMks, num, progName, saveState, setMO, show, ta, unshiftVise } = UI;
+  const { $, S, armed, clone, editorEl, esc, fmtTime, inp, interpret, lines, progName, saveState, show, ta } = UI;
+  /* Maschinenabhängiges (Drehen) über UI.MACH.files: libKey, app, examples, setupInfo, setupData, applySetup,
+     checkProject, isKnown, projInfo, fileBase, migrateLib. Ohne Angabe gilt das Fräsen. */
+  const F = (UI.MACH && UI.MACH.files) || {};
+  const EX = () => F.examples || EXAMPLES;
   /* ---------------- Dateien und Programmbibliothek ---------------- */
-  const LIB_KEY = 'pal-fraessim-lib';
+  const LIB_KEY = F.libKey || 'pal-fraessim-lib';
   let LIB = [];
   try { LIB = JSON.parse(localStorage.getItem(LIB_KEY)) || []; } catch (e) { LIB = []; }
   if (!Array.isArray(LIB)) LIB = [];
+  if (F.migrateLib) LIB = F.migrateLib(LIB);
   if (!S.cur) S.cur = { id: null, name: '' };
   function saveLib() { try { localStorage.setItem(LIB_KEY, JSON.stringify(LIB)); return true; } catch (e) { return false; } }
   function curName() { return (S.cur.name || '').trim() || (ta.value.trim() ? progName() : 'Kein Projekt geladen'); }
@@ -17,9 +21,9 @@
     let base = (S.cur.name || '').trim();
     if (!base) {
       const m = /%\s*(\d+)\s*\(?\s*([^)\n]*)/.exec(lines().find(l => l.trim().startsWith('%')) || '');
-      base = m ? (m[1] + (m[2] ? '_' + m[2].trim().split(/\s+/)[0] : '')) : 'programm';
+      base = m ? (m[1] + (m[2] ? '_' + m[2].trim().split(/\s+/)[0] : '')) : (F.fileBase || 'programm');
     }
-    return base.replace(/[^\w\-äöüÄÖÜß]+/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '') + '.nc';
+    return (base.replace(/[^\w\-äöüÄÖÜß]+/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '') || F.fileBase || 'programm') + '.nc';
   }
   function download(name, text, type = 'text/plain') {
     const a = document.createElement('a');
@@ -29,7 +33,7 @@
   }
   function saveProgram() { download(fileName(), ta.value.replace(/\n/g, '\r\n')); fileMsg(`Gespeichert als ${fileName()}.`); }
   function fileMsg(t) { const n = $('fileMsg'); n.textContent = t; n.hidden = false; clearTimeout(n._t); n._t = setTimeout(() => { n.hidden = true; }, 6000); }
-  const isKnown = () => !ta.value.trim() || EXAMPLES.some(e => e.code === ta.value) || LIB.some(p => p.code === ta.value);
+  const isKnown = () => !ta.value.trim() || EX().some(e => e.code === ta.value) || LIB.some(p => p.code === ta.value) || !!(F.isKnown && F.isKnown(ta.value));
   function setCode(code, id = null, name = '') {
     ta.value = code; S.code = code; S.cur = { id, name }; saveState(); editorEl.scrollTop = 0; UI.curLine = 0; inp.value = lines()[0] || '';
     UI.undoReset();   // neues Programm: Rückgängig beginnt hier
@@ -43,7 +47,7 @@
     $('libList').innerHTML = lib.length ? lib.map(p => `<div class="excard${p.id === S.cur.id ? ' cur' : ''}"><div class="grow"><h3>${esc(p.name)}</h3><p>${esc(setupInfo(p))} · ${fmtDate(p.saved)}</p></div>
         <button class="btn" type="button" data-lib="${p.id}">Laden</button><button class="btn" type="button" data-libdel="${p.id}" aria-label="${esc(p.name)} löschen">Löschen</button></div>`).join('')
       : '<p class="note">Noch keine Projekte im Browser gespeichert. Rechts einen Namen vergeben und „Im Browser speichern“ wählen.</p>';
-    $('exList').innerHTML = EXAMPLES.map(ex => {
+    $('exList').innerHTML = EX().map(ex => {
       const n = ex.code.split('\n').filter(l => l.trim() && !l.trim().startsWith('(')).length;
       return `<div class="excard"><div class="grow"><h3>${esc(ex.name)}</h3><p>${esc(headOf(ex.code) || '–')} · ${n} Zeilen<br>${esc(setupInfo(ex.setup))}</p></div><button class="btn" type="button" data-ex="${ex.id}">Laden</button></div>`;
     }).join('');
@@ -53,11 +57,19 @@
     $('libState').textContent = e ? (same ? 'im Browser gespeichert' : 'geändert – noch nicht gespeichert') : 'noch nicht im Browser gespeichert';
     $('libState').dataset.s = same ? 'ok' : 'warn';
     $('btnLibSave').textContent = e ? 'Im Browser speichern (überschreiben)' : 'Im Browser speichern';
-    const r = SIM.res, used = [...new Set(r.moves.filter(m => m.tool >= 0).map(m => S.tools[m.tool] && 'T' + S.tools[m.tool].nr))].filter(Boolean);
-    $('curProj').innerHTML = `<dt>Rohteil</dt><dd>${esc(setupInfo({ stock: S.stock, tools: [] }).replace(/ · $/, ''))}</dd><dt>Werkzeuge</dt><dd>${S.tools.map(t => 'T' + t.nr).join(' ') || '–'}</dd>`;
-    $('curProg').innerHTML = `<dt>Programmkopf</dt><dd>${esc(progName())}</dd><dt>Dateiname</dt><dd>${esc(fileName())}</dd><dt>Sätze</dt><dd>${r.blocks}</dd><dt>Bearbeitungszeit</dt><dd>${fmtTime(r.total)} min</dd><dt>Benutzt</dt><dd>${used.join(' ') || '–'}</dd>`;
+    const pi = projInfo();
+    $('curProj').innerHTML = `<dt>Rohteil</dt><dd>${esc(pi.stock)}</dd><dt>Werkzeuge</dt><dd>${pi.tools || '–'}</dd>`;
+    $('curProg').innerHTML = `<dt>Programmkopf</dt><dd>${esc(progName())}</dd><dt>Dateiname</dt><dd>${esc(fileName())}</dd><dt>Sätze</dt><dd>${pi.blocks}</dd><dt>Bearbeitungszeit</dt><dd>${fmtTime(pi.total)} min</dd><dt>Benutzt</dt><dd>${pi.used.join(' ') || '–'}</dd>`;
+  }
+  // Kennzahlen des aktuellen Projekts für die Projektseite
+  function projInfo() {
+    if (F.projInfo) return F.projInfo();
+    const r = UI.SIM.res, used = [...new Set(r.moves.filter(m => m.tool >= 0).map(m => S.tools[m.tool] && 'T' + S.tools[m.tool].nr))].filter(Boolean);
+    return { stock: setupInfo({ stock: S.stock, tools: [] }).replace(/ · $/, ''), tools: S.tools.map(t => 'T' + t.nr).join(' '), blocks: r.blocks, total: r.total, used };
   }
   function setupInfo(p) {
+    if (F.setupInfo) return F.setupInfo(p);
+    const MATS = UI.MATS, num = UI.num;
     const s = p.stock || {}, tools = p.tools || [];
     const st = s.L ? `${MATS[s.mat || 'alu'][0]} ${num(s.L)}×${num(s.B)}×${num(s.H)}` : '';
     return [st, tools.length ? tools.map(t => 'T' + t.nr).join(' ') : ''].filter(Boolean).join(' · ');
@@ -66,7 +78,7 @@
   function libSave(asCopy) {
     const name = (S.cur.name || '').trim() || progName();
     let e = asCopy ? null : libEntry();
-    const data = { name, code: ta.value, tools: clone(S.tools), stock: clone(S.stock), zero: clone(S.zero), machine: clone(S.machine), v: 7, saved: Date.now() };
+    const data = { name, code: ta.value, ...setupData(), saved: Date.now() };
     if (e) Object.assign(e, data);
     else { e = { id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), ...data }; LIB.push(e); }
     if (!saveLib()) { fileMsg('Speichern im Browser fehlgeschlagen – vermutlich ist der Speicher voll.'); return; }
@@ -97,17 +109,24 @@
   });
   $('exList').addEventListener('click', e => {
     const b = e.target.closest('[data-ex]'); if (!b) return;
-    const ex = EXAMPLES.find(x => x.id === b.dataset.ex);
+    const ex = EX().find(x => x.id === b.dataset.ex);
     const go = () => { applySetup(JSON.parse(JSON.stringify(ex.setup))); setCode(ex.code, null, ex.id === 'vorlage' ? '' : ex.name); show('prog'); };
     if (isKnown()) go(); else armed(b, 'Ersetzen?', go);
   });
   $('btnNew').addEventListener('click', e => {
-    const ex = EXAMPLES.find(x => x.id === 'vorlage');
+    const ex = EX().find(x => x.id === 'vorlage');
     const go = () => { applySetup(JSON.parse(JSON.stringify(ex.setup))); setCode(ex.code, null, ''); renderFiles(); $('nameIn').focus(); fileMsg('Neues Projekt mit Standard-Werkzeugtabelle angelegt – bitte einen Namen vergeben.'); };
     if (isKnown()) go(); else armed(e.currentTarget, 'Verwerfen?', go);
   });
   $('btnOpen').addEventListener('click', () => $('fileIn').click());
+  // Einrichtdaten (Werkzeuge, Rohteil, Nullpunkte, Maschine) für Bibliothek und Projektdatei
+  function setupData() {
+    if (F.setupData) return F.setupData();
+    return { tools: clone(S.tools), stock: clone(S.stock), zero: clone(S.zero), machine: clone(S.machine), v: 7 };
+  }
   function applySetup(d) {
+    if (F.applySetup) { F.applySetup(d); return; }
+    const { STOCKED, TOOLED, migrateMks, unshiftVise, setMO, applyMat } = UI;
     if (!Array.isArray(d.tools)) throw new Error('keine Werkzeugtabelle enthalten');
     if (typeof d.v === 'number' && d.v < 4) migrateMks(d);
     else if (d.v === undefined && d.app === 'pal-fraessimulator') migrateMks(d);
@@ -119,7 +138,7 @@
     TOOLED.dirty = STOCKED.dirty = false; saveState(); applyMat();
   }
   function projectData() {
-    return JSON.stringify({ app: 'pal-fraessimulator', v: 7, typ: 'projekt', name: curName(), code: ta.value, tools: S.tools, stock: S.stock, zero: S.zero, machine: S.machine }, null, 2);
+    return JSON.stringify({ app: F.app || 'pal-fraessimulator', ...(F.projectHead || {}), typ: 'projekt', name: curName(), code: ta.value, ...setupData() }, null, 2);
   }
   function saveProject() {
     const name = fileName().replace(/\.nc$/, '') + '_projekt.json';
@@ -137,10 +156,11 @@
       if (/\.json$/i.test(f.name) || /^\s*\{/.test(txt)) {
         try {
           const d = JSON.parse(txt);
+          if (F.checkProject) F.checkProject(d);
           applySetup(d);
           if (typeof d.code === 'string') { setCode(d.code.replace(/\r\n?/g, '\n'), null, d.name || base); show('prog'); }
           else { interpret(true); UI.GFX.fit(true); renderFiles(); }
-          fileMsg(typeof d.code === 'string' ? `Projekt geladen: Programm und Einrichtdaten (${S.tools.length} Werkzeuge) aus ${f.name}.` : `Die Datei enthält nur Einrichtdaten – das Programm ist unverändert.`);
+          fileMsg(typeof d.code === 'string' ? `Projekt geladen: Programm und Einrichtdaten (${Object.keys(S.tools).length} Werkzeuge) aus ${f.name}.` : `Die Datei enthält nur Einrichtdaten – das Programm ist unverändert.`);
         } catch (err) { fileMsg('Datei konnte nicht gelesen werden: ' + err.message); }
         return;
       }
@@ -153,5 +173,5 @@
   $('btnSaveProj').addEventListener('click', saveProject);
   $('btnSave').addEventListener('click', saveProgram);
 
-  return { applySetup, curName, renderFiles, saveProject, setCode };
+  return { applySetup, curName, renderFiles, saveProject, setCode, isKnown, fileMsg };
 };

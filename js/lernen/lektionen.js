@@ -108,6 +108,11 @@ const LESSONS = [
     "mind. eine Achse"
    ],
    [
+    "XA XI …",
+    "einzelne Achse absolut bzw. inkremental",
+    "optional"
+   ],
+   [
     "D AS",
     "Länge und Winkel (eigene Lektion)",
     "statt Endpunkt"
@@ -737,7 +742,8 @@ const LESSONS = [
    ],
    "hint": "G9 zusätzlich in den Satz schreiben."
   },
-  "s": "Fährt die Ecke am Satzende exakt an, statt sie zu verschleifen."
+  "s": "Fährt die Ecke am Satzende exakt an, statt sie zu verschleifen.",
+  "m": "Ohne G9 wird die Ecke leicht verschliffen."
  },
  {
   "g": "Wegbedingungen",
@@ -2120,7 +2126,7 @@ const LESSONS = [
   "d": "<p><code>G82</code> bohrt in <b>Zustellungen D</b>. Nach jeder Zustellung fährt der Bohrer nur ein kleines Stück zurück, damit der <b>Span bricht</b>. Voreinstellung: Rückzug um 1 mm (<code>VB</code>) mit einer Verweildauer von 1 Umdrehung.</p>\n<p>Optional: <code>DA</code> ist die erste Anbohrtiefe, gebohrt mit dem Anbohrvorschub <code>E</code>.</p><p class=\"zk\">Ein Zyklus wird erst <b>definiert</b> und dann an einer Position <b>aufgerufen</b> (G79, G76, G77, G78). Gemeinsame Adressen: <code>ZI</code> Tiefe ab Materialoberfläche (negativ) oder <code>ZA</code> Tiefe absolut, <code>V</code> Sicherheitsabstand über der Oberfläche, <code>W</code> Rückzugsebene absolut, <code>E</code> Eintauchvorschub.</p>",
   "p": [
    [
-    "ZA ZI",
+    "ZI ZA",
     "Bohrtiefe absolut / ab Oberfläche (negativ)",
     "eine davon"
    ],
@@ -2189,7 +2195,7 @@ const LESSONS = [
   "d": "<p><code>G83</code> bohrt ebenfalls in Zustellungen <code>D</code>, fährt aber nach jeder Zustellung <b>ganz heraus</b> auf den Sicherheitsabstand V (Voreinstellung). So werden die Späne aus tiefen Bohrungen entfernt. Danach fährt der Bohrer im Eilgang wieder bis <code>VB</code> über den Bohrgrund und bohrt weiter.</p><p class=\"zk\">Ein Zyklus wird erst <b>definiert</b> und dann an einer Position <b>aufgerufen</b> (G79, G76, G77, G78). Gemeinsame Adressen: <code>ZI</code> Tiefe ab Materialoberfläche (negativ) oder <code>ZA</code> Tiefe absolut, <code>V</code> Sicherheitsabstand über der Oberfläche, <code>W</code> Rückzugsebene absolut, <code>E</code> Eintauchvorschub.</p>",
   "p": [
    [
-    "ZA ZI",
+    "ZI ZA",
     "Bohrtiefe absolut / ab Oberfläche (negativ)",
     "eine davon"
    ],
@@ -2340,7 +2346,8 @@ const LESSONS = [
    ],
    "hint": "G85 ZI… E… V… W…"
   },
-  "s": "Reiben (G85) und Ausdrehen (G86) einer vorgebohrten Bohrung."
+  "s": "Reiben (G85) und Ausdrehen (G86) einer vorgebohrten Bohrung.",
+  "m": "Beim Ausdrehen (G86) steht die Spindel während des Rückzugs."
  },
  {
   "g": "Bearbeitungszyklen",
@@ -2525,7 +2532,8 @@ const LESSONS = [
    ],
    "hint": "G79 X… Y… Z…"
   },
-  "s": "Führt den definierten Zyklus an einem Punkt aus."
+  "s": "Führt den definierten Zyklus an einem Punkt aus.",
+  "m": "V und ZI des Zyklus zählen ab der Materialoberfläche Z am Aufrufpunkt."
  },
  {
   "g": "Zyklusaufrufe",
@@ -2574,7 +2582,8 @@ const LESSONS = [
    ],
    "hint": "G78 IA… JA… RP… AP… Z…"
   },
-  "s": "Führt den Zyklus an einem Punkt in Polarkoordinaten aus."
+  "s": "Führt den Zyklus an einem Punkt in Polarkoordinaten aus.",
+  "m": "V und ZI des Zyklus zählen ab der Materialoberfläche Z am Aufrufpunkt."
  },
  {
   "g": "Zyklusaufrufe",
@@ -2633,7 +2642,8 @@ const LESSONS = [
    ],
    "hint": "G76 X… Y… Z… AS0 D… O…"
   },
-  "s": "Führt den Zyklus an mehreren Punkten auf einer Geraden aus."
+  "s": "Führt den Zyklus an mehreren Punkten auf einer Geraden aus.",
+  "m": "V und ZI des Zyklus zählen ab der Materialoberfläche Z am Aufrufpunkt."
  },
  {
   "g": "Zyklusaufrufe",
@@ -2712,7 +2722,8 @@ const LESSONS = [
    ],
    "hint": "360° / 8 = 45° Teilungswinkel."
   },
-  "s": "Führt den Zyklus an mehreren Punkten auf einem Lochkreis aus."
+  "s": "Führt den Zyklus an mehreren Punkten auf einem Lochkreis aus.",
+  "m": "V und ZI des Zyklus zählen ab der Materialoberfläche Z am Aufrufpunkt."
  },
  {
   "g": "Technologie",

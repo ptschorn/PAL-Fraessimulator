@@ -90,7 +90,7 @@ const BEDIT = (() => {
     h += `<table class="be-par"><thead><tr><th>Adresse</th><th>Bedeutung</th><th>Angabe</th><th></th></tr></thead><tbody>${(l.p || []).map((p, i) => `<tr>
       <td><input class="ef-i ef-mono" data-p="${i}" data-pk="0" value="${esc(p[0])}"></td>
       <td><input class="ef-i" data-p="${i}" data-pk="1" value="${esc(p[1])}"></td>
-      <td><select class="ef-sel" data-p="${i}" data-pk="2">${ANG.map(a => `<option value="${a}" ${(p[2] || '') === a ? 'selected' : ''}>${a || '–'}</option>`).join('')}</select></td>
+      <td><select class="ef-sel" data-p="${i}" data-pk="2">${(ANG.includes(p[2] || '') ? ANG : [...ANG, p[2]]).map(a => `<option value="${esc(a)}" ${(p[2] || '') === a ? 'selected' : ''}>${esc(a) || '–'}</option>`).join('')}</select></td>
       <td class="be-rb"><button type="button" class="btn" data-pmv="${i}" title="nach oben" ${i ? '' : 'disabled'}>↑</button><button type="button" class="btn" data-prm="${i}" title="entfernen">✕</button></td></tr>`).join('')}</tbody></table>
       <button type="button" class="btn ef-add" id="bePAdd">+ Adresse</button>`;
 

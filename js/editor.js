@@ -929,7 +929,8 @@
     if (v === 'tutorial') schedulePreview(true);
   }
   document.addEventListener('click', e => {
-    const b = e.target.closest('[data-view]'); if (!b || b.tagName === 'A') return;
+    // nur Knöpfe – body trägt selbst data-view (sonst baut jeder Klick, z. B. auf eine Auswahlliste, das Formular neu auf)
+    const b = e.target.closest('button[data-view]'); if (!b) return;
     showView(b.dataset.view);
   });
   window.addEventListener('popstate', () => showView(location.hash.slice(1) || 'start', false));

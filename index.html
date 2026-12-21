@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="css/simulator.css">
 <link rel="stylesheet" href="css/lernen.css">
 <link rel="stylesheet" href="css/start.css">
+<link rel="stylesheet" href="css/leiste.css">
 <link rel="stylesheet" href="css/design.css">
 </head>
 <body data-area="start">
@@ -45,7 +46,7 @@
   <rect x="37" y="41" width="10" height="3.6" rx="1.8" fill="#5c6670"/>
   <rect x="37" y="49" width="14" height="3.6" rx="1.8" fill="#058b8c" fill-opacity=".7"/>
 </svg><span>CNC-Lab</span></h1>
-          <p class="st-lead">CNC-Fräsen nach dem PAL-Programmiersystem lernen, eigene Programme schreiben und die Bearbeitung in 2D und 3D verfolgen.</p>
+          <p class="st-lead">CNC-Fräsen und -Drehen nach dem PAL-Programmiersystem lernen, eigene Programme schreiben und die Bearbeitung in 2D und 3D verfolgen.</p>
       </div>
         <div class="st-art"><svg class="hero-art" viewBox="0 -60 560 480" role="img" aria-label="Werkstück auf dem Maschinentisch mit gefräster Tasche, Werkzeugbahn und Schaftfräser"><defs><linearGradient id="gTab" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#4e555e"/><stop offset="1" stop-color="#5b626b"/></linearGradient>
 <linearGradient id="gShank" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6d747c"/><stop offset=".4" stop-color="#d4d9de"/><stop offset="1" stop-color="#5c636b"/></linearGradient>
@@ -65,11 +66,12 @@
 <line x1="284.0" y1="336.0" x2="333.5" y2="307.4" stroke="#ee6262" stroke-width="2.2"/><circle cx="333.5" cy="307.4" r="2.6" fill="#ee6262"/><text x="339.5" y="311.4" class="ax" fill="#ee6262">X</text><line x1="284.0" y1="336.0" x2="234.5" y2="307.4" stroke="#46b862" stroke-width="2.2"/><circle cx="234.5" cy="307.4" r="2.6" fill="#46b862"/><text x="220.5" y="311.4" class="ax" fill="#46b862">Y</text><line x1="284.0" y1="336.0" x2="284.0" y2="273.6" stroke="#5b9cf0" stroke-width="2.2"/><circle cx="284.0" cy="273.6" r="2.6" fill="#5b9cf0"/><text x="290.0" y="277.6" class="ax" fill="#5b9cf0">Z</text>
 <circle cx="284.0" cy="336.0" r="5" fill="#fff" stroke="#1c232b" stroke-width="1.5"/><path d="M284.0 331.0A5 5 0 0 1 289.0 336.0L284.0 336.0ZM284.0 341.0A5 5 0 0 1 279.0 336.0L284.0 336.0Z" fill="#1c232b"/></svg></div>
       </div>
-      <div class="st-cards">
+      <button class="st-row-h" type="button" aria-expanded="true" aria-controls="stRowF"><span>Fräsen</span><svg class="st-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div class="st-cards" id="stRowF">
         <button class="st-card" type="button" data-start="tutorial">
           <svg class="st-pic" id="stTutPic" viewBox="0 0 260 120" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
-          <span class="st-t">Tutorial</span>
-          <span class="st-d">Schritt für Schritt zum eigenen Programm – mit Erklärungen, Aufgaben und Projekten nach Zeichnung.</span>
+          <span class="st-t">Tutorial Fräsen</span>
+          <span class="st-d">Schritt für Schritt zum eigenen Fräsprogramm – mit Erklärungen, Aufgaben und Projekten nach Zeichnung.</span>
           <span class="st-s st-hl" id="stTut"></span>
           <span class="st-go" aria-hidden="true">→</span>
         </button>
@@ -88,26 +90,75 @@
 <polyline points="132.0,96.0 79.3,65.6 145.2,27.6 197.8,58.0" fill="none" stroke="#dde2e7" stroke-width="0.9"/>
 <polyline points="79.3,65.6 79.3,80.8" fill="none" stroke="#9aa2ab" stroke-width="0.9"/>
 <polyline points="134.6,77.8 168.9,58.0 145.2,44.3 110.9,64.1 134.6,77.8" fill="none" stroke="#6f7780" stroke-width="0.9"/>
-<image href="img/werkzeug.webp" x="125.7" y="-17.6" width="36.4" height="84.1" preserveAspectRatio="none"/><rect x="198" y="64" width="48" height="22" rx="5" fill="#046b6c" stroke="#058b8c"/><path d="M206 69.5v11l9-5.5z" fill="#fff"/><text x="219" y="79" class="pk">2D</text><rect x="198" y="92" width="48" height="22" rx="5" fill="#046b6c" stroke="#058b8c"/><path d="M206 97.5v11l9-5.5z" fill="#fff"/><text x="219" y="107" class="pk">3D</text></svg>
+<image href="img/werkzeug.webp" x="125.7" y="-17.6" width="36.4" height="84.1" preserveAspectRatio="none"/><rect x="206" y="54" width="48" height="22" rx="5" fill="#046b6c" stroke="#058b8c"/><path d="M215 59.5v11l9-5.5z" fill="#fff"/><text x="230" y="69" class="pk">2D</text><rect x="206" y="81" width="48" height="22" rx="5" fill="#046b6c" stroke="#058b8c"/><path d="M215 86.5v11l9-5.5z" fill="#fff"/><text x="230" y="96" class="pk">3D</text></svg>
           <span class="st-t">Freies Fräsen</span>
-          <span class="st-d">Programme schreiben, Werkzeuge und Rohteil einrichten, in 2D und 3D simulieren.</span>
+          <span class="st-d">Fräsprogramme schreiben, Werkzeuge und Rohteil einrichten, in 2D und 3D simulieren.</span>
           <span class="st-s st-hl" id="stProj"></span>
           <span class="st-go" aria-hidden="true">→</span>
         </button>
         <button class="st-card" type="button" data-start="uebungen">
           <svg class="st-pic" viewBox="0 0 260 120" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><text x="22" y="34" class="pm">G0 X50 Y-10 Z2</text><text x="22" y="50" class="pm">G1 Z-4 F150</text><rect x="16" y="57" width="122" height="20" rx="4" fill="rgba(5,139,140,.16)"/><text x="22" y="71.5" class="pc"><tspan class="g">G41</tspan> G1 X50 Y15</text><text x="22" y="94" class="pm">G1 X85 …</text><path d="M146 20V104" stroke="#2e353c"/><path d="M168 38H220Q230 38 230 48V92H168Z" fill="#2c343c" stroke="#4dabf7" stroke-width="2"/><path d="M160 30H224Q238 30 238 44V100H160Z" fill="none" stroke="#058b8c" stroke-width="2" stroke-dasharray="5 4"/><circle cx="234" cy="98" r="11" fill="#2f7d3b"/><path d="M229 98l3.6 3.6 6.4-7" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <span class="st-t">Befehlsübungen</span>
-          <span class="st-d">Immer neue Aufgaben zu Konturen, Radiuskorrektur und Zyklen – automatisch geprüft.</span>
+          <span class="st-t">Befehlsübungen Fräsen</span>
+          <span class="st-d">Immer neue Fräsaufgaben zu Konturen, Radiuskorrektur und Zyklen – automatisch geprüft.</span>
           <span class="st-s" id="stUeb"></span>
           <span class="st-go" aria-hidden="true">→</span>
         </button>
         <button class="st-card" type="button" data-start="befehle">
           <svg class="st-pic" viewBox="0 0 260 120" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><text x="26" y="42" class="pc"><tspan class="g">G2</tspan> X50</text><text x="26" y="60" class="pc">Y60 <tspan class="a">I20</tspan></text><text x="26" y="78" class="pc"><tspan class="a">J0</tspan></text><text x="26" y="98" class="pm">im Uhrzeigersinn</text><path d="M134 20V104" stroke="#2e353c"/><path d="M156 92 A50 50 0 0 1 206 42" fill="none" stroke="#4dabf7" stroke-width="3" stroke-linecap="round"/><path d="M156 92 H206" stroke="#3cc0bf" stroke-width="1.6" stroke-dasharray="4 3"/><path d="M206 92 l-6 -3 v6z" fill="#3cc0bf"/><text x="181" y="86" text-anchor="middle" class="pa">I</text><circle cx="156" cy="92" r="4" fill="#e9ecef"/><circle cx="206" cy="42" r="4" fill="#e9ecef"/><path d="M202 92h8M206 88v8" stroke="#e9ecef" stroke-width="1"/><text x="148" y="86" text-anchor="end" class="pl">S</text><text x="214" y="40" class="pl">E</text><text x="214" y="104" class="pl">M</text></svg>
-          <span class="st-t">Befehlsübersicht</span>
-          <span class="st-d">Jeder PAL-Befehl mit Erklärung, Adressen, Skizze und Beispiel in der Vorschau.</span>
+          <span class="st-t">Befehlsübersicht Fräsen</span>
+          <span class="st-d">Jeder PAL-Fräsbefehl mit Erklärung, Adressen, Skizze und Beispiel in der Vorschau.</span>
           <span class="st-s" id="stCmds"></span>
           <span class="st-go" aria-hidden="true">→</span>
         </button>
+      </div>
+      <button class="st-row-h" type="button" aria-expanded="false" aria-controls="stRowD"><span>Drehen</span><span class="st-beta">Beta</span><svg class="st-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div class="st-cards st-cards-dreh" id="stRowD" hidden>
+        <a class="st-card" href="drehen.html#drehen">
+          <svg class="st-pic" viewBox="0 -20 260 140" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><defs>
+<linearGradient id="dWp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7d858e"/><stop offset=".18" stop-color="#d7dce1"/><stop offset=".3" stop-color="#f4f6f8"/><stop offset=".42" stop-color="#bcc3ca"/><stop offset=".7" stop-color="#8d959d"/><stop offset=".88" stop-color="#a7aeb5"/><stop offset="1" stop-color="#5a6168"/></linearGradient>
+<linearGradient id="dFace" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e6eaee"/><stop offset="1" stop-color="#9aa2aa"/></linearGradient>
+<linearGradient id="dCh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4b525a"/><stop offset=".25" stop-color="#8a929a"/><stop offset=".45" stop-color="#5f666e"/><stop offset="1" stop-color="#262a2f"/></linearGradient>
+<linearGradient id="dChF" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9aa2aa"/><stop offset="1" stop-color="#4b525a"/></linearGradient>
+<linearGradient id="dJaw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c3c9cf"/><stop offset="1" stop-color="#6d747c"/></linearGradient>
+<linearGradient id="dHo" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2a2e33"/><stop offset=".5" stop-color="#5a6169"/><stop offset="1" stop-color="#202429"/></linearGradient>
+<linearGradient id="dHoT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6d747c"/><stop offset="1" stop-color="#3a4047"/></linearGradient>
+<linearGradient id="dIn" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6d27a"/><stop offset=".5" stop-color="#d9a23e"/><stop offset="1" stop-color="#8a5c16"/></linearGradient>
+<filter id="dSh" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="4"/></filter></defs>
+<ellipse cx="112" cy="112" rx="104" ry="6" fill="#000" opacity=".45" filter="url(#dSh)"/>
+<path d="M18 16H44A12 46 0 0 1 44 108H18A12 46 0 0 1 18 16Z" fill="url(#dCh)"/>
+<ellipse cx="44" cy="62" rx="12" ry="46" fill="url(#dChF)" stroke="#2b3036" stroke-width=".8"/>
+<ellipse cx="44" cy="62" rx="7" ry="28" fill="none" stroke="#3a4047" stroke-width=".8" opacity=".7"/>
+<path d="M44 22L54 21V31L62 31V40H44Z" fill="url(#dJaw)" stroke="#4b525a" stroke-width=".6"/><path d="M54 21L57 22V31H54Z" fill="#9aa2aa"/>
+<path d="M44 84H62V93L54 93V103L44 102Z" fill="url(#dJaw)" stroke="#4b525a" stroke-width=".6"/><path d="M54 93L57 93V102L54 103Z" fill="#7a828a"/>
+<path d="M48 40H128V84H48Z" fill="url(#dWp)"/>
+<ellipse cx="128" cy="62" rx="6" ry="22" fill="url(#dFace)"/>
+<path d="M128 48H184V76H128Z" fill="url(#dWp)"/>
+<path d="M184 48L189 53V71L184 76Z" fill="#c9cfd5"/>
+<ellipse cx="189" cy="62" rx="3.2" ry="9" fill="url(#dFace)"/><circle cx="189" cy="62" r=".9" fill="#5c636b"/>
+<path d="M182 -20L188 -24V27L182 31Z" fill="#23272c"/>
+<path d="M156 -20H182V31L170 41H161L156 36Z" fill="url(#dHo)"/>
+<path d="M156 -20H182" stroke="#6d747c" stroke-width="1"/>
+<path d="M150 47.5L154.5 35.5L167.5 32.5L163 44.5Z" fill="url(#dIn)" stroke="#6b4710" stroke-width=".7"/>
+<path d="M163 44.5L167.5 32.5L169.5 33.5L165 45.5Z" fill="#7a5112"/>
+<circle cx="158.8" cy="40" r="2.1" fill="#4a3410"/>
+<rect x="206" y="54" width="48" height="22" rx="5" fill="#046b6c" stroke="#058b8c"/><path d="M215 59.5v11l9-5.5z" fill="#fff"/><text x="230" y="69" class="pk">2D</text><rect x="206" y="81" width="48" height="22" rx="5" fill="#046b6c" stroke="#058b8c"/><path d="M215 86.5v11l9-5.5z" fill="#fff"/><text x="230" y="96" class="pk">3D</text></svg>
+          <span class="st-t">Freies Drehen</span>
+          <span class="st-d">Drehprogramme schreiben, Werkzeuge und Rohteil einrichten, im Halbschnitt und in 3D simulieren.</span>
+          <span class="st-s st-hl" id="stDreh"></span>
+          <span class="st-go" aria-hidden="true">→</span>
+        </a>
+        <a class="st-card" href="drehen.html#befehle">
+          <svg class="st-pic" viewBox="0 0 260 120" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><text x="22" y="40" class="pc"><tspan class="g">G81</tspan> D2</text><text x="22" y="58" class="pc"><tspan class="a">AX0.4</tspan></text><text x="22" y="76" class="pc"><tspan class="a">AZ0.1</tspan> H24</text><text x="22" y="98" class="pm">Längsschruppen</text><path d="M134 20V104" stroke="#2e353c"/>
+<path d="M150 40H242V96H150Z" fill="#2c343c" stroke="#4a525b"/>
+<path d="M150 56H178V70H210L216 80H242V96H150Z" fill="#8f98a1"/>
+<path d="M242 46H152M242 54H178M242 62H178M242 70H212" stroke="#4dabf7" stroke-width="1.6"/><path d="M158 43l-6 3l6 3z" fill="#4dabf7"/>
+<path d="M150 56H178V70H210L216 80H242" fill="none" stroke="#e6a23e" stroke-width="2.4" stroke-linejoin="round"/>
+<path d="M144 96H250" stroke="#7d8792" stroke-dasharray="10 3 2 3"/><circle cx="242" cy="96" r="4" fill="#e9ecef"/><text x="236" y="112" class="pl">W</text></svg>
+          <span class="st-t">Befehlsübersicht Drehen</span>
+          <span class="st-d">Jeder PAL-Drehbefehl mit Erklärung, Adressen, Skizze und Beispiel in der Vorschau.</span>
+          <span class="st-s"></span>
+          <span class="st-go" aria-hidden="true">→</span>
+        </a>
       </div>
     </div>
   </section>
@@ -125,7 +176,7 @@
 
 <section class="hch" id="h-start" data-t="Überblick">
   <h2>Überblick</h2>
-  <p class="hlead">CNC-Lab ist eine Lern- und Übungsumgebung für das CNC-Fräsen nach dem PAL-Programmiersystem. Er läuft vollständig im Browser – es muss nichts installiert werden.</p>
+  <p class="hlead">CNC-Lab ist eine Lern- und Übungsumgebung für das CNC-Fräsen und -Drehen nach dem PAL-Programmiersystem. Er läuft vollständig im Browser – es muss nichts installiert werden.</p>
   <figure class="hfig"><img src="img/hilfe/start.webp" alt="Startseite mit den vier Bereichen und der unteren Leiste" loading="lazy" width="1100" height="676"></figure>
   <ol class="hleg">
     <li><b>Tutorial</b> – der geführte Kurs. Das Bild zeigt den aktuellen Stand, unten steht, wo es weitergeht.</li>
@@ -965,7 +1016,7 @@
       Alle Daten bleiben in diesem Browser bzw. in den gespeicherten Projektdateien.
     </div>
     <dl class="about-meta">
-      <dt>Version</dt><dd>0.5.34</dd>
+      <dt>Version</dt><dd>0.5.52</dd>
       <dt>Entwicklung</dt><dd>Patrick Tschorn</dd>
       <dt>Hinweis</dt><dd>Lehr- und Übungswerkzeug – ersetzt keine Prüfung an der echten Maschine.</dd>
       <dt>Bibliotheken</dt><dd>Manifold (Fertigteil-Berechnung) – Apache License 2.0, siehe js/lib/manifold-LICENSE.txt</dd>
@@ -987,8 +1038,10 @@
 <script src="js/pal-kern.js"></script>
 <script src="js/sim/volumen.js"></script>
 <script src="js/beispiele.js"></script>
+<script src="js/sim/skizze.js"></script>
 <script src="js/befehlshilfe.js"></script>
 <script src="js/fertigteil.js"></script>
+<script src="js/sim/rahmen.js"></script>
 <script src="js/sim/eingabe.js"></script>
 <script src="js/sim/werkzeuge.js"></script>
 <script src="js/sim/rohteil.js"></script>

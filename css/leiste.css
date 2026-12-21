@@ -1,0 +1,27 @@
+/* ===== Leiste unten (Softkeys) – gemeinsam für Fräsen (index.html) und Drehen (drehen.html) ===== */
+/* Softkeys je Bereich: außerhalb von Freiem Fräsen und Freiem Drehen nur Start und Zurück */
+body:not([data-area="fraesen"]):not([data-area="drehen"]) .softkeys .sk[data-go]:not([data-go="start"]):not(.sk-help) { visibility: hidden; }
+/* Hilfe-Knopf nur auf der Startseite und in der Hilfe */
+body:not([data-area="start"]):not([data-area="hilfe"]) .softkeys .sk-help { display: none; }
+body:not([data-area="fraesen"]):not([data-area="drehen"]) .softkeys #skApply, body:not([data-area="fraesen"]):not([data-area="drehen"]) .softkeys #skCancel { display: none; }
+.softkeys .gap { display: flex; }
+/* Alle Knöpfe der Leiste gleich breit: feste Breite für die Symbolknöpfe rechts (auch wenn das Tastenfeld-Symbol fehlt),
+   „Zurück“ so breit wie die anderen Knöpfe (Spalte ist 1,3 Teile breit) */
+.softkeys #skBack { flex: none; width: calc(100% / 1.3); white-space: normal; overflow: hidden; }
+.softkeys { grid-template-columns: repeat(6, minmax(0, 1fr)) minmax(0, 1.3fr) repeat(2, minmax(0, 1fr)) 156px !important; }
+.softkeys .rbtns { justify-content: flex-end; }
+/* Übernehmen/Abbrechen (Werkzeuge, Rohteil) und Rückgängig/Wiederholen (Programm) teilen sich dieselben zwei Plätze */
+.softkeys #skApply, .softkeys #skUndo { grid-row: 1; grid-column: 8; }
+.softkeys #skCancel, .softkeys #skRedo { grid-row: 1; grid-column: 9; }
+.softkeys #skUndo.off, .softkeys #skRedo.off { visibility: hidden; }
+body:not([data-area="fraesen"]):not([data-area="drehen"]) .softkeys #skUndo, body:not([data-area="fraesen"]):not([data-area="drehen"]) .softkeys #skRedo { display: none; }
+@media (max-width: 899px) { .softkeys #skUndo .skt, .softkeys #skRedo .skt { display: none; } .softkeys #skUndo, .softkeys #skRedo { font-size: 18px; } }
+
+@media (orientation: landscape) and (max-width: 1150px), (max-width: 699px), (orientation: portrait) and (max-height: 859px) {
+  .softkeys { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+  .softkeys #skApply, .softkeys #skUndo, .softkeys #skCancel, .softkeys #skRedo { grid-row: auto; grid-column: auto; }
+  .softkeys #skUndo.off, .softkeys #skRedo.off { display: none; }
+  .softkeys .gap { display: none; }
+  .softkeys .gap:has(#skBack:not([hidden])) { display: flex; grid-column: 1 / -1; }
+  body:not([data-area="fraesen"]):not([data-area="drehen"]) .softkeys .sk[data-go]:not([data-go="start"]):not(.sk-help) { display: none; }
+}

@@ -19,6 +19,18 @@ const START = (() => {
     } catch (e) { card.style.viewTransitionName = ''; document.documentElement.classList.remove('vt-start'); go(); return; }
     vt.finished.finally(() => { for (const el of document.querySelectorAll('.screen')) el.style.viewTransitionName = ''; card.style.viewTransitionName = ''; document.documentElement.classList.remove('vt-start'); });
   });
+  /* Reihen Fräsen und Drehen: an der Linie aufklappen, immer nur eine offen – beim Start ist Fräsen offen */
+  const rows = [...document.querySelectorAll('button.st-row-h')];
+  const openRow = btn => {
+    for (const b of rows) {
+      const on = b === btn;
+      b.setAttribute('aria-expanded', String(on));
+      const box = document.getElementById(b.getAttribute('aria-controls'));
+      if (box) box.hidden = !on;
+    }
+  };
+  // immer genau eine Reihe offen: Klick auf die offene klappt sie zu und die andere auf
+  for (const b of rows) b.addEventListener('click', () => openRow(b.getAttribute('aria-expanded') === 'true' ? rows.find(x => x !== b) : b));
   // Text im Kartenbild auf die Breite kürzen (hinten mit …)
   function fitText(el, maxW) {
     if (!el || !el.getComputedTextLength) return;
@@ -56,12 +68,20 @@ const START = (() => {
     fitText(tx[0], 238 - 22);                  // Kopfzeile (Tutorial · Kapitel · Name)
     fitText(tx[tx.length - 1], 236);           // Schritt unten
   }
+  /* Freies Drehen: aktuelles Projekt aus dem gespeicherten Zustand (wie curName in sim/dateien.js) */
+  function drehProjekt() {
+    let d = null; try { d = JSON.parse(localStorage.getItem('cnclab-drehen') || 'null'); } catch (e) { /* leer */ }
+    const n = ((d && d.cur && d.cur.name) || '').trim(); if (n) return n;
+    const code = String((d && d.code) || '').trim(); if (!code) return 'Neues Programm';
+    const l = code.split(/\r?\n/).find(x => x.trim().startsWith('%')) || ''; return !l.trim() || /NEUES PROGRAMM/i.test(l) ? 'Neues Programm' : l.trim();   // unveränderte Vorlage = wie beim Fräsen
+  }
   function enter() {
     const r = TUT.resume, p = SIMAPP.projectName, hasProj = p && p !== 'Kein Projekt geladen';
     tutPic(r);
     // Einstiegspunkt nur bei Tutorial und Freiem Fräsen
     $('stTut').textContent = (typeof TUTLIB !== 'undefined' && TUTLIB.needChoice()) ? 'Tutorial auswählen' : !r.total ? '' : r.done ? 'Abgeschlossen ✓' : `Weiter: Kapitel ${r.ci + 1} · ${r.type} ${r.step}`;
     $('stProj').textContent = hasProj ? p : 'Neues Programm';
+    $('stDreh').textContent = drehProjekt();
     $('stCmds').textContent = ''; $('stUeb').textContent = '';
   }
   if (typeof TUTLIB !== 'undefined') TUTLIB.onChange(() => { if (!$('scr-start').hidden) enter(); });

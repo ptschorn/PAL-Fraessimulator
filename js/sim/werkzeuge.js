@@ -187,7 +187,7 @@
     </svg>`;
   }
   const TOOLED = {
-    D: null, sel: 0, dirty: false, lastField: null,
+    D: null, sel: 0, dirty: false,
     enter() { if (!this.dirty) this.D = clone(S.tools); this.sel = Math.min(this.sel, Math.max(0, this.D.length - 1)); this.render(); },
     render() { this.table(); this.detail(); updateSetupKeys(); },
     table() {
@@ -293,7 +293,6 @@
     Object.assign(t, { rc: 0, angle: 118, tipD: 0 }, TOOL_TYPES[t.type].def || {});
     TOOLED.change(); TOOLED.table(); TOOLED.detail();
   });
-  $('tdFields').addEventListener('focusin', e => { if (e.target.dataset.k) TOOLED.lastField = e.target; });
   $('tdFields').addEventListener('focusout', e => {
     if (e.target.dataset.k !== 'nr') return;
     const t = TOOLED.D[TOOLED.sel]; if (!t) return;
@@ -344,27 +343,6 @@
     const d = clone(DEFAULTS); S.stock = d.stock; S.zero = d.zero; S.machine = d.machine; S.tools = d.tools;
     TOOLED.dirty = false; UI.STOCKED.dirty = false; saveState(); UI.applyMat(); interpret(true); UI.GFX.fit(true); TOOLED.enter();
   }));
-  const KP = ['7', '8', '9', '⌫', '4', '5', '6', '−', '1', '2', '3', '.', '0', 'C'];
-  $('kpTools').innerHTML = KP.map(k => keyBtn(k, 'kn')).join('') + '<button class="key kgo wide" type="button" data-key="next">Wert übernehmen</button>';
-  $('kpTools').addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.target.closest('.key')) e.preventDefault(); });   // nur Maus: Fokus halten; Touch darf scrollen
-  $('kpTools').addEventListener('click', e => {
-    const b = e.target.closest('[data-key]'); if (!b) return;
-    const el = TOOLED.lastField && document.body.contains(TOOLED.lastField) ? TOOLED.lastField : $('tdFields').querySelector('input[data-k="D"]') || $('tdFields').querySelector('input');
-    if (!el) return;
-    const k = b.dataset.key;
-    if (k === 'next') {
-      const all = [...$('tdFields').querySelectorAll('input')], i = all.indexOf(el);
-      const nx = all[(i + 1) % all.length]; nx.focus(); nx.select && nx.select(); TOOLED.lastField = nx; return;
-    }
-    el.focus();
-    let v = String(el.value);
-    if (k === 'C') v = '';
-    else if (k === '⌫') v = v.slice(0, -1);
-    else if (k === '−') v = v.startsWith('-') ? v.slice(1) : '-' + v;
-    else v += k;
-    el.value = v;
-    el.dispatchEvent(new Event('input', { bubbles: true }));
-  });
-
+  /* Zahlentastenfeld (#kpTools): js/sim/eingabe.js – gemeinsam mit Drehen */
   return { TOOLED };
 };
