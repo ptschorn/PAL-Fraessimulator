@@ -33,8 +33,13 @@ for (const t of Object.keys(BLOCKS.TYPES)) {
   if (t === 'merke' || t === 'formel') b.text = 'x';
   if (t === 'tabelle') b.rows = [['A', 'B']];
   if (t === 'programm') b.code = 'G0 X0';
+  if (t === 'bild') { b.src = 'data:image/png;base64,iVBORw0KGgo='; b.unter = 'Fräser'; }
   const h = BLOCKS.html([b]);
   ok(typeof h === 'string' && h.length > 0, t, 'leeres HTML');
+  if (t === 'bild') {
+    ok(/<figure class="kbild kbild-voll"><img src="data:image\/png/.test(h) && /figcaption>Fräser</.test(h), t, 'Bild-HTML');
+    ok(BLOCKS.html([{ type: 'bild', src: 'javascript:alert(1)' }]) === '' && BLOCKS.html([{ type: 'bild', src: 'x" onerror="a' }]) === '', t, 'unsichere Quelle nicht gefiltert');
+  }
 }
 ok(BLOCKS.html([{ type: 'befehl', id: 'gibtesnicht' }]) === '', 'unbekannter Befehl erzeugt HTML');
 ok(BLOCKS.autoProg({ type: 'info', blocks: [{ type: 'programm', code: 'G0 X1', auto: true }] }).code === 'G0 X1', 'autoProg');

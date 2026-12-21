@@ -30,6 +30,9 @@ const BEF = (() => {
     const idx = id => LESSONS.findIndex(l => l.id === id);
     $('bBody').innerHTML = `<h2>PAL-Befehle für das Fräsen</h2><p class="lkurz">Alle Befehle auf einen Blick. Ein Klick auf eine Zeile öffnet die Erklärung mit Grafik und Beispiel.</p>
       <div class="ovgrid">${OV.map(([h, rows]) => `<section class="ovcard"><h3>${esc(h)}</h3>${rows.map(([k, t, id]) => { const i = idx(id); return i < 0 ? `<div class="ovrow off" title="Ohne eigene Erklärung in der Befehlsübersicht"><span class="ovk">${esc(k)}</span><span>${esc(t)}</span></div>` : `<button class="ovrow" type="button" data-go-l="${i}"><span class="ovk">${esc(k)}</span><span>${esc(t)}</span></button>`; }).join('')}</section>`).join('')}</div>`;
+    // Befehle, die in der festen Übersicht nicht vorkommen (z. B. neu im Editor angelegt)
+    const known = new Set([...OV.flatMap(([, rows]) => rows.map(r => r[2])), 'rnm']), extra = LESSONS.map((l, i) => [l, i]).filter(([l]) => !known.has(l.id));
+    if (extra.length) $('bBody').querySelector('.ovgrid').insertAdjacentHTML('beforeend', `<section class="ovcard"><h3>Weitere Befehle</h3>${extra.map(([l, i]) => `<button class="ovrow" type="button" data-go-l="${i}"><span class="ovk">${esc(l.k)}</span><span>${esc(l.t.includes(' – ') ? l.t.split(' – ').slice(1).join(' – ') : l.t)}</span></button>`).join('')}</section>`);
     $('bScroll').scrollTop = 0;
     for (const b of $('bBody').querySelectorAll('[data-go-l]')) b.addEventListener('click', () => open(+b.dataset.goL));
     $('scr-befehle').classList.add('ov');
@@ -49,8 +52,9 @@ const BEF = (() => {
   $('bList').addEventListener('click', e => { const b = e.target.closest('.ls'); if (b) open(+b.dataset.i); });
   $('bSearch').addEventListener('keydown', e => { if (e.key === 'Escape') { $('bSearch').value = ''; renderList(); } });
 
-  function open(i) {
+  function open(i, o = {}) {
     if (i === -1) return openOverview();
+    const keep = o.keepScroll && i === cur ? $('bScroll').scrollTop : null;
     $('scr-befehle').classList.remove('ov');
     started = true;
     cur = Math.max(0, Math.min(LESSONS.length - 1, i));
@@ -61,7 +65,7 @@ const BEF = (() => {
     $('bNum').textContent = `${cur + 1} / ${LESSONS.length}`;
     $('bBody').innerHTML = LERN.lessonHtml(l) + `
       <div class="lfoot">${prev ? `<button class="btn" type="button" data-go-l="${cur - 1}">← ${esc(prev.k)}</button>` : toOv}${next ? `<button class="btn go" type="button" data-go-l="${cur + 1}">${esc(next.k)} →</button>` : '<span></span>'}</div>`;
-    $('bScroll').scrollTop = 0;
+    $('bScroll').scrollTop = keep ?? 0;
     const B = $('bBody');
     exSt = LERN.lessonWire(B, l, showEx);
     for (const b of B.querySelectorAll('[data-go-l]')) b.addEventListener('click', () => open(+b.dataset.goL));

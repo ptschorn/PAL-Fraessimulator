@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tutorial-Editor – PAL-Frässimulator</title>
+<title>CNC-Lab-Editor</title>
 <script>try { const t = localStorage.getItem('pal-theme'); if (t === 'light' || t === 'grey') document.documentElement.dataset.theme = t; else if (t === 'system' && matchMedia('(prefers-color-scheme: light)').matches) document.documentElement.dataset.theme = 'light'; if (localStorage.getItem('pal-accent') !== 'green') document.documentElement.dataset.accent = 'orange'; } catch (e) { /* ohne Speicher */ }</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -11,13 +11,72 @@
 <link rel="stylesheet" href="css/simulator.css">
 <link rel="stylesheet" href="css/design.css">
 <link rel="stylesheet" href="css/lernen.css">
+<link rel="stylesheet" href="css/start.css">
 <link rel="stylesheet" href="css/editor.css">
 </head>
 <body class="ed">
 
 <input type="file" id="edFileIn" accept=".json,application/json" hidden>
 
-<main class="ed-main" id="edMain">
+<!-- ========== Startseite des Editors ========== -->
+<div class="ed-startwrap" id="edStartWrap">
+  <section class="screen" id="scr-start" aria-label="Editor – Start">
+    <div class="st">
+      <div class="st-hero ed-hero">
+        <div class="st-copy">
+          <h1><span>CNC-Lab-Editor</span></h1>
+          <p class="st-lead">Inhalte für CNC-Lab erstellen und pflegen: Tutorials, Projektaufgaben aus dem Baukasten und die Befehle mit ihren Erklärungen.</p>
+        </div>
+      </div>
+      <div class="st-cards">
+        <button class="st-card" type="button" data-view="tutorial">
+          <svg class="st-pic" viewBox="0 0 260 120" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><text x="22" y="26" class="ph">KAPITEL 2 · GERADE NUTEN</text>
+            <rect x="20" y="36" width="44" height="16" rx="4" fill="#1f4a63"/><text x="28" y="48" class="pk">INFO</text><text x="72" y="48" class="pc">Fräsen mit G1</text>
+            <rect x="20" y="60" width="62" height="16" rx="4" fill="#2f5d36"/><text x="27" y="72" class="pk">AUFGABE</text><text x="90" y="72" class="pc">Eintauchen</text>
+            <rect x="20" y="84" width="60" height="16" rx="4" fill="#6b4a1c"/><text x="26" y="96" class="pk">PROJEKT</text><text x="88" y="96" class="pc">Rahmennut</text>
+            <rect x="196" y="34" width="44" height="66" rx="6" fill="none" stroke="#5b6570"/><path d="M204 46h28M204 56h22M204 66h28M204 76h16" stroke="#6b7580" stroke-width="3" stroke-linecap="round"/><rect x="204" y="84" width="20" height="8" rx="2" fill="#3cc0bf"/></svg>
+          <span class="st-t">Tutorials</span>
+          <span class="st-d">Tutorials anlegen, öffnen und bearbeiten: Kapitel, Info-Seiten, Aufgaben und Projekte mit Vorschau.</span>
+          <span class="st-s st-hl" id="stEdTut"></span>
+          <span class="st-go" aria-hidden="true">→</span>
+        </button>
+        <button class="st-card" type="button" data-view="baukasten">
+          <svg class="st-pic" viewBox="0 0 260 120" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+            <rect x="20" y="22" width="62" height="22" rx="5" fill="#20262c" stroke="#5b6570"/><text x="30" y="37" class="pc">Kontur</text>
+            <rect x="20" y="50" width="62" height="22" rx="5" fill="#20262c" stroke="#3cc0bf"/><text x="30" y="65" class="pc">Tasche</text>
+            <rect x="20" y="78" width="62" height="22" rx="5" fill="#20262c" stroke="#5b6570"/><text x="27" y="93" class="pc">Bohrung</text>
+            <path d="M96 61h22" stroke="#8a939d" stroke-width="2"/><path d="M118 56l8 5-8 5z" fill="#8a939d"/>
+            <rect x="136" y="26" width="104" height="70" rx="6" fill="#c3cad2"/><rect x="150" y="40" width="44" height="30" rx="6" fill="#8d96a0"/><circle cx="218" cy="48" r="6" fill="#8d96a0"/><circle cx="218" cy="74" r="6" fill="#8d96a0"/>
+            <text x="138" y="112" class="pa">B2-4KX7Q9-1234</text></svg>
+          <span class="st-t">Aufgaben-Baukasten</span>
+          <span class="st-d">Projektaufgaben aus gewählten Bestandteilen erzeugen – mit Zeichnung und Musterlösung, direkt als Projekt ins Tutorial.</span>
+          <span class="st-s" id="stEdBk"></span>
+          <span class="st-go" aria-hidden="true">→</span>
+        </button>
+        <button class="st-card" type="button" data-view="befehle">
+          <svg class="st-pic" viewBox="0 0 260 120" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><text x="22" y="30" class="pc" font-weight="700">G72 – Rechtecktasche</text>
+            <text x="22" y="52" class="pa">LP</text><text x="50" y="52" class="pm">Länge der Tasche</text>
+            <text x="22" y="68" class="pa">BP</text><text x="50" y="68" class="pm">Breite der Tasche</text>
+            <text x="22" y="84" class="pa">ZI</text><text x="50" y="84" class="pm">Tiefe ab Oberfläche</text>
+            <rect x="20" y="93" width="160" height="16" rx="3" fill="none" stroke="#5b6570" stroke-dasharray="3 3"/><text x="26" y="104" class="pm">Erklärung bearbeiten …</text>
+            <rect x="176" y="30" width="62" height="54" rx="4" fill="none" stroke="#3cc0bf" stroke-width="2"/><rect x="188" y="42" width="38" height="30" rx="5" fill="none" stroke="#6fb1ff" stroke-width="1.6"/></svg>
+          <span class="st-t">Befehle</span>
+          <span class="st-d">Jeden Befehl bearbeiten: Titel, Adressen, Merksatz, Beispiele, ausführliche Erklärung und Übung.</span>
+          <span class="st-s st-hl" id="stEdCmd"></span>
+          <span class="st-go" aria-hidden="true">→</span>
+        </button>
+      </div>
+    </div>
+  </section>
+</div>
+<nav class="softkeys ed-keys" id="stKeys" aria-label="Start">
+  <button class="sk" type="button" data-view="start" title="Startseite des Editors">Start</button>
+  <a class="sk" href="index.html" target="_blank" rel="noopener" title="Simulator in neuem Tab öffnen">Simulator</a>
+  <span class="gap"></span>
+</nav>
+
+<!-- ========== Tutorials ========== -->
+<main class="ed-main" id="edMain" hidden>
   <aside class="ed-tree win">
     <div class="wh"><span class="grow">Aufbau</span></div>
     <div class="ed-tbar">
@@ -46,15 +105,12 @@
   </section>
 </main>
 
-<nav class="softkeys ed-keys" aria-label="Editor">
+<nav class="softkeys ed-keys" id="edKeys" aria-label="Tutorials" hidden>
+  <button class="sk" type="button" data-view="start" title="Zur Startseite des Editors">Start</button>
   <button class="sk" type="button" id="edNew" title="Neues, leeres Tutorial">Neu</button>
   <button class="sk" type="button" id="edOpen" title="Tutorial-Datei öffnen">Öffnen …</button>
   <button class="sk" type="button" id="edBase" title="Den Grundkurs als Ausgangspunkt für ein eigenes Tutorial laden">Grundkurs-Vorlage</button>
   <button class="sk" type="button" id="edCheckAll" title="Alle Schritte prüfen: Programmbeispiele und Musterlösungen">Alles prüfen</button>
-  <button class="sk" type="button" id="edList" title="liste.json für den Ordner tutorials erstellen">Liste erstellen …</button>
-  <button class="sk" type="button" id="edPrevTog" aria-pressed="true" title="Vorschau ein-/ausblenden">Vorschau</button>
-  <a class="sk" href="baukasten.html" target="_blank" rel="noopener" title="Aufgaben-Baukasten: Projektaufgaben aus gewählten Bestandteilen erzeugen">Baukasten</a>
-  <a class="sk" href="index.html" target="_blank" rel="noopener" title="Simulator in neuem Tab öffnen">Simulator</a>
   <span class="gap"></span>
   <button class="sk go" type="button" id="edSave" title="Tutorial als Datei speichern (Strg+S)">Speichern</button>
   <span class="rbtns">
@@ -64,11 +120,71 @@
   <button class="infobtn" id="edSet" type="button" aria-label="Einstellungen" aria-haspopup="dialog" title="Einstellungen">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
   </button>
-  <button class="infobtn" id="edInfo" type="button" aria-label="Über den Tutorial-Editor und Hilfe" aria-haspopup="dialog" title="Über den Tutorial-Editor und Hilfe">
+  <button class="infobtn" id="edInfo" type="button" aria-label="Hilfe zum Editor" aria-haspopup="dialog" title="Hilfe zum Editor">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.5h.01"/></svg>
   </button>
   </span>
 </nav>
+
+<!-- ========== Aufgaben-Baukasten ========== -->
+<main class="ed-main bk-main" id="bkMain" hidden>
+  <aside class="ed-tree win">
+    <div class="wh"><span class="grow">Bestandteile</span></div>
+    <div class="scroll"><div class="ed-fbody" id="bkOpts"></div></div>
+  </aside>
+  <section class="ed-form win">
+    <div class="wh"><span class="grow">Aufgabe</span><span class="info" id="bkInfoTxt"></span></div>
+    <div class="scroll"><div class="ed-fbody" id="bkTask"></div></div>
+  </section>
+  <section class="ed-prev win">
+    <div class="wh"><span class="grow">Vorschau – so sehen es die Schüler</span><button class="whbtn gnew" type="button" id="bkReload" title="Vorschau neu laden">Neu laden</button></div>
+    <div class="ed-prevwrap"><iframe id="bkFrame" title="Vorschau der Aufgabe" src="about:blank"></iframe></div>
+  </section>
+</main>
+<nav class="softkeys ed-keys bk-keys" id="bkKeys" aria-label="Aufgaben-Baukasten" hidden>
+  <button class="sk" type="button" data-view="start" title="Zur Startseite des Editors">Start</button>
+  <button class="sk" type="button" id="bkRoll" title="Neue Aufgabe mit denselben Bestandteilen">Neu würfeln</button>
+  <button class="sk" type="button" id="bkEnter" title="Eine vorhandene Aufgabennummer öffnen">Nummer eingeben</button>
+  <button class="sk" type="button" id="bkCopy" title="Aufgabennummer in die Zwischenablage kopieren">Nummer kopieren</button>
+  <span class="gap"></span>
+</nav>
+
+<!-- ========== Befehle ========== -->
+<main class="ed-main" id="beMain" hidden>
+  <aside class="ed-tree win">
+    <div class="wh"><span class="grow">Befehle</span><span class="info" id="beCount"></span></div>
+    <div class="ed-tbar">
+      <input class="ef-i be-search" id="beSearch" type="search" placeholder="Suchen, z. B. G41" autocomplete="off" spellcheck="false" aria-label="Befehl suchen">
+      <button class="btn" type="button" id="beAdd" title="Neuen Befehl nach dem gewählten anlegen">+ Befehl</button>
+    </div>
+    <div class="scroll" id="beTree"></div>
+    <div class="ed-tbar ed-tbar2">
+      <button class="btn" type="button" id="beUp" title="Nach oben">↑</button>
+      <button class="btn" type="button" id="beDown" title="Nach unten">↓</button>
+      <button class="btn" type="button" id="beDup" title="Duplizieren">Duplizieren</button>
+      <button class="btn stop" type="button" id="beDel" title="Löschen">Löschen</button>
+    </div>
+  </aside>
+  <section class="ed-form win">
+    <div class="wh"><span class="grow" id="beFormH">Befehl</span><span class="info" id="beFormInfo"></span></div>
+    <div class="scroll" id="beFormScroll"><div class="ed-fbody" id="beForm"></div></div>
+  </section>
+  <section class="ed-prev win" id="bePrev">
+    <div class="wh"><span class="grow">Vorschau – Befehlsübersicht im Simulator</span><button class="whbtn gnew" type="button" id="beReload" title="Vorschau neu laden">Neu laden</button></div>
+    <div class="ed-prevwrap"><iframe id="beFrame" title="Vorschau des Befehls" src="about:blank"></iframe></div>
+  </section>
+</main>
+<nav class="softkeys ed-keys" id="beKeys" aria-label="Befehle" hidden>
+  <button class="sk" type="button" data-view="start" title="Zur Startseite des Editors">Start</button>
+  <button class="sk" type="button" id="beCheck" title="Gewählten Befehl prüfen: Beispiele und Musterlösung der Übung">Befehl prüfen</button>
+  <button class="sk" type="button" id="beCheckAll" title="Alle Befehle prüfen">Alles prüfen</button>
+  <button class="sk" type="button" id="beRevert" title="Änderungen verwerfen und den gespeicherten Stand laden">Verwerfen …</button>
+  <button class="sk" type="button" id="beExport" title="befehle.json herunterladen (Sicherung oder zum Weitergeben)">Exportieren</button>
+  <button class="sk" type="button" id="beImport" title="Eine befehle.json öffnen">Importieren …</button>
+  <span class="gap"></span>
+  <button class="sk go" type="button" id="beSave" title="Befehle speichern (Strg+S)">Speichern</button>
+</nav>
+<input type="file" id="beFileIn" accept=".json,application/json" hidden>
 
 <div class="dlg-back" id="edDlgBack" hidden>
   <div class="win dlg ed-dlg" role="dialog" aria-modal="true" aria-labelledby="edDlgT">
@@ -87,5 +203,7 @@
 <script src="js/lernen/generator.js"></script>
 <script src="js/lernen/baukasten.js"></script>
 <script src="js/editor.js"></script>
+<script src="js/baukasten-editor.js"></script>
+<script src="js/befehle-editor.js"></script>
 </body>
 </html>

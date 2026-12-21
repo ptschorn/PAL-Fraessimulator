@@ -347,7 +347,7 @@
   function stl(mesh, name = 'Fertigteil') {
     const { pos, tri } = mesh, nT = tri.length / 3;
     const buf = new ArrayBuffer(84 + nT * 50), dv = new DataView(buf);
-    const head = ('PAL-Frässimulator ' + name).slice(0, 79);
+    const head = ('CNC-Lab ' + name).slice(0, 79);
     for (let i = 0; i < head.length; i++) dv.setUint8(i, head.charCodeAt(i) & 0x7f);
     dv.setUint32(80, nT, true);
     let o = 84;

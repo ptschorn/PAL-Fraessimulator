@@ -31,5 +31,12 @@ for (const l of LESSONS) {
   if (!ok.ok) fail(l.id, 'Lösung abgelehnt:', ok.errs);
   if (LCHECK.compare(l.task, 'G4 U0.1', run, fmtP).ok) fail(l.id, 'falsche Antwort angenommen');
 }
+/* befehle/befehle.json ist die Quelle, lektionen.js die erzeugte Kopie – beide müssen übereinstimmen */
+{
+  const fs = require('fs');
+  const src = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'befehle', 'befehle.json'), 'utf8')).befehle;
+  const strip = a => JSON.stringify(a.map(l => { const o = { ...l }; if (o.exs) delete o.ex; return o; }));
+  if (strip(src) !== strip(LESSONS)) fail('lektionen.js passt nicht zu befehle/befehle.json – python tools/befehle.py ausführen');
+}
 console.log(`${LESSONS.length} Lektionen geprüft, ${fails} Fehler.`);
 process.exit(fails ? 1 : 0);

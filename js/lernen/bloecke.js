@@ -5,6 +5,7 @@
      merke         { text }            (HTML erlaubt)
      formel        { text }            (HTML erlaubt)
      tabelle       { rows: [[a, b], …] }
+     bild          { src, alt, unter, breite: 'voll' | 'halb' | 'drittel' }  src = eingebettetes Bild (data:image/…)
      erklaerung    { id, titel, html }  eigene, bearbeitbare Kopie der ausführlichen Erklärung eines Befehls
      befehl        { id }              Befehl genau wie in der Befehlsübersicht (wird immer aktuell eingebunden)
      programm      { titel, code, zeigen, auto }  Programmbeispiel: zeigen = Code auf der Seite mit „Abspielen“,
@@ -18,6 +19,7 @@ const BLOCKS = (() => {
     merke: 'Merke',
     formel: 'Formel',
     tabelle: 'Tabelle',
+    bild: 'Bild',
     erklaerung: 'Ausführliche Erklärung',
     befehl: 'Befehl aus der Befehlsübersicht',
     programm: 'Programmbeispiel'
@@ -36,6 +38,7 @@ const BLOCKS = (() => {
       case 'merke': return { type, text: '' };
       case 'formel': return { type, text: '' };
       case 'tabelle': return { type, rows: [['', ''], ['', '']] };
+      case 'bild': return { type, src: '', alt: '', unter: '', breite: 'voll' };
       case 'erklaerung': return { type, id: id || '', titel: l ? titleOf(l) : '', html: l ? detailOf(l) : '' };
       case 'befehl': return { type, id: id || '' };
       case 'programm': return { type, titel: 'Programmbeispiel', code: '', zeigen: true, auto: true };
@@ -74,6 +77,13 @@ const BLOCKS = (() => {
         case 'merke': return b.text ? `<div class="lmerk"><b>Merke:</b> ${b.text}</div>` : '';
         case 'formel': return b.text ? `<p class="kform">${b.text}</p>` : '';
         case 'tabelle': { const r = (b.rows || []).filter(x => x.some(c => String(c).trim())); return r.length ? `<table class="lpar">${r.map(x => `<tr><td>${esc(x[0])}</td><td>${esc(x[1])}</td></tr>`).join('')}</table>` : ''; }
+        case 'bild': {
+          // nur eingebettete Bilder oder Dateien im Projektordner (kein javascript: o. ä.)
+          const ok = /^data:image\/(png|jpe?g|webp|gif|svg\+xml);/i.test(b.src || '') || /^(img|bilder)\/[\w\-./ ]+\.(png|jpe?g|webp|gif|svg)$/i.test(b.src || '');
+          if (!ok) return '';
+          const w = ['halb', 'drittel'].includes(b.breite) ? b.breite : 'voll';
+          return `<figure class="kbild kbild-${w}"><img src="${esc(b.src)}" alt="${esc(b.alt || b.unter || 'Bild')}" loading="lazy" title="Zum Vergrößern antippen">${b.unter ? `<figcaption>${esc(b.unter)}</figcaption>` : ''}</figure>`;
+        }
         case 'erklaerung': return `${b.titel ? `<h4 class="kdet-h">${esc(b.titel)}</h4>` : ''}${b.html || ''}`;
         case 'programm': return b.zeigen && String(b.code || '').trim() ? `<section class="kprog" data-bi="${bi}"><div class="kprog-h"><b>${esc(b.titel || 'Programmbeispiel')}</b><button class="btn" type="button" data-progplay>▶ Abspielen</button></div><div class="lcode">${LERN.linesHtml(String(b.code).trim())}</div></section>` : '';
         case 'befehl': { const j = LESSONS.findIndex(l => l.id === b.id); return j < 0 ? '' : `<section class="kcmd" data-lj="${j}">${LERN.lessonHtml(LESSONS[j], { play: true })}</section>`; }

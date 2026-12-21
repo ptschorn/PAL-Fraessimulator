@@ -1,7 +1,8 @@
-"""Lokaler Webserver für den PAL-Frässimulator und den Tutorial-Editor.
+"""Lokaler Webserver für CNC-Lab (Simulator und Editor).
 
 Wie „python -m http.server“, zusätzlich darf der Editor die gespeicherten Blöcke
-in bausteine/bausteine.json schreiben. Erreichbar nur auf diesem Rechner (127.0.0.1).
+in bausteine/bausteine.json und die Befehle in befehle/befehle.json schreiben
+(daraus wird js/lernen/lektionen.js gleich mit erzeugt). Erreichbar nur auf diesem Rechner (127.0.0.1).
 Start: python lokal-server.py [PORT]   (wird von Lokal-starten.bat / .command aufgerufen)
 """
 import http.server
@@ -10,7 +11,13 @@ import os
 import sys
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-WRITABLE = {'/bausteine/bausteine.json'}   # nur diese Datei darf geschrieben werden
+sys.path.insert(0, os.path.join(ROOT, 'tools'))
+try:
+    from befehle import js_text as befehle_js   # tools/befehle.py
+except ImportError:
+    def befehle_js(_):
+        raise ValueError('tools/befehle.py fehlt')
+WRITABLE = {'/bausteine/bausteine.json', '/befehle/befehle.json'}   # nur diese Dateien dürfen geschrieben werden
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
@@ -35,13 +42,14 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def do_PUT(self):
         path = self.path.split('?')[0]
         if path not in WRITABLE:
-            self.send_error(403, 'Schreiben nur für bausteine/bausteine.json erlaubt')
+            self.send_error(403, 'Schreiben nur für bausteine/bausteine.json und befehle/befehle.json erlaubt')
             return
         data = self.rfile.read(int(self.headers.get('Content-Length', 0)))
         try:
-            json.loads(data.decode('utf-8'))
-        except ValueError:
-            self.send_error(400, 'Kein gültiges JSON')
+            parsed = json.loads(data.decode('utf-8'))
+            js = befehle_js(parsed) if path == '/befehle/befehle.json' else None
+        except ValueError as e:
+            self.send_error(400, f'Ungültige Datei: {e}')
             return
         target = os.path.join(ROOT, *path.strip('/').split('/'))
         os.makedirs(os.path.dirname(target), exist_ok=True)
@@ -49,6 +57,11 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         with open(tmp, 'wb') as f:
             f.write(data)
         os.replace(tmp, target)
+        if js is not None:   # eingebaute Kopie für den Simulator gleich mit erzeugen
+            dst = os.path.join(ROOT, 'js', 'lernen', 'lektionen.js')
+            with open(dst + '.tmp', 'w', encoding='utf-8', newline='\n') as f:
+                f.write(js)
+            os.replace(dst + '.tmp', dst)
         self.send_response(204)
         self.end_headers()
 
@@ -71,7 +84,7 @@ def main():
         print(f'FEHLER: Kein freier Port zwischen {port} und {port + 19} gefunden.')
         sys.exit(1)
     url = f'http://localhost:{server.server_address[1]}'
-    print('PAL-Frässimulator läuft:')
+    print('CNC-Lab läuft:')
     print(f'  Simulator:        {url}')
     print(f'  Tutorial-Editor:  {url}/editor.html')
     print()

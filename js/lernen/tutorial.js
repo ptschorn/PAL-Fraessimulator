@@ -152,6 +152,20 @@ const TUT = (() => {
     else preview.set({ title: 'Vorschau' });
   }
 
+  /* ---------- Bilder: antippen vergrößert, erneutes Antippen oder Escape schließt ---------- */
+  const zoom = document.createElement('figure'); zoom.className = 'kbild-zoom'; zoom.hidden = true; zoom.setAttribute('role', 'dialog'); zoom.setAttribute('aria-label', 'Bild vergrößert');
+  document.body.appendChild(zoom);
+  document.addEventListener('click', e => {
+    const im = e.target.closest && e.target.closest('.kbild img');
+    if (im && !e.target.closest('.kbild-zoom')) {
+      const cap = im.parentElement.querySelector('figcaption');
+      zoom.innerHTML = `<img src="${im.getAttribute('src')}" alt="${esc(im.alt)}">${cap ? `<figcaption>${esc(cap.textContent)}</figcaption>` : ''}`;
+      zoom.hidden = false; return;
+    }
+    if (!zoom.hidden && e.target.closest('.kbild-zoom')) zoom.hidden = true;
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !zoom.hidden) { zoom.hidden = true; e.stopPropagation(); } }, true);
+
   /* ---------- Prüfen ---------- */
   const fb = (cls, html) => { const f = $('kFb'); f.className = 'lfb ' + cls; f.innerHTML = html; f.hidden = false; };
   $('kAns').addEventListener('input', () => { answers[STEPS[cur].id] = $('kAns').value; save(); renderPost(); });
@@ -181,17 +195,14 @@ const TUT = (() => {
     else if (!STEPS[cur + 1]) $('kFoot').innerHTML = '<span></span><span class="kfin">Tutorial abgeschlossen – weiter geht es in den Befehlsübungen oder im freien Fräsen.</span>';
     void s;
   }
-  $('kCheck').addEventListener('click', check);
+  // Shift + Prüfen zeigt die Lösung (für Lehrkräfte, kein eigener Knopf)
+  $('kCheck').addEventListener('click', e => { if (e.shiftKey) showSol(); else check(); });
   $('kHint').addEventListener('click', () => fb('info', `<b>Tipp:</b> ${esc(STEPS[cur].task.hint || 'Schlag die Befehle unten nach.')}`));
-  $('kSol').addEventListener('click', () => {
+  function showSol() {
     const t = STEPS[cur].task, code = LCHECK.assemble(t, t.sol);
     fb('info', `<b>Lösungsvorschlag:</b><br><code>${t.sol.split('\n').map(esc).join('<br>')}</code><br>${t.mode === 'cut' ? 'Andere Wege sind erlaubt – entscheidend ist das fertige Werkstück. ' : ''}Tippe die Lösung selbst ein und prüfe sie – dann zählt der Schritt als gelöst.`);
     preview.set({ code, res: LERN.run(code), ghost: t.mode === 'cut' ? LERN.run(code) : null, ghostCut: t.mode === 'cut', title: 'Lösungsvorschlag', play: true });
-  });
-  $('k3d').addEventListener('click', () => {
-    const s = STEPS[cur];
-    SIMAPP.open(LCHECK.assemble(s.task, $('kAns').value.toUpperCase()), `Tutorial – ${s.t}`, 'tutorial');
-  });
+  }
 
   /* ---------- Zeichnung (Draufsicht des fertigen Werkstücks mit Maßen) ---------- */
   /* ---------- Zeichnung: Draufsicht des fertigen Werkstücks mit klaren Kanten ----------
@@ -233,6 +244,7 @@ const TUT = (() => {
     let x0 = 0, x1 = ST.L, y0 = 0, y1 = ST.B;
     for (const [, x, y] of Z.pts || []) { x0 = Math.min(x0, x - 4); x1 = Math.max(x1, x + 8); y0 = Math.min(y0, y - 4); y1 = Math.max(y1, y + 6); }
     const W = Math.min(box.clientWidth, 680), padL = ord ? 44 : 22, padB = ord ? 44 : 22, padT = 16, padR = 16;
+    if (W - padL - padR < 40) return;   // unsichtbar (z. B. Vorschau im Editor ausgeblendet) – beim Einblenden zeichnet der ResizeObserver
     const sc = Math.min((W - padL - padR) / (x1 - x0), 7);
     const H = Math.round((y1 - y0) * sc + padT + padB), dpr = window.devicePixelRatio || 1;
     cv.style.width = W + 'px'; cv.style.height = H + 'px'; cv.width = W * dpr; cv.height = H * dpr;

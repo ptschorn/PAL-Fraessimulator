@@ -76,9 +76,7 @@
     try { if (detached()) POP.postMessage(msg, '*'); else $('edFrame').contentWindow.postMessage(msg, '*'); } catch (e) { /* Vorschau nicht bereit */ }
   }
   window.addEventListener('message', e => { if (e.data && e.data.type === 'pal-vorschau-bereit') sendPreview(); });
-  function setInline(on) {
-    $('edPrevTog').setAttribute('aria-pressed', String(on)); $('edMain').classList.toggle('noprev', !on);
-  }
+  function setInline(on) { $('edMain').classList.toggle('noprev', !on); }
   function rememberPos() {
     try { localStorage.setItem(WINKEY, JSON.stringify({ x: POP.screenX, y: POP.screenY, w: POP.outerWidth, h: POP.outerHeight })); } catch (e) { /* fremder Ursprung (file://) */ }
   }
@@ -89,21 +87,16 @@
     POP = window.open(PREVURL(), 'pal-tutorial-vorschau', f);
     if (!POP) { msgDlg('Vorschau abtrennen', '<p>Der Browser hat das Fenster blockiert. Erlaube Pop-ups für diese Seite und klicke noch einmal auf „Abtrennen“.</p>'); return; }
     $('edFrame').src = 'about:blank';
-    setInline(false); $('edPrevTog').textContent = 'Vorschau ⧉'; $('edPrevTog').title = 'Vorschau ist abgetrennt – Klick holt das Fenster nach vorn';
+    setInline(false);
     clearInterval(popTimer);
     popTimer = setInterval(() => { if (!detached()) reattach(); else rememberPos(); }, 1000);
   }
   function reattach() {
     clearInterval(popTimer); POP = null;
-    $('edPrevTog').textContent = 'Vorschau'; $('edPrevTog').title = 'Vorschau ein-/ausblenden';
     $('edFrame').src = PREVURL(); setInline(true);
   }
   $('edDetach').addEventListener('click', detach);
   $('edReload').addEventListener('click', () => { if (detached()) POP.location.href = PREVURL(); else $('edFrame').src = PREVURL(); });
-  $('edPrevTog').addEventListener('click', e => {
-    if (detached()) { POP.focus(); return; }
-    setInline(e.currentTarget.getAttribute('aria-pressed') !== 'true');
-  });
   window.addEventListener('pagehide', () => { if (detached()) POP.close(); });
 
   /* ---------- Baum ---------- */
@@ -126,6 +119,34 @@
     sel = { kind: b.dataset.k, ci: +b.dataset.ci, si: +b.dataset.si };
     renderTree(); renderForm(); schedulePreview(true);
   });
+
+  /* ---------- Aufgabe aus dem Baukasten in einen Schritt übernehmen ---------- */
+  function applyGen(s, t) {
+    const st = BAUKASTEN.toStep(t);
+    s.type = 'projekt'; s.t = st.t; s.task = st.task; s.zeichnung = st.zeichnung; s.ref = st.ref; s.gen = st.gen;
+    if (s.blocks && s.blocks.length === 1 && s.blocks[0].type === 'text' && /^<p>(Text)?<\/p>$/.test(String(s.blocks[0].html).trim())) s.blocks = [];   // Platzhalter des neuen Schritts
+    delete results[s.id];
+  }
+  // aus der Ansicht „Aufgaben-Baukasten“: in den gewählten Projekt-Schritt oder als neues Projekt
+  async function takeGen(code) {
+    let t; try { t = BAUKASTEN.make(code); } catch (e) { msgDlg('Übernehmen nicht möglich', `<p>${esc(e.message)}</p>`); return false; }
+    const s = curStep(), isProj = s && s.type === 'projekt';
+    const where = sel.kind === 'step' ? `Kapitel ${sel.ci + 1}, nach „${esc(s.t)}“` : sel.kind === 'kap' ? `am Ende von Kapitel ${sel.ci + 1}` : 'am Ende des letzten Kapitels';
+    const v = await dlg('In Tutorial übernehmen', `<p>Aufgabe <b>${esc(t.code)}</b> ins Tutorial „${esc(K.titel || 'Tutorial')}“ übernehmen:</p>
+      <ul><li><b>Neues Projekt</b> – ${where}</li>${isProj ? `<li><b>Gewähltes Projekt ersetzen</b> – „${esc(s.t)}“ (Aufgabe, Musterlösung und Zeichnung)</li>` : ''}</ul>`,
+      [{ t: 'Abbrechen', v: null }, ...(isProj ? [{ t: 'Projekt ersetzen', v: 'ersetzen' }] : []), { t: 'Neues Projekt', v: 'neu', cls: 'go' }]);
+    if (!v) return false;
+    if (v === 'ersetzen') applyGen(s, t);
+    else {
+      if (!K.kapitel.length) K.kapitel.push({ id: uid('k'), t: 'Kapitel 1', steps: [] });
+      const ci = sel.kind === 'kurs' ? K.kapitel.length - 1 : sel.ci;
+      const si = sel.kind === 'step' ? sel.si + 1 : K.kapitel[ci].steps.length;
+      const ns = newStep('projekt'); applyGen(ns, t);
+      K.kapitel[ci].steps.splice(si, 0, ns); sel = { kind: 'step', ci, si };
+    }
+    changed(); renderForm(); showView('tutorial');
+    return true;
+  }
 
   /* ---------- Hinzufügen, verschieben, löschen ---------- */
   function newStep(type) {
@@ -212,7 +233,7 @@
         if (t !== n.tagName) { m = document.createElement(t); m.append(...n.childNodes); n.replaceWith(m); }
         const cls = m.getAttribute('class');
         for (const a of [...m.attributes]) m.removeAttribute(a.name);
-        if (cls && /^(lmerk|kform|lpar|kdet-h)$/.test(cls)) m.setAttribute('class', cls);
+        if (cls && /^(lmerk|kform|lpar|kdet-h|zk)$/.test(cls)) m.setAttribute('class', cls);
         walk(m);
       }
     };
@@ -239,7 +260,7 @@
   const lessonSel = (attr, cur, first) => `<select class="ef-sel" ${attr}>${first ? `<option value="">${first}</option>` : ''}${lessonOpts().replace(/^<option value="">[^<]*<\/option>/, '').replace(`value="${cur}"`, `value="${cur}" selected`)}</select>`;
 
   /* ---------- Seiteninhalt: Blöcke ---------- */
-  const BICON = { ueberschrift: 'H', text: '¶', merke: '!', formel: 'ƒ', tabelle: '▦', erklaerung: '≡', befehl: '⌘', programm: '▶', gespeichert: '★' };
+  const BICON = { ueberschrift: 'H', text: '¶', merke: '!', formel: 'ƒ', tabelle: '▦', bild: '🖼', erklaerung: '≡', befehl: '⌘', programm: '▶', gespeichert: '★' };
   function blockBody(b, i) {
     const bf = (f, v, rows, cls = '', ph = '') => `<textarea class="ef-a ${cls}" data-bf="${f}" rows="${rows}" spellcheck="${cls ? 'false' : 'true'}" placeholder="${esc(ph)}">${esc(v)}</textarea>`;
     switch (b.type) {
@@ -248,6 +269,14 @@
       case 'merke': return tbar(false) + `<div class="lmerk ef-merke"><b>Merke:</b> ${wys('text', b.text, 'ef-inline', 'Merksatz schreiben …')}</div>`;
       case 'formel': return tbar(false) + wys('text', b.text, 'kform ef-inline', 'z. B. n = vc · 1000 / (π · d)');
       case 'tabelle': return `<div class="bk-tab">${(b.rows || []).map((r, ri) => `<div class="bk-tr"><input class="ef-i ef-mono" data-brow="${ri}" data-bcol="0" value="${esc(r[0])}" placeholder="z. B. G1"><input class="ef-i" data-brow="${ri}" data-bcol="1" value="${esc(r[1])}" placeholder="Bedeutung"><button type="button" class="btn" data-brow-rm="${ri}" aria-label="Zeile entfernen">×</button></div>`).join('')}</div><button type="button" class="btn ef-add" data-brow-add>+ Zeile</button>`;
+      case 'bild': return `<div class="bk-img">
+          <button type="button" class="bk-bild-v${b.src ? '' : ' leer'}" data-bbild title="Bild wählen oder hierher ziehen">${b.src ? `<img src="${esc(b.src)}" alt="">` : '<span>Bild wählen …<br><small>oder hierher ziehen bzw. mit Strg+V einfügen</small></span>'}</button>
+          <div class="bk-bild-f">
+            <div class="bk-row"><button type="button" class="btn" data-bbild>${b.src ? 'Anderes Bild …' : 'Bild wählen …'}</button><div class="seg seg-s">${[['voll', 'ganze Breite'], ['halb', 'halbe'], ['drittel', 'ein Drittel']].map(([k, t]) => `<button type="button" data-bbreite="${k}" aria-pressed="${(b.breite || 'voll') === k}">${t}</button>`).join('')}</div></div>
+            <input class="ef-i" data-bf="unter" value="${esc(b.unter)}" placeholder="Bildunterschrift (optional)">
+            <input class="ef-i" data-bf="alt" value="${esc(b.alt)}" placeholder="Beschreibung für Screenreader, z. B. Schaftfräser beim Eintauchen">
+            <div class="ef-h">Das Bild wird verkleinert (höchstens 1400 Pixel) und direkt im Tutorial gespeichert – es braucht keine eigene Datei.${b.src ? ` Größe: ${Math.round(b.src.length * 0.75 / 1024)} KB.` : ''}</div>
+          </div></div>`;
       case 'erklaerung': return `<div class="bk-row">${lessonSel('data-bles', b.id, '– Befehl wählen –')}<input class="ef-i" data-bf="titel" value="${esc(b.titel)}" placeholder="Überschrift"></div>
         ${tbar()}${wys('html', b.html, 'lbody')}${bf('html', b.html, Math.min(14, Math.max(4, String(b.html || '').split('\n').length + 2)), 'ef-html ef-srcarea')}
         <div class="ef-h">Eigene Kopie – Änderungen gelten nur für dieses Tutorial, nicht für die Befehlsübersicht.${b.id ? ' <button type="button" class="linkbtn" data-borig>Originaltext wiederherstellen</button>' : ''}</div>`;
@@ -264,8 +293,9 @@
     const sub = b => (b.type === 'befehl' || b.type === 'erklaerung') && b.id ? (LESSONS.find(l => l.id === b.id) || {}).k || b.id : '';
     return `<h3 class="ef-sec">Seiteninhalt</h3><div class="bk-sec">
       <div class="bk-pal" role="toolbar" aria-label="Block einfügen"><span class="bk-pal-l">Einfügen:</span>
-        ${['ueberschrift', 'text', 'merke', 'formel', 'tabelle', 'programm'].map(t => `<button type="button" class="bk-add" data-badd="${t}"><span>${BICON[t]}</span>${BLOCKS.TYPES[t]}</button>`).join('')}
+        ${['ueberschrift', 'text', 'merke', 'formel', 'tabelle', 'bild', 'programm'].map(t => `<button type="button" class="bk-add" data-badd="${t}"><span>${BICON[t]}</span>${BLOCKS.TYPES[t]}</button>`).join('')}
         <select class="ef-sel bk-addsel" data-badd-sel="befehl">${lessonOpts().replace('+ Befehl hinzufügen…', '⌘ Befehl aus der Befehlsübersicht…')}</select>
+        <select class="ef-sel bk-addsel" data-badd-sel="erklaerung" title="Fügt die ausführliche Erklärung eines Befehls als eigene, bearbeitbare Kopie ein">${lessonOpts().replace('+ Befehl hinzufügen…', '≡ Ausführliche Erklärung…')}</select>
         <select class="ef-sel bk-addsel bk-savedsel" data-bsaved>${savedOpts()}</select>
       </div>
       <div class="bk-list">${B.length ? B.map((b, i) => `<div class="bk bk-${b.type}" data-bi="${i}">
@@ -436,7 +466,7 @@
       if (s.type !== 'info') {
         h += `<h3 class="ef-sec">Aufgabe</h3>`;
         h += `<div class="ef ef-gen"><label class="ef-l">Aufgabe aus Nummer (Aufgaben-Baukasten)</label>
-          <div class="bk-row"><input class="ef-i ef-mono" id="efGen" value="${esc(s.gen || '')}" placeholder="B2-XXXXXX-1234" autocomplete="off"><button type="button" class="btn go" id="efGenGo">Übernehmen</button><a class="btn" href="baukasten.html${s.gen ? '?nummer=' + encodeURIComponent(s.gen) : ''}" target="_blank" rel="noopener">Baukasten öffnen</a></div>
+          <div class="bk-row"><input class="ef-i ef-mono" id="efGen" value="${esc(s.gen || '')}" placeholder="B2-XXXXXX-1234" autocomplete="off"><button type="button" class="btn go" id="efGenGo">Übernehmen</button><button type="button" class="btn" id="efGenOpen" title="Im Aufgaben-Baukasten öffnen – dort „In Tutorial übernehmen“">Baukasten …</button></div>
           <div class="ef-h" id="efGenMsg">${s.gen ? `Diese Aufgabe stammt aus dem Baukasten (Nummer ${esc(s.gen)}). Du kannst sie unten noch anpassen.` : 'Im Aufgaben-Baukasten Bestandteile wählen, Nummer kopieren und hier einfügen – Aufgabe, Musterlösung und Zeichnung werden automatisch ausgefüllt (als Projekt).'}</div></div>`;
         h += field('Aufgabenstellung', area('t.q', t.q || '', 2));
         h += field(s.type === 'projekt' ? 'Vorgegebener Programmanfang' : 'Programm vor der Lücke', area('t.ctx', t.ctx || '', 6, 'ef-code'), s.type === 'projekt' ? 'Kopf und Werkzeug sind vorgegeben, den Rest schreiben die Schüler. Leer = ganzes Programm.' : 'Steht grau über dem Eingabefeld.');
@@ -590,11 +620,9 @@
       const code = $('efGen').value.trim();
       let t; try { t = BAUKASTEN.make(code); } catch (er) { $('efGenMsg').innerHTML = `<span class="ef-bad">${esc(/Ungültig/.test(er.message) ? 'Diese Nummer gibt es nicht – bitte genau abtippen (Format B2-XXXXXX-1234).' : er.message)}</span>`; return; }
       if (s.task && s.task.sol && s.task.sol.trim() && s.gen !== t.code && !await confirmDlg('Aufgabe ersetzen', 'Aufgabenstellung, Musterlösung und Zeichnung dieses Schritts werden durch die Aufgabe aus dem Baukasten ersetzt.', 'Ersetzen')) return;
-      const st = BAUKASTEN.toStep(t);
-      s.type = 'projekt'; s.t = st.t; s.task = st.task; s.zeichnung = st.zeichnung; s.ref = st.ref; s.gen = st.gen;
-      if (s.blocks && s.blocks.length === 1 && s.blocks[0].type === 'text' && /^<p>(Text)?<\/p>$/.test(String(s.blocks[0].html).trim())) s.blocks = [];   // Platzhalter des neuen Schritts
-      delete results[s.id]; changed(); renderForm();
+      applyGen(s, t); changed(); renderForm();
     }
+    else if (b.id === 'efGenOpen') { const c = $('efGen').value.trim() || s.gen; if (c && typeof BKED !== 'undefined') BKED.load(c); showView('baukasten'); }
     else if (b.id === 'efNeedAdd') { (s.task.need = s.task.need || []).push(['\\bG1\\b', 'Benutze G1.']); changed({ noTree: true }); renderForm(); }
     else if (b.dataset.needRm !== undefined) { s.task.need.splice(+b.dataset.needRm, 1); if (!s.task.need.length) delete s.task.need; changed({ noTree: true }); renderForm(); }
     else if (b.id === 'efDimAdd') { s.zeichnung.dims.push([0, 0, 100, 0, -8]); changed({ noTree: true }); renderForm(); }
@@ -621,6 +649,8 @@
         B.splice(bi, 1);
       }
       else if (b.dataset.bstil) bl.stil = b.dataset.bstil;
+      else if (b.dataset.bbreite) bl.breite = b.dataset.bbreite;
+      else if (b.dataset.bbild !== undefined) { pickImage(bi); return; }
       else if (b.dataset.bsave !== undefined) { await saveBlock(bl); return; }
       else if (b.dataset.bprogkopf !== undefined) { bl.code = KOPF_T1 + (String(bl.code || '').replace(/^%[^\n]*\n(G17[^\n]*\n)?(T\d[^\n]*\n)?(S\d[^\n]*\n)?/, '') || 'G0 X20 Y40 Z2\nG1 Z-2 F150\nG1 X80 F300\nG0 Z50\nM30'); focusBlock = bi; }
       else if (b.dataset.browAdd !== undefined) { bl.rows.push(['', '']); focusBlock = bi; }
@@ -635,6 +665,58 @@
     }
     else if (b.id === 'efCheck') { results[s.id] = checkStep(s); renderTree(); $('efRes').innerHTML = resHtml(results[s.id]); }
   });
+  /* ---------- Bild-Block: Datei laden, verkleinern, als data-URL einbetten ---------- */
+  async function imageToData(file) {
+    if (!file || !/^image\//.test(file.type)) throw new Error('Keine Bilddatei.');
+    if (file.type === 'image/svg+xml' || file.type === 'image/gif') {   // Vektorgrafik/Animation unverändert übernehmen
+      if (file.size > 1.5e6) throw new Error('Die Datei ist größer als 1,5 MB.');
+      return await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); });
+    }
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('Das Bild lässt sich nicht lesen.')); i.src = url; });
+      const k = Math.min(1, 1400 / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+      const g = c.getContext('2d'); g.drawImage(img, 0, 0, c.width, c.height);
+      // Bildschirmfotos/Zeichnungen mit Transparenz bleiben PNG, Fotos werden JPEG (deutlich kleiner)
+      const px = g.getImageData(0, 0, c.width, c.height).data; let alpha = false;
+      for (let i = 3; i < px.length; i += 4 * 97) if (px[i] < 250) { alpha = true; break; }
+      const png = c.toDataURL('image/png');
+      if (alpha) return png;
+      const jpg = c.toDataURL('image/jpeg', 0.86);
+      return jpg.length < png.length * 0.8 ? jpg : png;
+    } finally { URL.revokeObjectURL(url); }
+  }
+  async function setImage(bi, file) {
+    const s = curStep(), bl = s.blocks[bi]; if (!bl || bl.type !== 'bild') return;
+    try { bl.src = await imageToData(file); if (!bl.alt && file.name) bl.alt = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' '); }
+    catch (err) { await confirmDlg('Bild einfügen', esc(err.message || 'Das Bild konnte nicht geladen werden.'), 'OK'); return; }
+    focusBlock = bi; delete results[s.id]; changed({ noTree: true }); renderForm();
+  }
+  function pickImage(bi) {
+    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/png,image/jpeg,image/webp,image/gif,image/svg+xml';
+    inp.addEventListener('change', () => { if (inp.files && inp.files[0]) setImage(bi, inp.files[0]); });
+    inp.click();
+  }
+  $('edForm').addEventListener('dragover', e => { if (e.target.closest('.bk-img')) { e.preventDefault(); e.target.closest('.bk-img').classList.add('drop'); } });
+  $('edForm').addEventListener('dragleave', e => { const z = e.target.closest('.bk-img'); if (z) z.classList.remove('drop'); });
+  $('edForm').addEventListener('drop', e => {
+    const z = e.target.closest('.bk-img'); if (!z) return;
+    e.preventDefault(); z.classList.remove('drop');
+    const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f) setImage(+z.closest('.bk').dataset.bi, f);
+  });
+  document.addEventListener('paste', e => {
+    const z = document.activeElement && document.activeElement.closest && document.activeElement.closest('.bk-img');
+    const bk = z ? z.closest('.bk') : (focusPasteBild !== null ? document.querySelector(`.bk[data-bi="${focusPasteBild}"]`) : null);
+    if (!bk || !e.clipboardData) return;
+    const it = [...e.clipboardData.items].find(x => x.kind === 'file' && /^image\//.test(x.type));
+    if (!it) return;
+    e.preventDefault(); setImage(+bk.dataset.bi, it.getAsFile());
+  });
+  // zuletzt angeklickter Bild-Block nimmt Strg+V entgegen
+  let focusPasteBild = null;
+  $('edForm').addEventListener('pointerdown', e => { const z = e.target.closest('.bk-img'); focusPasteBild = z ? +z.closest('.bk').dataset.bi : null; });
   function wrap(k, ta) {
     const a = ta.selectionStart, z = ta.selectionEnd, t = ta.value.slice(a, z) || 'Text';
     const W = {
@@ -748,7 +830,7 @@
     dirty = false; setDirtyUI(); saveDraft(); renderTree();
     msgDlg('Gespeichert', html + `<p>So kommt das Tutorial zu den Schülern: Datei in den Ordner <code>tutorials</code> neben <code>index.html</code> legen.</p>
       <ul><li><b>github.io:</b> Ablegen und hochladen genügt – der Simulator findet die Datei selbst (nach spätestens 10 Minuten).</li>
-      <li><b>Andere Server und Moodle:</b> zusätzlich mit „Liste erstellen…“ die Datei <code>liste.json</code> aktualisieren.</li></ul>`);
+      <li><b>Andere Server und Moodle:</b> zusätzlich den Dateinamen in <code>tutorials/liste.json</code> eintragen.</li></ul>`);
   }
   function download(name, text) {
     const a = document.createElement('a');
@@ -756,43 +838,17 @@
     document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   }
   $('edSave').addEventListener('click', saveFile);
-  document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); saveFile(); } });
-
-  /* ---------- liste.json ---------- */
-  $('edList').addEventListener('click', async () => {
-    const dirOk = 'showDirectoryPicker' in window;
-    let known = [];
-    try { const r = await fetch('tutorials/liste.json', { cache: 'no-cache' }); if (r.ok) { const l = await r.json(); known = Array.isArray(l) ? l : (l.dateien || []); } } catch (e) { /* ohne Server */ }
-    if (!known.includes(fileOf())) known.push(fileOf());
-    const v = await dlg('Liste der Tutorials', `<p>Die Datei <code>tutorials/liste.json</code> nennt alle Tutorialdateien im Ordner. Auf github.io wird sie nicht gebraucht, auf anderen Servern und in Moodle schon.</p>
-      ${dirOk ? '<p><b>Am einfachsten:</b> „Ordner wählen“ und den Ordner <code>tutorials</code> auswählen. Die Liste wird aus den Dateien darin erstellt und dort gespeichert.</p>' : ''}
-      <p>${dirOk ? 'Oder die Dateinamen hier eintragen' : 'Trage die Dateinamen ein'} (eine je Zeile) und die Liste herunterladen:</p>
-      <textarea class="ef-a ef-code" id="edListTa" rows="6">${esc(known.join('\n'))}</textarea>`,
-      [{ t: 'Abbrechen', v: null }, ...(dirOk ? [{ t: 'Ordner wählen…', v: 'dir' }] : []), { t: 'Liste herunterladen', v: 'dl', cls: 'go' }]);
-    if (v === 'dl') {
-      const names = ($('edListTa') ? $('edListTa').value : known.join('\n')).split('\n').map(x => x.trim()).filter(x => /\.json$/i.test(x) && x !== 'liste.json');
-      download('liste.json', JSON.stringify(names, null, 1));
-    } else if (v === 'dir') {
-      try {
-        const d = await window.showDirectoryPicker({ mode: 'readwrite' });
-        const names = [];
-        for await (const [n, h] of d.entries()) if (h.kind === 'file' && /\.json$/i.test(n) && n !== 'liste.json') names.push(n);
-        names.sort();
-        const fh = await d.getFileHandle('liste.json', { create: true }); const w = await fh.createWritable(); await w.write(JSON.stringify(names, null, 1)); await w.close();
-        msgDlg('Liste gespeichert', `<p><code>liste.json</code> im Ordner „${esc(d.name)}“ nennt jetzt ${names.length} ${names.length === 1 ? 'Tutorial' : 'Tutorials'}:</p><ul>${names.map(n => `<li>${esc(n)}</li>`).join('')}</ul>${names.includes(fileOf()) ? '' : `<p>Das aktuelle Tutorial (<code>${esc(fileOf())}</code>) liegt noch nicht in diesem Ordner – erst speichern, dann die Liste neu erstellen.</p>`}`);
-      } catch (e) { if (e.name !== 'AbortError') msgDlg('Nicht möglich', `<p>${esc(e.message)}</p>`); }
-    }
-  });
+  document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && document.body.dataset.view === 'tutorial') { e.preventDefault(); saveFile(); } });
 
   /* ---------- Hilfe ---------- */
-  $('edInfo').addEventListener('click', () => msgDlg('Tutorial-Editor – so funktioniert er', `
+  $('edInfo').addEventListener('click', () => document.body.dataset.view === 'tutorial' && msgDlg('Tutorial-Editor – so funktioniert er', `
     <p><b>Aufbau:</b> Links stehen die Kapitel und Schritte. „+ Kapitel“, „+ Info“, „+ Aufgabe“ und „+ Projekt“ fügen nach der Auswahl ein, ↑ ↓ verschieben (auch in ein anderes Kapitel).</p>
     <p><b>Schrittarten:</b> <i>Info</i> erklärt, optional mit Programmbeispiel. <i>Aufgabe</i>: einen oder wenige Sätze ergänzen – geprüft wird die Werkzeugbahn gegen die Musterlösung. <i>Projekt</i>: ganzes Programm nach Zeichnung – geprüft wird das fertige Werkstück, der Weg ist frei.</p>
     <p><b>Seiteninhalt:</b> Jede Seite besteht aus Blöcken, die du oben unter „Einfügen“ nacheinander hinzufügst: Überschrift, Text, Merke, Formel, Tabelle, <i>Ausführliche Erklärung</i> (über „★ Gespeicherte Blöcke“: eigene, bearbeitbare Kopie aus der Befehlsübersicht – wird im Tutorial gespeichert) und <i>Befehl aus der Befehlsübersicht</i> (erscheint genau wie dort, mit Beispielcode, und bleibt immer aktuell). Ein <i>Programmbeispiel</i> wird wahlweise mit Code auf der Seite und/oder automatisch in der Vorschau. Mit ↑ ↓ ordnest du die Blöcke, ★ speichert einen Block (danach oben unter „Gespeicherte Blöcke“ wählbar; abgelegt als Datei <code>bausteine/bausteine.json</code> im Projektordner), ⧉ dupliziert, ✕ entfernt.</p>
-    <p><b>Aufgaben-Baukasten:</b> Unten „Baukasten“ öffnet eine eigene Seite. Dort wählst du die Bestandteile einer Projektaufgabe (Kontur, Taschen, Bohrungen, Aufrufarten, Stufe) und bekommst Aufgabe, Zeichnung, Musterlösung und eine Nummer. Die Nummer trägst du bei einem Projekt unter „Aufgabe aus Nummer“ ein.</p>
+    <p><b>Aufgaben-Baukasten:</b> Die Karte auf der Startseite (oder „Baukasten …“ bei einem Projekt) öffnet den Baukasten. Dort wählst du die Bestandteile einer Projektaufgabe (Kontur, Taschen, Bohrungen, Aufrufarten, Stufe) und bekommst Aufgabe, Zeichnung, Musterlösung und eine Nummer. „In Tutorial übernehmen“ legt daraus ein Projekt an oder ersetzt das gewählte; alternativ die Nummer bei einem Projekt unter „Aufgabe aus Nummer“ eintragen.</p>
     <p><b>Vorschau:</b> rechts läuft der echte Simulator mit deinem Tutorial. Dort kannst du Aufgaben direkt ausprobieren – es wird nichts gespeichert.</p>
     <p><b>Prüfen:</b> „Schritt prüfen“ bzw. „Alles prüfen“ kontrolliert, ob Programmbeispiele laufen und Musterlösungen angenommen werden.</p>
-    <p><b>Speichern:</b> erzeugt <code>name.json</code>. Diese Datei in den Ordner <code>tutorials</code> legen. Auf github.io findet der Simulator sie selbst; sonst mit „Liste erstellen…“ die <code>liste.json</code> aktualisieren. Liegt nur ein Tutorial im Ordner, startet es direkt, bei mehreren wählen die Schüler.</p>
+    <p><b>Speichern:</b> erzeugt <code>name.json</code>. Diese Datei in den Ordner <code>tutorials</code> legen. Auf github.io findet der Simulator sie selbst; sonst den Dateinamen in <code>tutorials/liste.json</code> eintragen. Liegt nur ein Tutorial im Ordner, startet es direkt, bei mehreren wählen die Schüler.</p>
     <p><b>Zwischenstand:</b> Der Editor merkt sich deine Arbeit im Browser, auch ohne Speichern. Zum Weitergeben und Sichern aber immer „Speichern“.</p>`));
 
   /* ---------- Untere Leiste: Speichern-Status, Vollbild, Einstellungen ---------- */
@@ -800,7 +856,7 @@
     const b = $('edSave'), name = fileName || fileOf();
     b.classList.toggle('dirty', dirty);
     b.title = dirty ? `Ungespeicherte Änderungen – als ${name} speichern (Strg+S)` : `Als ${name} speichern (Strg+S)`;
-    document.title = `${dirty ? '● ' : ''}${name} – Tutorial-Editor`;
+    if (document.body.dataset.view === 'tutorial') document.title = `${dirty ? '● ' : ''}${name} – CNC-Lab-Editor`;
   }
   {
     const d = document, el = d.documentElement, b = $('edFull');
@@ -833,7 +889,7 @@
     const body = () => `<div class="edset">
       <div class="edset-r"><div><b>Farbschema</b><span>gilt auch für den Simulator</span></div>${seg('theme', [['light', 'Hell'], ['grey', 'Grau'], ['dark', 'Dunkel'], ['system', 'System']], themePref())}</div>
       <div class="edset-r"><div><b>Akzentfarbe</b><span>gilt auch für den Simulator</span></div>${seg('accent', [['green', 'Grün'], ['orange', 'Orange']], document.documentElement.dataset.accent === 'orange' ? 'orange' : 'green')}</div>
-      <div class="edset-r"><div><b>Vorschau</b><span>rechts neben dem Formular oder in eigenem Fenster</span></div>${seg('prev', [['an', 'Anzeigen'], ['aus', 'Ausblenden'], ['fenster', 'Eigenes Fenster']], detached() ? 'fenster' : $('edPrevTog').getAttribute('aria-pressed') === 'true' ? 'an' : 'aus')}</div>
+      <div class="edset-r"><div><b>Vorschau</b><span>rechts neben dem Formular oder in eigenem Fenster</span></div>${seg('prev', [['an', 'Anzeigen'], ['aus', 'Ausblenden'], ['fenster', 'Eigenes Fenster']], detached() ? 'fenster' : $('edMain').classList.contains('noprev') ? 'aus' : 'an')}</div>
       <div class="edset-r"><div><b>Gespeicherte Blöcke</b><span>${whereTxt()}</span></div><button type="button" class="btn" data-sv>Verwalten …</button></div>
     </div>`;
     const B = $('edDlgB');
@@ -850,8 +906,43 @@
     dlg('Einstellungen', body(), [{ t: 'Schließen', v: true, cls: 'go' }]).then(() => B.removeEventListener('click', onClick));
   });
 
-  window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+  window.addEventListener('beforeunload', e => { if (dirty || (typeof BEDIT !== 'undefined' && BEDIT.dirty())) { e.preventDefault(); e.returnValue = ''; } });
+
+  /* ---------- Ansichten: Start, Tutorials, Befehle (Baukasten ist eine eigene Seite) ---------- */
+  const VIEWS = { start: ['edStartWrap', 'stKeys'], tutorial: ['edMain', 'edKeys'], baukasten: ['bkMain', 'bkKeys'], befehle: ['beMain', 'beKeys'] };
+  function startInfo() {
+    $('stEdTut').textContent = `Zuletzt: ${K.titel || 'Tutorial'}${dirty ? ' · nicht gespeichert' : ''}`;
+    if (typeof BEDIT !== 'undefined') $('stEdCmd').textContent = BEDIT.summary();
+    if (typeof BKED !== 'undefined') $('stEdBk').textContent = BKED.summary();
+  }
+  function showView(v, push = true) {
+    if (!VIEWS[v]) v = 'start';
+    for (const [k, ids] of Object.entries(VIEWS)) for (const id of ids) $(id).hidden = k !== v;
+    $(VIEWS[v][1]).appendChild(document.querySelector('.rbtns'));     // Einstellungen, Hilfe, Vollbild in die sichtbare Leiste
+    document.body.dataset.view = v;
+    for (const b of document.querySelectorAll('.softkeys [data-view]')) { if (b.dataset.view === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }
+    document.title = v === 'start' ? 'CNC-Lab-Editor' : { tutorial: 'Tutorials', baukasten: 'Aufgaben-Baukasten', befehle: 'Befehle' }[v] + ' – CNC-Lab-Editor';
+    if (push && location.hash.slice(1) !== (v === 'start' ? '' : v)) history.pushState(null, '', v === 'start' ? location.pathname + location.search : '#' + v);
+    if (v === 'start') startInfo();
+    if (v === 'befehle' && typeof BEDIT !== 'undefined') BEDIT.enter();
+    if (v === 'baukasten' && typeof BKED !== 'undefined') BKED.enter();
+    if (v === 'tutorial') schedulePreview(true);
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-view]'); if (!b || b.tagName === 'A') return;
+    showView(b.dataset.view);
+  });
+  window.addEventListener('popstate', () => showView(location.hash.slice(1) || 'start', false));
+
+  // Hilfsfunktionen für den Befehle-Editor (js/befehle-editor.js)
+  window.EDAPI = { esc, clone, run, fmtP, check, STATES, dlg, msgDlg, confirmDlg, download, tbar, wys, cleanHtml, wysCmd, showView, startInfo, takeGen, kursTitel: () => K.titel || 'Tutorial' };
+
   renderTree(); renderForm();
   if (dirty) setDirtyUI();
   svInit().then(() => { if (sel.kind === 'step') renderForm(); });
+  document.addEventListener('DOMContentLoaded', () => {
+    const nr = new URLSearchParams(location.search).get('nummer');      // Aufruf mit editor.html?nummer=… öffnet die Aufgabe im Baukasten
+    if (nr && typeof BKED !== 'undefined') BKED.load(nr);
+    showView(location.hash.slice(1) || (nr ? 'baukasten' : 'start'), false);
+  });
 })();

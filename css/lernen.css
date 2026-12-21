@@ -231,6 +231,8 @@ textarea.ans:focus { box-shadow: 0 0 0 3px var(--accent-line); }
 html.vorschau .softkeys .sk-home, html.vorschau .softkeys .sk-help, html.vorschau #kkReset { visibility: hidden; }
 html.vorschau #scr-tutorial .lnav { display: none; }
 html.vorschau #scr-tutorial .cols { grid-template-columns: minmax(0, 1fr) !important; }
+html.vorschau-befehle #scr-befehle .lnav { display: none; }
+html.vorschau-befehle #scr-befehle .cols { grid-template-columns: minmax(0, 1fr) !important; }
 .kprog { margin: 14px 0; }
 .kprog-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
 .kprog-h b { font-size: 15.5px; }
@@ -241,3 +243,15 @@ html.vorschau #scr-tutorial .cols { grid-template-columns: minmax(0, 1fr) !impor
 .kdtab th { text-align: left; font: 600 12px var(--f-ui); color: var(--muted); padding: 4px 12px 4px 0; }
 .kdtab td { font-family: var(--f-mono); padding: 3px 14px 3px 0; }
 .kdtab td:last-child { font-family: var(--f-ui); color: var(--muted); font-size: 13px; }
+
+/* Bild-Baustein im Tutorial */
+.kbild { margin: 14px 0; }
+.kbild img { display: block; max-width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); background: var(--win-2); cursor: zoom-in; }
+.kbild-halb { max-width: 50%; }
+.kbild-drittel { max-width: 33.3%; }
+@media (max-width: 700px) { .kbild-halb, .kbild-drittel { max-width: 100%; } }
+.kbild figcaption { margin-top: 6px; font-size: 13px; color: var(--muted); }
+.kbild-zoom { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 24px; background: rgba(0, 0, 0, .78); cursor: zoom-out; }
+.kbild-zoom[hidden] { display: none; }
+.kbild-zoom img { max-width: 100%; max-height: 100%; border-radius: 6px; box-shadow: 0 12px 40px rgba(0, 0, 0, .5); background: #fff; }
+.kbild-zoom figcaption { position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; color: #eee; font-size: 14px; }

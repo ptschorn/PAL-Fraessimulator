@@ -915,10 +915,10 @@
       try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch (e) { /* ohne Speicher */ }
       const data = {}; for (const k of ownKeys()) data[k] = localStorage.getItem(k);
       const ver = (document.querySelector('.about dd') || {}).textContent || '';
-      const blob = new Blob([JSON.stringify({ app: 'PAL-Frässimulator', version: ver, date: new Date().toISOString(), data }, null, 1)], { type: 'application/json' });
+      const blob = new Blob([JSON.stringify({ app: 'CNC-Lab', version: ver, date: new Date().toISOString(), data }, null, 1)], { type: 'application/json' });
       const d = new Date(), p2 = x => String(x).padStart(2, '0');
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-      a.download = `PAL-Fraessimulator-Sicherung-${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}.json`;
+      a.download = `CNC-Lab-Sicherung-${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}.json`;
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
       msg('Sicherung wurde heruntergeladen.');
     });
@@ -935,7 +935,7 @@
     $('setImportFile').addEventListener('change', async e => {
       const f = e.target.files && e.target.files[0]; if (!f) return;
       let j; try { j = JSON.parse(await f.text()); } catch (er) { msg('Die Datei ist keine gültige Sicherung.'); return; }
-      if (!j || j.app !== 'PAL-Frässimulator' || !j.data || typeof j.data !== 'object') { msg('Die Datei ist keine Sicherung des PAL-Frässimulators.'); return; }
+      if (!j || !['CNC-Lab', 'PAL-Frässimulator'].includes(j.app) || !j.data || typeof j.data !== 'object') { msg('Die Datei ist keine Sicherung von CNC-Lab.'); return; }
       pendingImp = j; $('setImport').textContent = 'Laden bestätigen'; $('setImport').classList.add('btn-warn');
       msg(`Sicherung vom ${j.date ? new Date(j.date).toLocaleString('de-DE') : '?'}${j.version ? ' (Version ' + j.version + ')' : ''}: Die aktuellen Daten werden ersetzt. Zum Laden „Laden bestätigen“ antippen.`);
       setTimeout(resetImp, 15000);

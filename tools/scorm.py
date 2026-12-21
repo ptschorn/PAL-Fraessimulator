@@ -3,7 +3,7 @@
 
     python tools/scorm.py
 
-Ergebnis: SCORM/PAL-Fraessimulator-SCORM-<Version>.zip
+Ergebnis: SCORM/CNC-Lab-SCORM-<Version>.zip
 Das Paket ist der normale Simulator plus Moodle-Anbindung (tools/scorm/scorm.js): Programme,
 Einrichtung und Lernfortschritt werden pro Person in Moodle gespeichert. Der Editor gehört nicht dazu.
 Die normale Version im Projektordner wird nicht verändert.
@@ -20,7 +20,7 @@ from version import current  # noqa: E402
 
 # was ins Paket gehört
 INCLUDE_DIRS = ['css', 'img', 'js', 'tutorials']
-EXCLUDE = {'css/editor.css', 'js/editor.js', 'js/baukasten-seite.js', 'js/lernen/baukasten.js'}
+EXCLUDE = {'css/editor.css', 'js/editor.js', 'js/baukasten-editor.js', 'js/befehle-editor.js', 'js/lernen/baukasten.js'}
 EXTRA = {'js/scorm.js': 'tools/scorm/scorm.js', 'js/lz-string.min.js': 'tools/scorm/lz-string.min.js'}
 
 INLINE = """<script>
@@ -89,9 +89,9 @@ def manifest(version, names):
   </metadata>
   <organizations default="ORG_PAL">
     <organization identifier="ORG_PAL">
-      <title>PAL-Frässimulator</title>
+      <title>CNC-Lab</title>
       <item identifier="ITEM_PAL" identifierref="RES_PAL">
-        <title>PAL-Frässimulator</title>
+        <title>CNC-Lab</title>
       </item>
     </organization>
   </organizations>
@@ -111,7 +111,7 @@ def main():
     fs = files()
     names = list(fs) + ['index.html']
     os.makedirs(os.path.join(ROOT, 'SCORM'), exist_ok=True)
-    target = os.path.join(ROOT, 'SCORM', f'PAL-Fraessimulator-SCORM-{version}.zip')
+    target = os.path.join(ROOT, 'SCORM', f'CNC-Lab-SCORM-{version}.zip')
     with zipfile.ZipFile(target, 'w', zipfile.ZIP_DEFLATED) as z:
         z.writestr('imsmanifest.xml', manifest(version, names))
         z.writestr('index.html', index)

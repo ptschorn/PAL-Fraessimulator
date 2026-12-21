@@ -1,5 +1,5 @@
 @echo off
-rem PAL-Fraessimulator lokal starten (Doppelklick im Explorer)
+rem CNC-Lab lokal starten (Doppelklick im Explorer)
 rem Startet den lokalen Server (lokal-server.py) und oeffnet den Browser.
 rem Beenden: dieses Fenster schliessen oder Strg+C druecken.
 chcp 65001 >nul
