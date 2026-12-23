@@ -9,7 +9,8 @@ body.dreh .editor { touch-action: auto; }
 .softkeys.dkeys a.sk { display: flex; align-items: center; justify-content: center; text-decoration: none; }
 
 /* Positionsanzeige ohne Y */
-.dro.ddro { grid-template-rows: auto auto auto auto; }
+.dro.ddro { grid-template-rows: repeat(5, auto); }
+.dro [hidden] { display: none; }
 
 /* Werkzeugskizze (Rahmen wie beim Fräsen über #tdSketch svg) */
 #tdSketch svg { max-width: 214px; }

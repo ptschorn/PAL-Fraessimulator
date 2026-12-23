@@ -51,7 +51,7 @@ js/sim/                    Oberfläche, gemeinsam für Fräsen und Drehen (Masch
   befehle-laden.js         lädt Befehle und Grafiken beim Start und startet danach die übrigen Skripte
 js/sim/ nur Fräsen:        werkzeuge.js, rohteil.js, volumen.js (3D-Modell in Hintergrund-Threads), ansicht2d.js, ansicht3d.js (WebGPU), ton.js
 js/fertigteil.js           Fräsen: exaktes Fertigteil (Manifold) für „Bauteil berechnen“ und STL
-js/dreh/ nur Drehen:       werkzeuge.js, rohteil.js, material.js (Werkstoff im Halbschnitt), ansicht.js (2D und 3D mit WebGL2)
+js/dreh/ nur Drehen:       werkzeuge.js, rohteil.js, material.js (Werkstoff im Halbschnitt), fraesmodell.js (räumlicher Abtrag angetriebener Werkzeuge; Sätze in G17/G19 rechnet js/pal-kern.js), fertigteil.js (exaktes Bauteil beim Herausnehmen, mit js/fertigteil.js und Manifold), ansicht.js (2D und 3D mit WebGL2), maschine.js (Schrägbett-Drehmaschine mit Revolver, Reitstock, Verkleidung mit Schiebetür und Bedienpult; in 3D ist die Werkzeugebene damit um 45° nach hinten gekippt)
 js/hilfe.js, js/start.js   Anleitung, Startseite
 
 js/lernen/befehlsseite.js  Befehlsübersicht, gemeinsam für Fräsen und Drehen: Seite, Suche, Darstellung eines Befehls, Steuerung der Vorschau
@@ -96,6 +96,7 @@ node tests/test-fraesteile.js  Fräsen: Werkstück jedes Befehls und Zyklus gege
 node tests/test-drehteile.js   Drehen: Werkstück jedes Befehls und Zyklus gegen das Sollprofil
 node tests/test-hilfe.js       Befehlshilfe und Tastenfeld: jeder unterstützte Befehl hat Taste, Hilfe und Skizze
 node tests/test-grafik.js      Grafik-Editor: jeder Baustein lässt sich zeichnen, verschieben und in der Größe ziehen
+node tests/test-drehfraesen.js Drehen: angetriebene Werkzeuge (G17, G19), Umspannen (G30), Pinole, Werkzeugkorrektur – Beispiele nach Tabellenbuch
 node tests/test-drehen.js      Drehen: alle Beispiele und Beispielprojekte ohne Fehler, Eilgang im Werkstoff oder Futterkollision
 node tests/test-baukasten.js   Aufgaben-Baukasten: Musterlösungen, Nummern, feste Nummern bleiben gleich (--viel: alle Kombinationen)
 ```

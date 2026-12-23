@@ -64,7 +64,7 @@ const PAL_FACTORY = () => {
       sh: { x: 0, y: 0, z: 0 }, phi: 0, mx: 1, my: 1, R: null, sw: null,
       feedMode: 94, spMode: 97, F: 0, S: 0, spindle: 'M5', coolant: false, tool: -1, preT: null, preTR: undefined, preTL: undefined,
       TR: 0, TL: 0, comp: 40, N: null, pole: null, cycle: null, maxRpm: cfg.maxRpm,
-      inch: false, ktz: null, cap: null
+      inch: false, ktz: null, cap: null, ...cfg.start        // start: Anfangszustand, wenn das Programm nur ein Abschnitt ist (js/dreh/kern.js)
     };
     // Nullpunkttabelle als Kopie: G51 darf sie für dieses Programm ändern, die Einstellungen bleiben unberührt
     const zeroT = {}; for (const k in cfg.zero) zeroT[k] = { ...cfg.zero[k] };
@@ -1485,7 +1485,7 @@ const PAL_FACTORY = () => {
       }
 
       // ---- Programmsteuerung
-      if (has(22) && prog.unterprogramm(ln, W) === 'end') return 'end';
+      if (has(22) && prog.unterprogramm(ln, W, S) === 'end') return 'end';
       if (has(23) && prog.wiederholung(ln, S) === 'end') return 'end';
       if (ms.includes(17)) return 'ret';
       if (ms.includes(30) || ms.includes(2)) return 'end';
@@ -1495,7 +1495,7 @@ const PAL_FACTORY = () => {
     let aborted = false;
     try {
       ended = prog.haupt() === 'end';
-      if (!ended && executed.size > 0) msg('warn', null, 'Programmende M30 fehlt.');
+      if (!ended && executed.size > 0 && !cfg.start) msg('warn', null, 'Programmende M30 fehlt.');
       if (st.comp !== 40 && kontur.leer()) msg('warn', null, 'Radiuskorrektur am Programmende nicht mit G40 abgewählt.');
       kontur.flush();
     } catch (e) {
@@ -1504,7 +1504,7 @@ const PAL_FACTORY = () => {
       const n = msgs.length; kontur.rest(); msgs.length = n;     // Folgemeldungen der unvollständigen Kontur weglassen
       msg('info', null, 'Die Simulation läuft bis zum fehlerhaften Satz.');
     }
-    return { moves, msgs, stops: stops.sort((a, b) => a.t - b.t), total: t, aborted, blocks: executed.size, lastLine, threads, contours };
+    return { moves, msgs, stops: stops.sort((a, b) => a.t - b.t), total: t, aborted, blocks: executed.size, lastLine, threads, contours, ende: st };
   }
 
   function toWks(f, p) {

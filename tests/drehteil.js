@@ -7,20 +7,21 @@ const DREH = global.DREH = global.DREH || require(js('dreh/kern.js'));
 const DMAT = require(js('dreh/material.js'));
 const STOCK = { D: 50, L: 100, di: 0, E: 30, planz: 1 };
 function turn(code, stock = STOCK, tools = DREH.DEFAULT_TOOLS) {
-  const r = DREH.run(code, { stock, tools }), g = DMAT.create(stock), flags = new Set();
+  const r = DREH.run(code, { stock, tools }), flags = new Set(), formen = {}; let g = DMAT.create(stock), wz = r.wz;
   for (const m of r.moves) {
-    if (!m.tool) continue;
-    const sh = DREH.toolShape(tools[m.tool]);
-    const cut = (m.pitch ? DMAT.sweepThread(g, sh, m.a, m.b, m.pitch, 0) : DMAT.sweep(g, sh, m.a, m.b)) * g.h * g.h, wo = ` in Zeile ${m.line + 1}`;
-    if (m.kind === 'G0' && cut > 0.2) flags.add('Eilgang im Werkstoff' + wo);
-    if (cut > 0.02 && !m.spin) flags.add('Schnitt bei stehender Spindel' + wo);
-    if (DMAT.chuckHit(g, sh, m.a, m.b)) flags.add('Kollision mit dem Futter' + wo);
+    const tl = tools[m.tool], sh = tl && (formen[m.tool] || (formen[m.tool] = DREH.toolShape(tl))), e = DMAT.bewegen(g, m, tl, sh, 0, 1), wo = ` in Zeile ${m.line + 1}`;
+    g = e.g; if (m.um) wz = r.moves[Math.min(r.moves.length - 1, r.moves.indexOf(m) + 1)].wz;
+    if (m.kind === 'G0' && e.weg > (m.fr ? 0.6 : 0.2)) flags.add('Eilgang im Werkstoff' + wo);
+    if (e.weg > (m.fr ? 0.2 : 0.02) && !m.spin) flags.add('Schnitt bei stehender Spindel' + wo);
+    if (e.futter) flags.add('Kollision mit dem Futter' + wo);
+    if (e.pinole) flags.add('Kollision mit der Pinole' + wo);
   }
-  const col = z => Math.floor((z + r.wz - g.z0) / g.h), an = (i, j) => i >= 0 && i < g.nz && g.cells[j * g.nz + i];
+  const col = z => Math.floor((z + wz - g.z0) / g.h), an = (i, j) => i >= 0 && i < g.nz && g.cells[j * g.nz + i];
   return {
     r, g, flags: [...flags], bad: r.msgs.filter(m => m.lvl !== 'info'),
     ra: z => { const i = col(z); for (let j = g.nr - 1; j >= 0; j--) if (an(i, j)) return (j + 1) * g.h; return 0; },
     ri: z => { const i = col(z); for (let j = 0; j < g.nr; j++) if (an(i, j)) return j * g.h; return 0; },
+    raum: (x, y, z) => DFR.fest(g, x, y, z + wz),          // Werkstoff an der Stelle (mit angetriebenen Werkzeugen)
     fest: (z, x) => !!an(col(z), Math.min(g.nr - 1, Math.floor(x / g.h)))
   };
 }

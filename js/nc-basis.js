@@ -22,8 +22,10 @@ const NC_FACTORY = () => {
     }
     return { code: out, unclosed: depth > 0 };
   }
-  /* Zerleger für einen Adressvorrat addr; beispiel und wo erscheinen in den Fehlermeldungen */
-  function zerleger({ addr, beispiel = 'X10', wo = 'in dieser Version' }) {
+  /* Zerleger für einen Adressvorrat addr; beispiel und wo erscheinen in den Fehlermeldungen,
+     woerter: Schlüsselwörter ohne Zahl (z. B. TURN) */
+  function zerleger({ addr, beispiel = 'X10', wo = 'in dieser Version', woerter = [] }) {
+    const kw = woerter.length ? new RegExp(`(${woerter.join('|')})(?![A-Z0-9])`, 'y') : null;
     const re = /([A-Z]{1,2})\s*=?\s*([+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+))?/y;
     return code => {
       const s = code.toUpperCase().replace(/[–−]/g, '-'), words = [];
@@ -31,6 +33,7 @@ const NC_FACTORY = () => {
       for (;;) {
         while (i < s.length && /\s/.test(s[i])) i++;
         if (i >= s.length) return { words };
+        if (kw) { kw.lastIndex = i; const k = kw.exec(s); if (k) { words.push({ a: k[1], v: 1, wort: true }); i = kw.lastIndex; continue; } }
         re.lastIndex = i;
         const m = re.exec(s);
         if (!m) return { error: `Unverständliches Wort „${s.slice(i).trim().split(/\s+/)[0]}“ – erwartet wird Adressbuchstabe + Zahl, z. B. ${beispiel}.` };
@@ -41,8 +44,8 @@ const NC_FACTORY = () => {
     };
   }
   /* Wörter eines Satzes ordnen: W = Adressen mit Wert, gs/ms = G- und M-Funktionen, Ns = N-Wörter mit ihrer Stelle.
-     nackt(gs, a): Adresse a darf ohne Zahl stehen (z. B. G66 X) */
-  function satz(words, nackt = () => false) {
+     nackt(gs, a): Adresse a darf ohne Zahl stehen (z. B. G66 X), mehrM: weitere erlaubte M-Funktionen */
+  function satz(words, nackt = () => false, mehrM = []) {
     const W = {}, gs = [], ms = [], Ns = [];
     let gIdx = -1;
     words.forEach((w, i) => {
@@ -53,9 +56,9 @@ const NC_FACTORY = () => {
       else W[w.a] = w.v;
     });
     for (const w of words) if (w.bare && !nackt(gs, w.a)) throw `Bei Adresse ${w.a} fehlt der Zahlenwert.`;
-    if (Ns.length > 1 && !gs.includes(23)) throw 'Adresse N ist im Satz doppelt programmiert.';
+    if (Ns.length > 1 && !gs.includes(23) && !gs.includes(22)) throw 'Adresse N ist im Satz doppelt programmiert.';
     for (const g of gs) if (!Number.isInteger(g) || g < 0) throw `G${fmt(g)} ist keine gültige G-Funktion.`;
-    for (const m of ms) if (!MFUNK.alle.includes(m)) throw `M${fmt(m)} wird in dieser Version nicht unterstützt.`;
+    for (const m of ms) if (!MFUNK.alle.includes(m) && !mehrM.includes(m)) throw `M${fmt(m)} wird in dieser Version nicht unterstützt.`;
     return { W, gs, ms, Ns, gIdx };
   }
 
@@ -104,6 +107,7 @@ const NC_FACTORY = () => {
       for (let ln = from; ln < to; ln++) {
         const r = o.satz(ln);
         if (r === 'end') return 'end';
+        if (r && r.weiter !== undefined) { ln = r.weiter - 1; continue; }      // Satz hat mehrere Zeilen selbst abgearbeitet
         if (r === 'ret') {
           if (art === 'sub') { tiefe--; return 'ret'; }
           if (art === 'main') o.msg('warn', ln, 'M17 (Unterprogrammende) im Hauptprogramm.');
@@ -114,24 +118,32 @@ const NC_FACTORY = () => {
       return undefined;
     }
     const mal = (n, fn) => { for (let k = 0; k < (n > 0 ? n : 1); k++) if (fn() === 'end') return 'end'; return undefined; };
+    /* Zeilen la … lb zu zwei Satznummern im Programmteil s0 … s1 */
+    function bereich(ln, rng, s0, s1, was) {
+      let la = -1, lb = -1;
+      for (let k = s0; k < s1; k++) { const n = nr(k); if (n === rng[0] && la < 0) la = k; if (n === rng[1] && lb < 0) lb = k; }
+      if (la < 0 || lb < 0) o.fail(ln, `${was}: Satznummer N${la < 0 ? rng[0] : rng[1]} nicht gefunden.`);
+      if (lb < la) o.fail(ln, `${was}: Die Endsatznummer liegt vor der Startsatznummer.`);
+      return [la, lb];
+    }
     return {
+      teilEnde: ln => ende(anfang(ln)),            // erste Zeile hinter dem Programmteil, in dem ln steht
       haupt: () => lauf(0, headers.length ? headers[0] : lines.length, 'main', 0),
-      /* G22 L… H… */
-      unterprogramm(ln, W) {
+      /* G22 L… H…, wahlweise N… N… (nur diese Sätze des Unterprogramms) */
+      unterprogramm(ln, W, S) {
         if (!(W.L >= 0)) o.fail(ln, 'G22: Unterprogrammnummer L fehlt.');
         const von = subs[W.L];
         if (von === undefined) o.fail(ln, `Unterprogramm L${W.L} nicht gefunden. Lege es unterhalb des Hauptprogramms mit einer Kopfzeile %L${W.L} an und beende es mit M17.`);
+        const rng = S ? S.Ns.filter(n => n.i > S.gIdx).map(n => n.v) : [];
+        if (rng.length === 1) o.fail(ln, 'G22: Start- und Endsatznummer angeben, z. B. G22 L10 N20 N50.');
+        if (rng.length === 2) { const [la, lb] = bereich(ln, rng, von, ende(von), 'G22'); return mal(W.H, () => lauf(la, lb + 1, 'teil', ln)); }
         return mal(W.H, () => lauf(von, ende(von), 'sub', ln));
       },
       /* G23 N… N… H… – die Satznummern gelten im selben Programmteil (Hauptprogramm bzw. Unterprogramm) */
       wiederholung(ln, S) {
         const rng = S.Ns.filter(n => n.i > S.gIdx).map(n => n.v);
         if (rng.length !== 2) o.fail(ln, 'G23: Start- und Endsatznummer angeben, z. B. G23 N20 N50.');
-        const s0 = anfang(ln), s1 = ende(s0);
-        let la = -1, lb = -1;
-        for (let k = s0; k < s1; k++) { const n = nr(k); if (n === rng[0] && la < 0) la = k; if (n === rng[1] && lb < 0) lb = k; }
-        if (la < 0 || lb < 0) o.fail(ln, `G23: Satznummer N${la < 0 ? rng[0] : rng[1]} nicht gefunden.`);
-        if (lb < la) o.fail(ln, 'G23: Die Endsatznummer liegt vor der Startsatznummer.');
+        const s0 = anfang(ln), [la, lb] = bereich(ln, rng, s0, ende(s0), 'G23');
         if (ln >= la && ln <= lb) o.fail(ln, 'G23 darf sich nicht selbst wiederholen.');
         return mal(S.W.H, () => lauf(la, lb + 1, 'rep', ln));
       }
@@ -353,6 +365,7 @@ const NC_FACTORY = () => {
         buf.push(el);
         if (comp === 40 && !el.rn && (!o.warten || nachKorrektur)) flush();
       }
+      let abgewaehlt = false;
       function flush() {
         if (!buf.length) return;
         const list = buf; buf = [];
@@ -415,7 +428,7 @@ const NC_FACTORY = () => {
           if (c) { c.s = { ...cur }; c.e = mitC(c.e, C && cur[C]); emit(c); cur = { ...c.e }; }
         }
         // Abfahren
-        if (!dep) { msg('warn', reg[reg.length - 1].line, `Die ${o.name} wird nicht mit G40 abgewählt.`, 'noG40'); o.setPos(sub2(cur, off)); return; }
+        if (!dep) { if (!abgewaehlt) msg('warn', reg[reg.length - 1].line, `Die ${o.name} wird nicht mit G40 abgewählt.`, 'noG40'); o.setPos(sub2(cur, off)); return; }
         const last = els[els.length - 1];
         if (dep.depart && last) { const t = tanAt(last, true); departPath(dep, cur, t, sideN(t, side), side, emit, off); }
         else emit({ ...dep, type: 'line', s: { ...cur }, e: verschieben(dep.e, off) });   // o.setPos nicht nötig: programmierter Punkt
@@ -441,7 +454,7 @@ const NC_FACTORY = () => {
         if (C) {
           const hWV = a.WV !== undefined ? a.WV : null, hV = hWV !== null ? Math.max(p0[C], hWV) : p0[C];
           if (cur[C] < hV - 1e-9) go('G0', mitC(cur, hV));
-          go('G0', mitC(S, hV));
+          go(act.kind === 'G1' && a.WV === undefined && Math.abs(cur[C] - hT) < 1e-9 ? 'G1' : 'G0', mitC(S, hV));      // steht der Fräser schon auf Tiefe: im Vorschub
           if (hWV !== null && hV > hWV + 1e-9) go('G0', mitC(S, hWV));
           if (a.O !== 2 && Math.abs(cur[C] - hT) > 1e-9) go('G1', mitC(S, hT), act.E || feed);
         } else go('G0', S);
@@ -474,7 +487,7 @@ const NC_FACTORY = () => {
         /* vor Befehlen, die keine offene Korrektur erlauben */
         abschliessen(comp, ln, what) {
           if (comp !== 40) fail(ln, `${what} ist bei aktiver ${o.name} nicht erlaubt – vorher G40 programmieren.`);
-          flush();
+          abgewaehlt = true; try { flush(); } finally { abgewaehlt = false; }      // G40 stand ohne Weg im Satz davor
         },
         /* nach einem Fehler: so viel wie möglich der bis dahin programmierten Bahn zeigen */
         rest() {

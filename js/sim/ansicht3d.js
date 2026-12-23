@@ -415,31 +415,13 @@
       const on = !!PART.shaded;
       BAUTEIL.leiste({ draussen: on, messbar: on && !UI.canvas.hidden, rechnet: partBusy });   // auch in der 2D-Ansicht; Messen nur in 3D
     }
-    function loadManifold() {
-      if (!loadManifold.p) {
-        loadManifold.p = new Promise((res, rej) => {
-          if (self.ManifoldModule) return res();
-          const sc = document.createElement('script');
-          sc.src = 'js/lib/manifold.js'; sc.onload = () => res(); sc.onerror = () => rej(new Error('Die Datei js/lib/manifold.js wurde nicht gefunden.'));
-          document.head.appendChild(sc);
-        }).then(async () => {
-          const b = atob(self.MANIFOLD_WASM_B64), u = new Uint8Array(b.length);
-          for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
-          const w = await self.ManifoldModule({ wasmBinary: u });
-          w.setup();
-          return w;
-        });
-        loadManifold.p.catch(() => { loadManifold.p = null; });
-      }
-      return loadManifold.p;
-    }
     bCalc.addEventListener('click', async () => {
       if (partBusy) return;
       partBusy = true; bCalc.disabled = true; const sp = bCalc.querySelector('span') || bCalc, lbl = sp.textContent; sp.textContent = 'Wird berechnet …';
       try {
         // noch nicht am Programmende: erst bis zum Ende rechnen
         const r = SIM.res, T = SIM.T;
-        const wasm = await loadManifold();
+        const wasm = await PAL_FT.laden();
         await new Promise(res => requestAnimationFrame(() => setTimeout(res, 20)));   // Hinweis zuerst anzeigen
         const st = ST();
         const mesh = PAL_FT.build(wasm, { moves: r.moves.filter(m => m.t0 < T + 1e-9), tools: S.tools, stock: st, outline: PAL.toolOutline });

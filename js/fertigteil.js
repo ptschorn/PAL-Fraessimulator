@@ -15,7 +15,7 @@
   const FUGE = 0.006;                         // dünnere Stege als das Doppelte gelten als weggefräst
   const segs = (r, lo = 24, hi = 256) => r <= TOL ? lo : Math.max(lo, Math.min(hi, Math.ceil(Math.PI / Math.acos(1 - TOL / r))));
 
-  function build(wasm, { moves, tools, stock, outline }) {
+  function build(wasm, { moves, tools, stock, outline, nurKoerper }) {
     const { Manifold, CrossSection } = wasm;
     const S = stock, H = S.H;
     const bb = { x0: S.x0, x1: S.x0 + S.L, y0: S.y0, y1: S.y0 + S.B };
@@ -266,6 +266,13 @@
     }
     flushFlat();
 
+    // nur die Werkzeugkörper als ein Körper (Drehen, js/dreh/fertigteil.js); frei() gibt den Speicher zurück
+    if (nurKoerper) {
+      const teile = groups.flatMap(g => g.parts), leeren = () => { for (const o of garbage) { try { o.delete(); } catch (e) { /* bereits frei */ } } };
+      if (!teile.length) { leeren(); return null; }
+      return { koerper: keep(Manifold.union(teile)), frei: leeren };
+    }
+
     // Rohteil minus Werkzeugkörper, gruppenweise (gleiches Werkzeug hintereinander)
     // Rohteilkörper: Quader, Zylinder (Rund) oder Prisma mit n Ecken (Vieleck, Flächen vorn und hinten parallel zu X)
     let part;
@@ -339,5 +346,26 @@
     return buf;
   }
 
-  return { build, shade, stl };
+  /* Bibliothek Manifold beim ersten Bedarf laden (Browser) */
+  let lib = null;
+  function laden() {
+    if (!lib) {
+      lib = new Promise((res, rej) => {
+        if (self.ManifoldModule) return res();
+        const sc = document.createElement('script');
+        sc.src = 'js/lib/manifold.js'; sc.onload = () => res(); sc.onerror = () => rej(new Error('Die Datei js/lib/manifold.js wurde nicht gefunden.'));
+        document.head.appendChild(sc);
+      }).then(async () => {
+        const b = atob(self.MANIFOLD_WASM_B64), u = new Uint8Array(b.length);
+        for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
+        const w = await self.ManifoldModule({ wasmBinary: u });
+        w.setup();
+        return w;
+      });
+      lib.catch(() => { lib = null; });
+    }
+    return lib;
+  }
+
+  return { build, shade, stl, laden };
 });

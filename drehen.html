@@ -96,6 +96,7 @@
                   <span class="lbl">Ansicht</span>
                   <div class="vgrid">
                     <button class="vb" type="button" id="btnFit" data-close title="Ansicht so einpassen, dass alles zu sehen ist">⤢ Einpassen</button>
+                    <button class="vb" type="button" id="btnWhole" data-close title="Die ganze Maschine zeigen">Ganze Maschine</button>
                     <button class="vb" type="button" id="btnFront" data-close title="3D: Blick von vorn auf die Drehachse">Von vorn</button>
                   </div>
                 </div>
@@ -113,6 +114,8 @@
                   <div class="vgrid">
                     <button class="vb" type="button" id="btnChuck" aria-pressed="true" title="Spannfutter mit Backen">Futter</button>
                     <button class="vb" type="button" id="btnHolder" aria-pressed="true" title="Werkzeughalter zeigen">Halter</button>
+                    <button class="vb" type="button" id="btnMachine" aria-pressed="true" title="Drehmaschine mit Revolver und Reitstock zeigen">Maschine</button>
+                    <button class="vb" type="button" id="btnCabin" aria-pressed="true" title="Kabine: Tür offen (blendet beim Heranzoomen aus), geschlossen, durchsichtig oder aus">Kabine</button>
                   </div>
                 </div>
               </div>
@@ -169,8 +172,9 @@
           <div class="dro ddro" aria-label="Positionsanzeige">
             <span></span><span class="lbl" style="text-align:right">Ist</span><span class="lbl" style="text-align:right">Restweg</span>
             <span class="ax">X</span><span class="v" id="droX">0,000</span><span class="rw" id="rwX">0,000</span>
+            <span class="ax" data-fr hidden>Y</span><span class="v" id="droY" data-fr hidden>0,000</span><span class="rw" id="rwY" data-fr hidden>0,000</span>
             <span class="ax">Z</span><span class="v" id="droZ">0,000</span><span class="rw" id="rwZ">0,000</span>
-            <span class="mks"><span>X als Durchmesser</span><span id="droM"></span></span>
+            <span class="mks"><span id="droXd">X als Durchmesser</span><span id="droM"></span></span>
           </div>
           <div class="techw">
             <div class="tsec" aria-hidden="true"><span>Technologie</span></div>
@@ -396,6 +400,10 @@
         <div class="settxt"><b>Geschwindigkeit beim Start</b><span>Voreinstellung der Abspielgeschwindigkeit</span></div>
         <select id="setSpeed" aria-label="Geschwindigkeit beim Start"><option value="1">1×</option><option value="2">2×</option><option value="5">5×</option><option value="10">10×</option><option value="25">25×</option><option value="50">50×</option><option value="100">100×</option><option value="300">300×</option></select>
       </div>
+      <div class="setrow stack">
+        <div class="settxt"><b>Kabine beim Start</b><span>Verkleidung des Arbeitsraums in der 3D-Ansicht</span></div>
+        <select id="setCabin" data-seg="Wie zuletzt|Tür offen|Geschlossen|Durchsichtig|Aus" aria-label="Kabine beim Start"><option value="last">wie zuletzt</option><option value="auto">Tür offen</option><option value="zu">geschlossen</option><option value="klar">durchsichtig</option><option value="aus">aus</option></select>
+      </div>
       <div class="setrow">
         <div class="settxt"><b>Bei Warnungen anhalten</b><span>Kollision mit dem Futter, Eilgang im Werkstoff oder Schnitt bei stehender Spindel hält die Simulation an</span></div>
         <div class="seg" id="setStopWarn" role="group" aria-label="Bei Warnungen anhalten"><button type="button" data-v="1" aria-pressed="false">Ja</button><button type="button" data-v="0" aria-pressed="true">Nein</button></div>
@@ -441,8 +449,9 @@
       X-Werte sind Durchmesser (bei XI und G91 Radiusmaße), I bei Kreisbögen ist ein Radiusmaß. Der Werkstoff wird als Halbschnitt mit etwa 0,05 mm Raster berechnet.
     </div>
     <dl class="about-meta">
-      <dt>Version</dt><dd>0.5.57</dd>
+      <dt>Version</dt><dd>0.5.62</dd>
       <dt>Entwicklung</dt><dd>Patrick Tschorn</dd>
+      <dt>Bibliotheken</dt><dd>Manifold (Fertigteil-Berechnung) – Apache License 2.0, siehe js/lib/manifold-LICENSE.txt</dd>
       <dt>Hinweis</dt><dd>Lehr- und Übungswerkzeug – ersetzt keine Prüfung an der echten Maschine.</dd>
       <dt>Daten</dt><dd>Fortschritt und Programme werden nur lokal in diesem Browser gespeichert.</dd>
     </dl>
@@ -461,10 +470,15 @@
 </div>
 <script src="js/sim/befehle-laden.js" data-befehle="DBEF=befehle/drehen.json"></script>
 <script data-src="js/nc-basis.js"></script>
+<script data-src="js/pal-kern.js"></script>
 <script data-src="js/dreh/kern.js"></script>
+<script data-src="js/dreh/fraesmodell.js"></script>
 <script data-src="js/dreh/material.js"></script>
+<script data-src="js/fertigteil.js"></script>
+<script data-src="js/dreh/fertigteil.js"></script>
 <script data-src="js/sim/skizze.js"></script>
 <script data-src="js/dreh/hilfe.js"></script>
+<script data-src="js/dreh/maschine.js"></script>
 <script data-src="js/dreh/ansicht.js"></script>
 <script data-src="js/dreh/beispiele.js"></script>
 <script data-src="js/sim/grund.js"></script>

@@ -3,8 +3,13 @@
    Koordinaten intern: Ebene (z, r) – z längs der Drehachse, r = Radius (X-Werte im Programm sind Durchmesser).
    Maschinenkoordinaten: z = 0 an der Spannfläche der Backen (Futteranschlag), positiv zum Reitstock.
    Die Bewegungen beschreiben den Bezugspunkt P des Werkzeugs (theoretische Schneidenspitze bzw. Bohrerspitze).
-   Ausgabe von run(): { moves, msgs, stops, contours, total, … } wie beim Fräsen – Zeiten in Sekunden. */
+   Ausgabe von run(): { moves, msgs, stops, contours, total, … } wie beim Fräsen – Zeiten in Sekunden.
+   Angetriebene Werkzeuge: Sätze zwischen G17/G19 und G18 rechnet der Fräskern (js/pal-kern.js), siehe fraesAbschnitt().
+   Solche Bewegungen tragen m.fr = { e: 17 | 19, R, c, p, q } mit Punkten p, q = [x, y, z] in der Bearbeitungsebene
+   (x Radius, z Maschine; R > 0: y ist die Abwicklung auf dem Mantel mit Radius R; c Drehlage der Spindel in Grad).
+   Umspannen (G30): Bewegung mit m.um = { k } – Werkstück gewendet, z neu = k − z alt; m.sp zählt die Einspannungen. */
 if (typeof NC === 'undefined' && typeof module !== 'undefined') globalThis.NC = require('../nc-basis.js');
+if (typeof PAL === 'undefined' && typeof module !== 'undefined') globalThis.PAL = require('../pal-kern.js');
 const DREH = (() => {
   'use strict';
 
@@ -13,8 +18,12 @@ const DREH = (() => {
   const { P: P2, sub, add, mul, len, unit: norm, cross, dot, dist, tanAt, sideN, elLen, geoPts, offsetGeo, intersect, gekuerztOk } = GEO;
   const ADDR = new Set(['N', 'G', 'M', 'T', 'TC', 'S', 'F', 'E', 'X', 'XA', 'XI', 'Z', 'ZA', 'ZI', 'I', 'IA', 'K', 'KA', 'R', 'AO', 'O',
     'RN', 'D', 'DL', 'RR', 'AS', 'AX', 'AZ', 'AK', 'AE', 'AV', 'H', 'L', 'U', 'V', 'VB', 'DA', 'DR', 'DM', 'ET', 'EB', 'EO', 'LE', 'EP', 'RO', 'LO', 'RG', 'LG',
-    'SX', 'XS', 'ZS', 'Q']);
-  const tokenize = NC.zerleger({ addr: ADDR, beispiel: 'X20', wo: 'beim Drehen in dieser Version' });
+    'SX', 'XS', 'ZS', 'Q', 'TR', 'TL', 'TX', 'TZ', 'RP', 'AP', 'IP', 'CM', 'CR', 'DE', 'C']);
+  // Adressen, die nur in den Fräsebenen G17 und G19 vorkommen, und Schlüsselwörter der Ebenenanwahl
+  const ADDR_FR = ['Y', 'YA', 'YI', 'J', 'JA', 'LP', 'BP', 'AN', 'AI', 'AR', 'QM', 'BA', 'WA', 'CB', 'LZ', 'BZ', 'RZ', 'HA', 'HI', 'AL', 'W', 'OI', 'RI', 'DI', 'WI', 'FP'];
+  const WOERTER = ['TURN', 'GSU', 'DRA', 'HS', 'GS'], NUR_FR = new Set(ADDR_FR);
+  for (const a of ADDR_FR) ADDR.add(a);
+  const tokenize = NC.zerleger({ addr: ADDR, beispiel: 'X20', wo: 'beim Drehen in dieser Version', woerter: WOERTER });
   const ang = (c, p) => Math.atan2(p.r - c.r, p.z - c.z);
 
   /* ---------- Werkzeuge: Form relativ zum Bezugspunkt P ----------
@@ -37,7 +46,14 @@ const DREH = (() => {
     stech_axial: { grp: 'Einstechen', name: 'Einstechplatte axial (Planeinstich, Halter MGHH)', short: 'Planeinstich', def: 'Planeinstechplatte', r: 0.2, stech: 'axial' },
     gewinde: { grp: 'Gewinde', name: '16ER AG60 – Gewindeplatte 60° außen, Halter SER', short: '16ER 60°', def: '16ER AG60', r: 0, gew: 'aussen' },
     gewinde_innen: { grp: 'Gewinde', name: '16IR AG60 – Gewindeplatte 60° innen, Bohrstange SNR', short: '16IR 60° innen', def: '16IR AG60 innen', r: 0, gew: 'innen' },
-    bohrer: { grp: 'Bohren', name: 'Spiralbohrer HSS 118°', short: 'Bohrer', def: 'Spiralbohrer', r: 0, bohr: true }
+    bohrer: { grp: 'Bohren', name: 'Spiralbohrer HSS 118°', short: 'Bohrer', def: 'Spiralbohrer', r: 0, bohr: true },
+    // angetriebene Werkzeuge: antr = Werkzeugart im Fräskern, w = Spitzenwinkel
+    a_fraeser: { grp: 'Angetrieben', name: 'Schaftfräser, angetrieben', short: 'Schaftfräser', def: 'Schaftfräser angetrieben', r: 0, antr: 'flat', d: 10 },
+    a_radius: { grp: 'Angetrieben', name: 'Radiusfräser, angetrieben', short: 'Radiusfräser', def: 'Radiusfräser angetrieben', r: 0, antr: 'ball', d: 6 },
+    a_bohrer: { grp: 'Angetrieben', name: 'Spiralbohrer 118°, angetrieben', short: 'Bohrer angetr.', def: 'Spiralbohrer angetrieben', r: 0, antr: 'drill', d: 8, w: 118 },
+    a_anbohrer: { grp: 'Angetrieben', name: 'NC-Anbohrer 90°, angetrieben', short: 'NC-Anbohrer', def: 'NC-Anbohrer angetrieben', r: 0, antr: 'center', d: 10, w: 90 },
+    a_gewinde: { grp: 'Angetrieben', name: 'Gewindebohrer, angetrieben', short: 'Gewindebohrer', def: 'Gewindebohrer angetrieben', r: 0, antr: 'tap', d: 8 },
+    a_reibahle: { grp: 'Angetrieben', name: 'Reibahle, angetrieben', short: 'Reibahle', def: 'Reibahle angetrieben', r: 0, antr: 'reamer', d: 8 }
   };
   // ältere Bezeichnungen (gespeicherte Projekte)
   const ALIAS = { aussen: 'cnmg', schlicht: 'vbmt', innen: 'dcmt_i' };
@@ -50,8 +66,19 @@ const DREH = (() => {
     5: { typ: 'bohrer', r: 0, d: 10, name: 'Spiralbohrer Ø10' },
     6: { typ: 'dcmt_i', r: 0.4, name: 'DCMT 11T304 innen' },
     7: { typ: 'stech_axial', r: 0.2, b: 3, name: 'Planeinstechplatte 3 mm' },
-    8: { typ: 'bohrer', r: 0, d: 20, name: 'Spiralbohrer Ø20' }
+    8: { typ: 'bohrer', r: 0, d: 20, name: 'Spiralbohrer Ø20' },
+    9: { typ: 'a_fraeser', r: 0, d: 10, name: 'Schaftfräser Ø10 angetrieben' },
+    10: { typ: 'a_fraeser', r: 0, d: 6, name: 'Schaftfräser Ø6 angetrieben' },
+    11: { typ: 'a_bohrer', r: 0, d: 8, name: 'Spiralbohrer Ø8 angetrieben' },
+    12: { typ: 'a_bohrer', r: 0, d: 5, name: 'Spiralbohrer Ø5 angetrieben' },
+    13: { typ: 'a_gewinde', r: 0, d: 6, name: 'Gewindebohrer M6 angetrieben' },
+    14: { typ: 'a_anbohrer', r: 0, d: 10, name: 'NC-Anbohrer Ø10 angetrieben' }
   };
+  /* Angetriebenes Werkzeug: Radius, Kegelhöhe der Spitze, halber Spitzenwinkel, Schneidenlänge */
+  function antrieb(t) {
+    const T = TOOLTYPES[t.typ], R = Math.max(0.25, (+t.d || T.d) / 2), halb = T.w ? Math.max(30, Math.min(170, +t.angle || T.w)) / 2 * RAD : 0;
+    return { art: T.antr, R, halb, kegel: halb ? R / Math.tan(halb) : 0, L: Math.max(5, +t.L || Math.max(25, R * 6)) };
+  }
   // Lage des Schneidenmittelpunkts C relativ zu P (für die Schneidenradiuskorrektur)
   function noseOff(t) {
     const r = +t.r || 0, T = TOOLTYPES[t.typ] || {};
@@ -88,7 +115,7 @@ const DREH = (() => {
   // konvexes Umrisspolygon des schneidenden Teils (gegen den Uhrzeigersinn), relativ zu P
   function toolShape(t) {
     const T = TOOLTYPES[t.typ] || TOOLTYPES.cnmg, r = Math.max(0, +t.r || 0);
-    const arcPts = (c, a0, a1, n = 8) => { const o = []; for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; o.push(P2(c.z + r * Math.cos(a), c.r + r * Math.sin(a))); } return o; };
+    const arcPts = (c, a0, a1, n = 16) => { const o = []; for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; o.push(P2(c.z + r * Math.cos(a), c.r + r * Math.sin(a))); } return o; };
     if (T.srk) {
       const { v1, v2, C, tip, out } = insertPose(t);
       const poly = out.slice(1);
@@ -114,6 +141,11 @@ const DREH = (() => {
       // Profilspitze mit Flankenwinkel fl (60° metrisch, 55° Whitworth), Platte 16 mm
       const s = T.gew === 'innen' ? -1 : 1, fl = Math.max(30, Math.min(80, +t.fl || 60)) * Math.PI / 180, h = 14.3, w = h * Math.tan(fl / 2);
       return convex([P2(0, 0), P2(w, s * h), P2(-w, s * h)]);
+    }
+    if (T.antr) {     // Werkzeugachse längs z (Stirnfläche); für die Mantelfläche dreht die Anzeige den Umriss
+      const { art, R, kegel, L } = antrieb(t);
+      if (art === 'ball') return convex([...Array.from({ length: 13 }, (_, i) => { const a = Math.PI / 2 + Math.PI * i / 12; return P2(R + R * Math.cos(a), R * Math.sin(a)); }), P2(L, R), P2(L, -R)]);
+      return convex([P2(0, kegel ? 0 : R), P2(0, kegel ? 0 : -R), P2(kegel, R), P2(kegel, -R), P2(kegel + L, R), P2(kegel + L, -R)]);
     }
     if (T.bohr) {
       const R = Math.max(0.5, (+t.d || 10) / 2), tipL = R / Math.tan(drillHalf(t)), Lf = Math.max(20, +t.L || Math.max(40, R * 6));
@@ -182,6 +214,7 @@ const DREH = (() => {
       if (s < 0) return [{ poly: seat, w0: -6, w1: -1.2 }, { poly: [P2(-4, -h - 3), P2(110, -h - 3), P2(110, -h - 15), P2(-4, -h - 15)], bar: { rc: -h - 9, R: 6 }, w0: -6, w1: 6 }];
       return [{ poly: seat, w0: -12, w1: -1.2 }, { poly: [P2(-a / 2 - 2, h + 3), P2(-a / 2 + 18, h + 3), P2(-a / 2 + 18, h + 95), P2(-a / 2 - 2, h + 95)], w0: -20, w1: -1.2, shank: true }];
     }
+    if (T.antr) { const { R, kegel, L } = antrieb(t), a = kegel + L, Rh = R + 7; return [{ poly: [P2(a, -Rh), P2(a + 40, -Rh), P2(a + 40, Rh), P2(a, Rh)], bar: { rc: 0, R: Rh }, w0: -Rh, w1: Rh }]; }
     if (T.bohr) { const R = (+t.d || 10) / 2, L0 = R / Math.tan(drillHalf(t)) + Math.max(20, +t.L || Math.max(40, R * 6)); return [{ poly: [P2(L0, -R - 4), P2(L0 + 45, -R - 4), P2(L0 + 45, R + 4), P2(L0, R + 4)], bar: { rc: 0, R: R + 4 }, w0: -R - 4, w1: R + 4 }]; }
     return [];
   }
@@ -207,11 +240,13 @@ const DREH = (() => {
   const VRAPID = 8000;            // Eilgang mm/min
   const NMAX = 4500;              // Höchstdrehzahl der Maschine
   const NICHT = {                 // bekannte, hier nicht umgesetzte Funktionen mit Begründung
-    17: 'angetriebene Werkzeuge, Stirnfläche', 19: 'angetriebene Werkzeuge, Mantelfläche', 32: 'Gewindebohrzyklus',
+    32: 'Gewindebohrzyklus',
     51: 'Nullpunkt setzen', 61: 'Konturzug mit Geraden', 62: 'Konturzug mit Kreisbögen', 63: 'Konturzug mit Kreisbögen', 83: 'Konturparalleler Schruppzyklus', 87: 'Radialer Konturstechzyklus', 89: 'Axialer Konturstechzyklus'
   };
   /* Adressen mit Längen (bzw. Vorschub je Länge), die bei G70 von Zoll in mm umgerechnet werden */
-  const INCH = ['X', 'Z', 'XA', 'ZA', 'XI', 'ZI', 'I', 'K', 'IA', 'KA', 'R', 'RN', 'D', 'DL', 'RR', 'F', 'E', 'AX', 'AZ', 'AK', 'V', 'VB', 'DA', 'DR', 'DM', 'ET', 'EB', 'EO', 'RO', 'LO', 'RG', 'LG', 'SX', 'XS', 'ZS'];
+  const INCH = ['X', 'Z', 'XA', 'ZA', 'XI', 'ZI', 'I', 'K', 'IA', 'KA', 'R', 'RN', 'D', 'DL', 'RR', 'F', 'E', 'AX', 'AZ', 'AK', 'V', 'VB', 'DA', 'DR', 'DM', 'ET', 'EB', 'EO', 'RO', 'LO', 'RG', 'LG', 'SX', 'XS', 'ZS', 'TR', 'TL', 'TX', 'TZ', 'RP', 'DE'];
+  const NUR_EBENE = { 72: 'Rechtecktasche', 73: 'Kreistasche', 74: 'Nut', 75: 'Kreisbogennut', 76: 'Lochreihe', 77: 'Lochkreis', 79: 'Zyklusaufruf' };
+  const EXTRA_M = [10, 11, 63];           // nur beim Drehen: Reitstockpinole, Einspannrichtung beim Umspannen
 
   /* Drehzahl in 1/min beim Radius r (S: Zustand oder Bewegung mit spin, g96, S, Svc, nmax) */
   function drehzahl(S, r) {
@@ -267,25 +302,29 @@ const DREH = (() => {
     const prog = NC.ablauf(lines, { satz: block, msg, fail });
 
     // Maschine / Nullpunkte (z-Werte in Maschinenkoordinaten)
-    const A = st.L - st.E;                       // Auskraglänge
-    const wz = A - (st.planz || 0);              // Werkstücknullpunkt G54: fertige Planfläche
+    let A = st.L - st.E;                       // Auskraglänge
+    let wz = A - (st.planz || 0);              // Werkstücknullpunkt G54: fertige Planfläche
     const ZERO = { 54: wz }; for (const g of [55, 56, 57]) ZERO[g] = wz + ((cfg.zero || {})[g] || 0);
     const WWP = cfg.wwp || { x: 160, z: 150 };   // Werkzeugwechselpunkt (Durchmesser, z ab W)
-    const home = P2(WWP.z + wz, WWP.x / 2);
+    const wz0 = wz, home = P2(WWP.z + wz, WWP.x / 2);
 
     const s = {
       pos: P2(home.z, home.r), mot: 1, implicitG1: true, abs: true, g95: true, g96: false, S: 0, Svc: 0, F: 0, E: 0, nmax: 0, spin: 0, cool: false,
-      T: 0, srk: 40, zero: null, shift: P2(0, 0), inch: false, cap: null
+      T: 0, srk: 40, zero: null, shift: P2(0, 0), inch: false, cap: null,
+      pin: false, sp: 0, TR: 0, TL: 0, TX: 0, TZ: 0
     };
     const curTool = () => tools[s.T];
     const typ = tl => TOOLTYPES[tl.typ] || {};
     const W0 = () => P2((s.zero === null ? 0 : ZERO[s.zero]) + s.shift.z, s.shift.r);
     const toW = p => sub(p, W0()), fromW = p => add(p, W0());
     /* Zustand beim Lesen des Satzes – gilt für dessen Bewegung, auch wenn sie erst später ausgegeben wird */
-    const snap = () => ({ T: s.T, F: s.F, E: s.E, S: s.S, Svc: s.Svc, nmax: s.nmax, spin: s.spin, cool: s.cool, g95: s.g95, g96: s.g96, srk: s.srk });
+    const snap = () => ({ T: s.T, F: s.F, E: s.E, S: s.S, Svc: s.Svc, nmax: s.nmax, spin: s.spin, cool: s.cool, g95: s.g95, g96: s.g96, srk: s.srk, TR: s.TR, pin: s.pin });
 
     /* eine Bewegung des Bezugspunkts P (Maschinenkoordinaten). o: S Zustand, fein (Vorschub E), dwell (s), pitch (Steigung), cycle */
     function addMove(a, b, kind, line, o = {}) {
+      // TX, TZ und TL verändern die Werkzeugkorrektur: das Werkzeug steht überall um diesen Betrag weiter weg
+      const tl = curTool(), kz = s.TZ + (tl && typ(tl).bohr ? s.TL : 0), kr = s.TX * (tl && (typ(tl).srk === 'innen' || typ(tl).stech === 'innen' || typ(tl).gew === 'innen') ? -1 : 1);
+      if (kz || kr) { a = P2(a.z + kz, a.r + kr); b = P2(b.z + kz, b.r + kr); }
       const L = dist(a, b), S = o.S || snap();
       if (L < 1e-9 && !o.dwell) return;
       const rm = (a.r + b.r) / 2, n = drehzahl(S, rm);
@@ -305,7 +344,7 @@ const DREH = (() => {
       moves.push({
         a: P2(a.z, a.r), b: P2(b.z, b.r), kind, line, tool: S.T, t0: t, t1: t + dur, dur, n: Math.round(n), vf: Math.round(vf),
         spin: S.spin, cool: S.cool, F: S.F, S: S.S, g95: S.g95, g96: S.g96, Svc: S.Svc, nmax: S.nmax, srk: S.srk,
-        pitch: o.pitch || 0, cycle: o.cycle || ''
+        pitch: o.pitch || 0, cycle: o.cycle || '', pin: S.pin, sp: s.sp, wz, w0: s.sp ? W0().z : wz
       });
       t += dur;
       if (kind !== 'G0' && S.T) used.add(S.T);
@@ -314,9 +353,9 @@ const DREH = (() => {
     /* ---- Kontur: Übergänge RN, Schneidenradiuskorrektur, An- und Abfahren (js/nc-basis.js) ---- */
     const kontur = GEO.kontur({
       msg, fail, name: 'Schneidenradiuskorrektur', radiusName: 'Schneidenradius', warten: true,
-      radius: act => Math.max(0, +(tools[act.snap.T] || {}).r || 0),
+      radius: act => Math.max(0, (+(tools[act.snap.T] || {}).r || 0) + (act.snap.TR || 0)),      // TR: konturparalleles Aufmaß
       versatz: act => noseOff(tools[act.snap.T] || {}),
-      kontur: k => { contours.push(k); schneidePruefen(k); },
+      kontur: k => { k.sp = s.sp; contours.push(k); schneidePruefen(k); },
       setPos: p => { s.pos = p; },
       halt: ln => stops.push({ t, line: ln }),
       emit: (g, off) => {
@@ -389,7 +428,7 @@ const DREH = (() => {
       if (rueck) els = umkehren(els);
       const side = plan === innen ? 42 : 41;                       // Werkzeug auf der Seite größerer h
       anzeige.side = rueck ? 83 - side : side;
-      contours.push(anzeige); schneidePruefen(anzeige);
+      anzeige.sp = s.sp; contours.push(anzeige); schneidePruefen(anzeige);
       const AK = W.AK || 0, bahn = (d, az, ar) => {
         const v = versetzen(els, d, side, az, ar);
         if (v.entfallen) msg('info', ln, `${name}: ${v.entfallen > 1 ? v.entfallen + ' Konturelemente sind' : 'Ein Konturelement ist'} für den Schneidenradius ${fmt(r)} mm zu eng – dort bleibt etwas Werkstoff stehen.`, 'eng' + ln);
@@ -415,7 +454,7 @@ const DREH = (() => {
               q = q.slice(0, k + 1);
             }
             const vorn = q[0].w >= P0.w - 1e-6;                    // erstes Stück beginnt vor dem Werkstück, weitere tauchen ein
-            if (!vorn) nach(q[0].w, P0.h, 'G0');
+            if (!vorn) nach(q[0].w, P0.h, 'G0'); else if (wh(s.pos).w < P0.w - 1e-6) nach(P0.w, wh(s.pos).h, 'G0');      // erst längs vor das Werkstück, dann zustellen
             nach(q[0].w, vorn ? q[0].h : Math.min(P0.h, oben + 0.2), 'G0');
             for (let k = vorn ? 1 : 0; k < q.length; k++) nach(q[k].w, q[k].h, 'G1', W.E > 0 && !vorn && (!k || q[k].h < q[k - 1].h - 1e-9) ? { S: { ...snap(), F: W.E } } : {});
             const e = q[q.length - 1];
@@ -515,7 +554,7 @@ const DREH = (() => {
       const el = (p1, p2, rn) => ({ type: 'line', kind: 'G1', s: { ...p1 }, e: { ...p2 }, rn: rn || 0, line: ln, stops: [], dwell: 0 });
       const profil = GEO.uebergaenge([el(P2(rand, 0), o1, W.RO), el(o1, g1, W.RG), el(g1, g2, W.LG), el(g2, o2, W.LO), el(o2, P2(-EO - rand, 0), 0)], { msg, fail });
       const zug = zugPts(profil);
-      contours.push({ side: 40, r: 0, line: ln, els: [{ line: ln, pts: zug.slice(1, -1).map(zuM) }] });
+      contours.push({ side: 40, r: 0, line: ln, sp: s.sp, els: [{ line: ln, pts: zug.slice(1, -1).map(zuM) }] });
 
       const V = W.V > 0 ? W.V : 1, D = W.D > 0 ? W.D : 0, H = W.H === undefined ? 0 : W.H;
       if (![0, 1, 2, 4, 14, 24].includes(H)) fail(ln, `${name}: H${fmt(H)} gibt es nicht – H1 vorstechen, H4 schlichten, H14 beides.`);
@@ -595,11 +634,15 @@ const DREH = (() => {
       if (!(W.D > 0)) fail(ln, 'G31: Gewindetiefe D fehlt.');
       const S0 = fromW(P2(W.ZS, W.XS / 2)), D = W.D, sg = typ(tl).gew === 'innen' ? 1 : -1, frei = 1.5, P0 = P2(s.pos.z, s.pos.r);
       if (!geg(W, 'X')) E0.r = S0.r;
+      const H = W.H === undefined ? 11 : W.H;
+      if (![11, 12, 13, 14].includes(H)) fail(ln, `G31: H${fmt(H)} gibt es nicht – H11 radial, H12 linke Flanke, H13 rechte Flanke, H14 wechselseitig.`);
       const Q = Math.max(1, Math.round(W.Q || Math.max(3, Math.ceil(D / 0.12)))), O = Math.max(0, Math.round(W.O || 0));
       const tiefe = k => D * Math.sqrt(k / Q);                             // gleicher Spanquerschnitt je Schnitt
       for (let i = 1; i <= Q + O; i++) {
         const k = Math.min(i, Q), d = tiefe(k), rest = sg * d;
-        const dz = W.H === 14 && i <= Q ? (i % 2 ? 1 : -1) * 0.5 * (d - tiefe(k - 1)) * Math.tan(30 * RAD) : 0;
+        const tan = Math.tan(Math.max(30, Math.min(80, +tl.fl || 60)) / 2 * RAD);
+        // H11 radial, H12/H13 entlang der rechten/linken Flanke (es schneidet nur die linke bzw. rechte), H14 abwechselnd
+        const dz = H === 14 && i <= Q ? (i % 2 ? 1 : -1) * 0.5 * (d - tiefe(k - 1)) * tan : H === 12 ? (D - d) * tan : H === 13 ? -(D - d) * tan : 0;
         fahre(P2(S0.z + dz, S0.r - sg * frei), 'G0');
         fahre(P2(S0.z + dz, S0.r + rest), 'G0');
         fahre(P2(E0.z + dz, E0.r + rest), 'G33', { pitch: F });
@@ -607,6 +650,108 @@ const DREH = (() => {
       }
       fahre(P2(S0.z, S0.r - sg * frei), 'G0');
       fahre(P0, 'G0');
+    }
+
+    /* ================= Angetriebene Werkzeuge und Umspannen ================= */
+    /* G17/G19: Der Abschnitt bis G18, zur nächsten Ebene, G30 oder zum Programmende läuft im Fräskern. Zeilennummern bleiben gleich,
+       alle anderen Zeilen sind leer; Unterprogramme sind weiter erreichbar. In G19 heißen die Achsen im Fräskern anders:
+       Y → X, Z → Y, Zustellung X → Z. */
+    function fraesAbschnitt(ln, { W, gs, ms }) {
+      const e = gs.includes(17) ? 17 : 19;
+      if (!gs.includes(15)) msg('info', ln, `G${e} steht nach PAL zusammen mit G15 (z. B. G15 G${e}${e === 17 ? ' IP3' : ' IP1 DM50'}).`, 'g15');
+      if (gs.filter(g => [17, 18, 19].includes(g)).length > 1) fail(ln, 'Nur eine Bearbeitungsebene pro Satz: G17, G18 oder G19.');
+      abschliessen(ln, 'Die Anwahl einer Fräsebene');
+      const IP = W.IP === undefined ? (e === 17 ? 3 : W.DM > 0 ? 1 : 0) : W.IP;
+      if (!(e === 17 ? [3, 5] : [0, 1, 5]).includes(IP)) fail(ln, e === 17 ? `G17: IP${fmt(IP)} gibt es hier nicht – IP3 Stirnseitenbearbeitung.` : `G19: IP${fmt(IP)} gibt es hier nicht – IP0 Sehnenfläche, IP1 Mantelfläche, IP5 Standard- und Mehrseitenbearbeitung.`);
+      if (W.GS !== undefined) fail(ln, 'GS (Gegenspindel ohne Drehung des Koordinatensystems) wird nicht unterstützt – GSU verwenden.');
+      for (const a of ['AR', 'WA', 'WI']) if (W[a] !== undefined) fail(ln, `${a} ist bei der Ebenenanwahl nicht möglich. Das Drehen um die Spindelachse geht mit CM (fest) oder CR (inkremental).`);
+      const R = e === 19 && IP === 1 ? (W.DM > 0 ? W.DM : st.D) / 2 : 0;
+      if (e === 19 && IP === 1 && !(W.DM > 0)) msg('warn', ln, `G19 IP1: Durchmesser DM der Mantelfläche fehlt – gerechnet wird mit dem Rohteildurchmesser DM${fmt(st.D)}.`, 'dm' + ln);
+      const c = s.c = W.CM !== undefined ? W.CM : (s.c || 0) + (W.CR || 0);
+
+      // Text des Abschnitts
+      const teil = prog.teilEnde(ln), CODE = z => stripComment(lines[z]).code.toUpperCase();
+      let bis = ln + 1; while (bis < teil && !/G(17|18|19|30)(?!\d)|M(30|0?2|17)(?!\d)/.test(CODE(bis))) bis++;
+      const kopf = lines.findIndex(l => /^\s*%?\s*L\s*\d+\s*$/i.test(stripComment(l).code)), ACHSE = { X: 'Z', Y: 'X', Z: 'Y', I: 'K', J: 'I', K: 'J' };
+      const satzText = (z, erster) => {
+        if (/^\s*%/.test(lines[z])) return lines[z];
+        let t = CODE(z);
+        if (erster) t = t.replace(/(TURN|GSU|HS|DRA)/g, ' ').replace(/(IP|DM|CM|CR)\s*=?\s*[+-]?[\d.,]+/g, ' ').replace(/G(15|17|19)(?!\d)/g, ' ');
+        if (/(^|[^A-Z])T\s*\d/.test(t) && !/M0?6(?!\d)/.test(t)) t += ' M6';                          // der Revolver schwenkt ohne M6
+        t = t.replace(/TC\s*=?\s*\d+/g, ' ');
+        return e === 19 ? t.replace(/(^|[^A-Z])([XYZ])([AI]?)(?=\s*=?\s*[-+.,\d])/g, (m, v, a, x) => v + ACHSE[a] + x).replace(/(^|[^A-Z])([IJK])(A?)(?=\s*=?\s*[-+.,\d])/g, (m, v, a, x) => v + ACHSE[a] + x) : t;
+      };
+      const text = lines.map((l, z) => (z === ln ? satzText(z, true) : (z > ln && z < bis) || (kopf >= 0 && z >= kopf) ? satzText(z) : ''));
+      for (let z = ln; z < bis; z++) for (const m of CODE(z).matchAll(/(?:^|[^A-Z])T\s*(\d+)/g)) {
+        const tl = tools[+m[1]];
+        if (+m[1] && !tl) fail(z, `Werkzeug T${m[1]} steht nicht in der Werkzeugtabelle.`);
+        if (tl && !typ(tl).antr) fail(z, `T${m[1]} (${typ(tl).short}) ist kein angetriebenes Werkzeug – in den Ebenen G17 und G19 wird gefräst und gebohrt.`);
+      }
+
+      // Koordinaten: Maschinenpunkt (z, r) ↔ Fräskern (x, y, z)
+      const lok = p => (e === 17 ? { x: p.r, y: 0, z: p.z } : { x: 0, y: p.z, z: p.r }), np = z => (e === 17 ? { x: 0, y: 0, z } : { x: 0, y: z, z: 0 });
+      const xyz = q => (e === 17 ? [q.x, q.y, q.z] : [q.z, q.x, q.y]);
+      const liste = Object.keys(tools).filter(n => (TOOLTYPES[tools[n].typ] || {}).antr), idx = liste.indexOf(String(s.T));
+      const fr = {
+        tools: liste.map(n => { const a = antrieb(tools[n]); return { nr: +n, name: tools[n].name || '', type: a.art, D: 2 * a.R, rc: a.art === 'ball' ? a.R : 0, angle: a.halb ? 2 * a.halb / RAD : 118, tipD: 0, lc: a.L, L: a.L + 10, z: 2 }; }),
+        zero: Object.fromEntries(Object.entries(ZERO).map(([g, z]) => ['G' + g, np(z + (+g === s.zero ? s.shift.z : 0))])), mo: np(0),
+        tcp: lok(home), maxRpm: s.nmax > 0 ? s.nmax : NMAX, rapid: VRAPID,
+        start: {
+          pos: lok(s.pos), abs: s.abs, zp: s.zero === null ? 'G53' : 'G' + s.zero, implicitG1: s.implicitG1, motion: s.mot, tool: idx, feedMode: s.g95 ? 95 : 94, F: s.F, S: s.S,
+          coolant: s.cool, inch: s.inch
+        }
+      };
+      const r = PAL.run(text.join('\n'), fr), t0 = t, zurueck = { Z: 'X', X: 'Y', Y: 'Z' };
+      for (const m of r.msgs) {
+        if (m.line === null || /M6|TC\d/.test(m.text)) continue;
+        const tx = e === 19 ? m.text.replace(/(^|[^A-Za-zÄÖÜäöü])([XYZ])([AI]?)(?=[-\d\s,.:/)]|$)/g, (x, v, a, y) => v + zurueck[a] + y) : m.text;
+        msg(m.lvl, m.line, tx, 'fr' + m.line + tx);
+      }
+      for (const x of r.stops) stops.push({ t: t0 + x.t, line: x.line });
+      for (const k of r.contours) contours.push({ line: k.line, side: k.side, r: k.r, sp: s.sp, fr: { e, R, c }, els: k.els.map(el => ({ line: el.line, pts: el.pts.map(q => xyz(q)) })) });
+      for (const m of r.moves) {
+        const T = m.tool >= 0 ? +liste[m.tool] : 0, spin = m.spindle === 'M3' ? 3 : m.spindle === 'M4' ? 4 : 0, steht = m.len < 1e-9;
+        const kind = m.kind === 'WZW' ? (steht ? 'G4' : 'G0') : steht ? 'G4' : m.kind, basis = { kind, line: m.line, tool: T, n: Math.round(m.n || 0), vf: Math.round(m.vf || 0), spin, cool: !!m.coolant, F: m.F, S: m.S, g95: m.feedMode === 95, g96: false, Svc: 0, nmax: 0, srk: m.comp, pitch: 0, cycle: m.label || '', pin: s.pin, sp: s.sp, wz, w0: s.sp ? W0().z : wz };
+        const setze = (p, q, d) => { moves.push({ ...basis, a: P2(p[2], p[0]), b: P2(q[2], q[0]), t0: t, t1: t + d, dur: d, fr: { e, R, c, p, q } }); t += d; };
+        if (steht) { const p = xyz(m.pts[0]); setze(p, p, m.dur); continue; }
+        if (kind !== 'G0' && T) used.add(T);
+        for (let i = 1; i < m.pts.length; i++) {
+          const p = xyz(m.pts[i - 1]), q = xyz(m.pts[i]), L = m.cl[i] - m.cl[i - 1]; if (L < 1e-9) continue;
+          const nn = R ? Math.max(1, Math.ceil(Math.abs(q[1] - p[1]) / R / (3 * RAD))) : 1, an = f => p.map((v, j) => v + (q[j] - v) * f);       // Mantelfläche: höchstens 3° je Stück
+          for (let j = 0; j < nn; j++) setze(an(j / nn), an((j + 1) / nn), m.dur * L / m.len / nn);
+        }
+      }
+      for (let z = ln; z < bis; z++) if (CODE(z).trim()) { executed.add(z); lastLine = z; }
+      const E = r.ende, p = xyz(E.pos);
+      s.pos = P2(p[2], p[0]); s.T = E.tool >= 0 ? +liste[E.tool] : 0; s.TR = s.TL = s.TX = s.TZ = 0;
+      Object.assign(s, { spin: 0, S: E.S, F: E.F, g95: E.feedMode === 95, g96: false, cool: E.coolant, abs: E.abs, inch: E.inch, implicitG1: false, srk: 40, mot: E.motion });
+      if (r.aborted) throw ABORT;
+      if (E.comp !== 40) msg('warn', bis - 1, 'Die Fräserradiuskorrektur ist beim Verlassen der Ebene nicht mit G40 abgewählt.');
+      if (Math.abs(p[1]) > 1e-6 && Math.abs(p[0]) < st.D / 2 + 1 && p[2] < A) msg('warn', bis - 1, 'Vor dem Wechsel der Ebene mit G14 den Werkzeugwechselpunkt anfahren.', 'ebw' + ln);
+      if (bis >= teil || !/G(17|18|19|30)(?!\d)/.test(CODE(bis))) msg('info', bis - 1, `Nach der Bearbeitung in G${e} am Programmende wieder die Drehebene anwählen (G15 G18 TURN).`, 'g18end');
+      return { weiter: bis };
+    }
+
+    /* G30: Werkstück wenden. Der alte Nullpunkt W bleibt am Werkstück, Z zeigt danach zur anderen Seite; DE = Lage der Backen-
+       vorderkante im gewendeten Koordinatensystem. Die Ansicht zeigt auch die zweite Einspannung mit dem Futter links. */
+    function umspannen(W, ln) {
+      abschliessen(ln, 'Das Umspannen');
+      const Q = W.Q === undefined ? 1 : W.Q;
+      if (![1, 2, 3].includes(Q)) fail(ln, `G30: Q${fmt(Q)} gibt es nicht – Q1 Umspannen auf der Hauptspindel, Q2 Gegenspindel nur positionieren und spannen, Q3 Übernahme in die Gegenspindel.`);
+      if (!(W.DE > 0)) fail(ln, 'G30: Einspannposition DE (Abstand vom Werkstücknullpunkt zur Vorderkante des Spannmittels) fehlt.');
+      if (s.pin) msg('warn', ln, 'G30: Die Reitstockpinole ist noch gesetzt – vorher mit M10 lösen.', 'pin' + ln);
+      const w = W0().z, dauer = 3 + (W.U > 0 ? W.U : 0);
+      if (s.pos.r < st.D / 2 + 5 || s.pos.z < A) msg('warn', ln, 'G30: Das Werkzeug steht noch am Werkstück – vorher mit G14 den Werkzeugwechselpunkt anfahren.', 'um' + ln);
+      if (W.DE > w + st.E) fail(ln, `G30: DE${fmt(W.DE)} ist größer als das Werkstück.`);
+      s.spin = 0; s.cool = false; s.pin = false;
+      if (Q === 2) { msg('info', ln, 'G30 Q2: Die Gegenspindel stützt das Werkstück nur – die Bearbeitung geht in der Hauptspindel weiter.', 'q2'); addMove(s.pos, s.pos, 'G4', ln, { dwell: dauer, cycle: 'Gegenspindel' }); return; }
+      const k = w - W.DE, links = -st.E;                       // z neu = k − z alt
+      addMove(s.pos, s.pos, 'G4', ln, { dwell: dauer, cycle: 'Umspannen' });
+      if (!moves.length) fail(ln, 'G30 ohne vorherige Bearbeitung.');
+      s.sp++; wz = -W.DE; A = k - links;
+      for (const g of [54, 55, 56, 57]) ZERO[g] = wz + ((cfg.zero || {})[g] || 0);
+      moves[moves.length - 1].um = { k };
+      s.shift = P2(0, 0); s.zero = s.zero === null ? 54 : s.zero;
     }
 
     /* ================= Satzverarbeitung ================= */
@@ -633,8 +778,13 @@ const DREH = (() => {
       if (![1, 2, 3].includes(H)) fail(ln, 'G85: H1 (DIN 76), H2 (DIN 509 E) oder H3 (DIN 509 F) angeben.');
       if (!geg(W, 'X') || !geg(W, 'Z')) fail(ln, 'G85: Lage XA und ZA des Freistichs angeben.');
       if (H === 1 && (!(W.I > 0) || !(W.K > 0))) fail(ln, 'G85 H1 (DIN 76): Freistichtiefe I und Breite K angeben.');
-      const ecke = fromW(ziel(W, ln)), p = letztes;
-      if (!p || p.type !== 'line' || Math.abs(p.e.r - p.s.r) > 1e-6 || dist(p.e, ecke) > 0.01 || p.e.z > p.s.z) fail(ln, `${name}: Der Freistich muss direkt nach einem Längselement (Zylinder in −Z) programmiert werden, das an der Ecke XA/ZA endet.`);
+      const ecke = fromW(ziel(W, ln)); let p = letztes;
+      const laengs = q => q && q.type === 'line' && Math.abs(q.e.r - q.s.r) < 1e-6 && q.e.z < q.s.z;
+      if (!p || Math.abs(s.pos.r - ecke.r) > 0.01) fail(ln, `${name}: Vor dem Freistich muss das Werkzeug auf dem Durchmesser XA des Zylinders stehen (letztes Konturelement endet bei X${fmt(2 * toW(s.pos).r)}).`);
+      if (s.pos.z > ecke.z + 0.01) {              // Zylinder bis zur Ecke gehört nach PAL zum Freistichzyklus
+        if (laengs(p) && !p.rn) p.e = ecke; else { p = { type: 'line', kind: 'G1', s: { ...s.pos }, e: ecke, line: ln, snap: snap(), comp: s.srk, rn: 0, stops: [], dwell: 0, feed: 1 }; dazu(p); }
+      }
+      if (!laengs(p) || dist(p.e, ecke) > 0.01) fail(ln, `${name}: Der Freistich muss an einem Zylinder in −Z liegen, der an der Ecke XA/ZA endet.`);
       const tl = curTool(), { rn, pts } = freistich(W, H, ecke.r, ecke.z, tl && (typ(tl).srk === 'innen' || typ(tl).stech === 'innen') ? -1 : 1);
       if (pts[1].z <= pts[2].z + 0.05) fail(ln, 'G85 H1: Die Breite K ist für die Tiefe I zu klein (Flanke 30°).');
       if (p.s.z < pts[0].z + 0.05) fail(ln, 'G85: Das Längselement davor ist kürzer als der Freistich.');
@@ -678,12 +828,15 @@ const DREH = (() => {
       const tk = tokenize(code);
       if (tk.error) fail(ln, tk.error);
       executed.add(ln); lastLine = ln;
-      let Z; try { Z = satz(tk.words); } catch (e) { fail(ln, String(e)); }
+      let Z; try { Z = satz(tk.words, undefined, EXTRA_M); } catch (e) { fail(ln, String(e)); }
       const { W, gs, ms } = Z;
       if (gs.includes(70)) { s.inch = true; msg('info', ln, 'G70: Maße in Zoll. Der Simulator rechnet intern in mm (1 Zoll = 25,4 mm); die Positionsanzeige bleibt in mm.', 'g70'); }
       if (gs.includes(71)) s.inch = false;
       if (s.inch) for (const k of INCH) if (W[k] !== undefined) W[k] *= 25.4;
       if (s.cap) { konturSatz(ln, Z); return undefined; }
+      if (gs.includes(17) || gs.includes(19)) return fraesAbschnitt(ln, Z);
+      const fremd = Object.keys(W).filter(a => NUR_FR.has(a));
+      if (fremd.length && !gs.some(g => NUR_EBENE[g])) fail(ln, `${fremd.join(', ')}: Diese Adressen gibt es nur in den Fräsebenen – vorher G15 G17 (Stirnfläche) oder G15 G19 (Mantelfläche) anwählen.`);
 
       // ---- G-Funktionen
       let motion = null, sonder = null, apdep;
@@ -694,13 +847,20 @@ const DREH = (() => {
         case 94: case 95: s.g95 = g === 95; break;
         case 96: case 97: s.g96 = g === 96; break;
         case 45: case 46: case 47: apdep = g; break;
-        case 9: case 18: case 70: case 71: case 80: case 92: case 40: case 41: case 42: case 50: case 53: case 54: case 55: case 56: case 57: break;   // unten
-        case 4: case 14: case 22: case 23: case 31: case 33: case 58: case 59: case 81: case 82: case 84: case 85: case 86: case 88:
+        case 9: case 15: case 18: case 70: case 71: case 80: case 92: case 40: case 41: case 42: case 50: case 53: case 54: case 55: case 56: case 57: break;   // unten
+        case 4: case 14: case 22: case 23: case 30: case 31: case 33: case 58: case 59: case 81: case 82: case 84: case 85: case 86: case 88:
           if (sonder !== null) fail(ln, `G${sonder} und G${g} gehören in getrennte Sätze.`);
           sonder = g; break;
+        case 72: case 73: case 74: case 75: case 76: case 77: case 79: fail(ln, `G${g} (${NUR_EBENE[g]}) ist ein Fräszyklus für angetriebene Werkzeuge – vorher die Ebene mit G15 G17 oder G15 G19 anwählen.`); break;
         default: fail(ln, NICHT[g] ? `G${g} (${NICHT[g]}) wird in CNC-Lab Drehen nicht unterstützt.` : `G${g} wird in dieser Version nicht unterstützt.`);
       }
       if (motion !== null && sonder !== null && sonder !== 4) fail(ln, `G${sonder} und die Wegbedingung G${motion} dürfen nicht im selben Satz stehen.`);
+      if (has(15) && !has(18)) fail(ln, 'G15 steht immer zusammen mit einer Bearbeitungsebene: G15 G17 (Stirnfläche), G15 G18 (Drehen) oder G15 G19 (Mantelfläche).');
+      const flags = WOERTER.filter(w => W[w] !== undefined);
+      if (flags.length && !has(18)) fail(ln, `${flags.join(' ')} gehört zur Ebenenanwahl (G15 G18 …).`);
+      if (W.GS !== undefined) fail(ln, 'GS (Gegenspindel ohne Drehung des Koordinatensystems) wird nicht unterstützt – GSU verwenden.');
+      if (W.GSU !== undefined && !s.sp) msg('warn', ln, 'GSU: Es ist noch kein Werkstück in der Gegenspindel – vorher mit G30 umspannen.', 'gsu' + ln);
+      if (sonder === 30) { umspannen(W, ln); return undefined; }
       const zyklus = [31, 33, 81, 82, 84, 85, 86, 88].includes(sonder);
 
       // ---- Nullpunkte
@@ -710,7 +870,8 @@ const DREH = (() => {
       if (has(50)) s.shift = P2(0, 0);
       if (sonder === 58 || sonder === 59) {
         if (s.zero === null) msg('warn', ln, `G${sonder} ohne einstellbaren Nullpunkt (G54–G57) bezieht sich auf den Maschinennullpunkt.`);
-        const v = P2(s.shift.z + (W.ZI || 0) + (W.Z || 0), s.shift.r + (W.XI || 0) + (W.X || 0) / 2);
+        const pol = sonder === 58 ? [(W.RP || 0) * Math.cos((W.AP || 0) * RAD), (W.RP || 0) * Math.sin((W.AP || 0) * RAD)] : [0, 0];     // polar: AP zur +Z-Achse
+        const v = P2(s.shift.z + (W.ZI || 0) + (W.Z || 0) + pol[0], s.shift.r + (W.XI || 0) + (W.X || 0) / 2 + (Math.abs(pol[1]) < 1e-9 ? 0 : pol[1]));
         if (W.ZA !== undefined) v.z = W.ZA;
         if (W.XA !== undefined) v.r = W.XA / 2;
         if (v.r !== 0) msg('warn', ln, `G${sonder} mit X verschiebt die Drehmitte – beim Drehen normalerweise nur Z verschieben.`, 'g59x' + ln);
@@ -729,9 +890,22 @@ const DREH = (() => {
         if (W.T !== 0 && !tools[W.T]) fail(ln, `Werkzeug T${W.T} steht nicht in der Werkzeugtabelle.`);
         const w = toW(s.pos);
         if (s.T && W.T !== s.T && s.pos.z < A + 15 && s.pos.z > -st.E - 5 && s.pos.r < st.D / 2 + 15) msg('warn', ln, `Werkzeugwechsel nahe am Werkstück (X${fmt(2 * w.r, 1)} Z${fmt(w.z, 1)}) – vorher mit G14 den Werkzeugwechselpunkt anfahren.`, 'tnear' + ln);
-        s.T = W.T;
+        s.T = W.T; s.TR = s.TL = s.TX = s.TZ = 0;
         if (W.TC === undefined && W.T) msg('info', ln, `Tipp: Mit dem Werkzeug die Korrekturnummer angeben, z. B. T${W.T} TC1.`, 'tc');
       }
+      if (W.TC !== undefined && W.T === undefined) s.TR = s.TL = s.TX = s.TZ = 0;
+      const tk0 = ['TR', 'TL', 'TX', 'TZ'].filter(k => W[k] !== undefined);
+      if (tk0.length) {
+        abschliessen(ln, 'Eine Änderung der Werkzeugkorrektur');
+        for (const k of tk0) s[k] = W[k];
+        const tl = curTool();
+        if (!tl) msg('warn', ln, `${tk0.join(', ')} ohne Werkzeug – zusammen mit T programmieren.`);
+        else if (W.TL && !typ(tl).bohr) msg('warn', ln, 'TL wirkt nur bei Bohrern und angetriebenen Werkzeugen – bei Drehmeißeln TX und TZ verwenden.', 'tl' + ln);
+        else if (W.TR && !typ(tl).srk) msg('warn', ln, 'TR verändert den Schneidenradius und wirkt nur bei Drehmeißeln mit G41/G42.', 'tr' + ln);
+      }
+      if (ms.includes(11) || ms.includes(10)) { abschliessen(ln, 'Das Bewegen der Pinole'); s.pin = ms.includes(11); addMove(s.pos, s.pos, 'G4', ln, { dwell: 1, cycle: s.pin ? 'Pinole setzen' : 'Pinole lösen' }); }
+      if (ms.includes(63)) msg('info', ln, 'M63 gehört in den Satz mit G30 (Umspannen).', 'm63');
+      if (ms.includes(60)) msg('info', ln, 'M60: konstanter Vorschub – das ist auch die Grundeinstellung des Simulators.', 'm60');
       for (const m of ms) schalten(MFUNK.vor[m]);
       if (s.g96 && s.spin && !(s.Svc > 0)) msg('warn', ln, 'G96 ohne Schnittgeschwindigkeit S – z. B. G96 S180.', 'g96s');
       if (s.g96 && s.Svc > 0 && !(s.nmax > 0)) msg('warn', ln, 'Konstante Schnittgeschwindigkeit G96 ohne Drehzahlbegrenzung G92 – bei kleinem Durchmesser würde die Spindel sehr schnell drehen. Vorher z. B. G92 S3000.', 'g92');
@@ -776,6 +950,7 @@ const DREH = (() => {
         if (el) {
           if (s.implicitG1) { msg('info', ln, 'Keine Wegbedingung programmiert: Nach PAL gilt beim Programmstart G1 (Einschaltzustand). Eilgang nur mit G0.', 'implG1'); s.implicitG1 = false; }
           if (s.zero === null) msg('warn', ln, 'Keine Nullpunktverschiebung aktiv (G54–G57 fehlt). Die Koordinaten beziehen sich auf den Maschinennullpunkt M.', 'nozp');
+          if (mot !== 0 && curTool() && typ(curTool()).antr) msg('warn', ln, `T${s.T} ist ein angetriebenes Werkzeug – dafür erst G15 G17 oder G15 G19 anwählen.`, 'antr' + ln);
           if (mot !== 0 && !s.T) fail(ln, 'Bewegung im Arbeitsgang ohne Werkzeug – vorher T… aufrufen.');
           if (toW(el.e).r < -((+(curTool() || {}).r || 0) + 0.5)) msg('warn', ln, 'X ist negativ – das Werkzeug fährt deutlich über die Drehmitte hinaus.', 'xneg' + ln);
           if (apdep !== undefined) {
@@ -795,7 +970,7 @@ const DREH = (() => {
         if (m === 0) { const e = kontur.letztes(); if (e) e.stops.push(ln); else stops.push({ t, line: ln }); }
         if (m === 1) msg('info', ln, 'M1 (wahlweiser Halt) wird im Simulator übergangen.', 'm1');
       }
-      if (sonder === 22 && prog.unterprogramm(ln, W) === 'end') return 'end';
+      if (sonder === 22 && prog.unterprogramm(ln, W, Z) === 'end') return 'end';
       if (sonder === 23 && prog.wiederholung(ln, Z) === 'end') return 'end';
       if (ms.includes(17)) return 'ret';
       if (ms.includes(30) || ms.includes(2)) return 'end';
@@ -815,9 +990,9 @@ const DREH = (() => {
       msg('info', null, 'Die Simulation läuft bis zum fehlerhaften Satz.');
     }
     if (!moves.length && !aborted) msg('info', null, 'Das Programm enthält keine Bewegungen.', 'nomove');
-    return { moves, msgs, stops: stops.sort((a, b) => a.t - b.t), contours, toolsUsed: [...used], total: t, aborted, blocks: executed.size, lastLine, home, zero: ZERO, wz };
+    return { moves, msgs, stops: stops.sort((a, b) => a.t - b.t), contours, toolsUsed: [...used], total: t, aborted, blocks: executed.size, lastLine, home, zero: ZERO, wz: wz0 };
   }
 
-  return { run, ADDR, tokenize, stripComment, fmt, drehzahl, drillHalf, TOOLTYPES, ALIAS, DEFAULT_TOOLS, toolShape, holderShape, holderParts, insertPose, noseOff, convex, versetzen, geo: GEO };
+  return { run, ADDR, antrieb, tokenize, stripComment, fmt, drehzahl, drillHalf, TOOLTYPES, ALIAS, DEFAULT_TOOLS, toolShape, holderShape, holderParts, insertPose, noseOff, convex, versetzen, geo: GEO };
 })();
 if (typeof module !== 'undefined') module.exports = DREH;

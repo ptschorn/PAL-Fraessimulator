@@ -2,6 +2,7 @@
    Halbschnitt des Werkstücks als Raster in der (z, r)-Ebene (Maschinenkoordinaten, z = 0 an der Spannfläche der Backen).
    Werkzeugbewegungen entfernen Werkstoff: der überstrichene Bereich eines konvexen Werkzeugs ist die konvexe Hülle
    aus Anfangs- und Endlage. Für 3D wird der Rand des Werkstoffs gesucht und um die Drehachse rotiert. */
+if (typeof DFR === 'undefined' && typeof module !== 'undefined') globalThis.DFR = require('./fraesmodell.js');
 const DMAT = (() => {
   'use strict';
   const hull = pts => DREH.convex(pts);
@@ -90,11 +91,11 @@ const DMAT = (() => {
     }
     return n;
   }
-  // Prüft, ob ein konvexes Polygon ein Rechteck schneidet (Trennachsen)
-  function polyRect(poly, R) {
-    const rp = [{ z: R.z0, r: R.r0 }, { z: R.z1, r: R.r0 }, { z: R.z1, r: R.r1 }, { z: R.z0, r: R.r1 }];
-    const axes = [{ z: 1, r: 0 }, { z: 0, r: 1 }];
-    for (let k = 0; k < poly.length; k++) { const p = poly[k], q = poly[(k + 1) % poly.length]; axes.push({ z: -(q.r - p.r), r: q.z - p.z }); }
+  // Prüft, ob sich zwei konvexe Polygone schneiden (Trennachsen)
+  const rechteck = R => [{ z: R.z0, r: R.r0 }, { z: R.z1, r: R.r0 }, { z: R.z1, r: R.r1 }, { z: R.z0, r: R.r1 }];
+  function schneiden(poly, rp) {
+    const axes = [];
+    for (const v of [poly, rp]) for (let k = 0; k < v.length; k++) { const p = v[k], q = v[(k + 1) % v.length]; if (Math.hypot(q.z - p.z, q.r - p.r) > 1e-9) axes.push({ z: -(q.r - p.r), r: q.z - p.z }); }
     for (const ax of axes) {
       let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity;
       for (const p of poly) { const v = p.z * ax.z + p.r * ax.r; if (v < a0) a0 = v; if (v > a1) a1 = v; }
@@ -106,7 +107,52 @@ const DMAT = (() => {
   function chuckHit(g, shape, a, b) {
     const poly = hull(at(shape, a).concat(at(shape, b)));
     const c = g.chuck;
-    return polyRect(poly, c.jaw) || polyRect(poly, c.body);
+    return schneiden(poly, rechteck(c.jaw)) || schneiden(poly, rechteck(c.body));
+  }
+
+  /* ---------- Reitstockpinole (M11): Zentrierspitze 60° an der Stirnfläche ---------- */
+  function pinole(g) {
+    let i = g.nz - 1; const j = Math.min(g.nr - 1, Math.round(1.5 / g.h));
+    while (i > 0 && !g.cells[j * g.nz + i]) i--;
+    const z = g.z0 + (i + 1) * g.h, t = 3, R = Math.max(5, Math.min(11, g.R * 0.45)), l = R / Math.tan(Math.PI / 6);
+    return { z, teile: [[{ z: z - t, r: 0 }, { z: z - t + l, r: R }, { z: z + 28, r: R }, { z: z + 28, r: 0 }], [{ z: z + 28, r: 0 }, { z: z + 28, r: R + 9 }, { z: z + 118, r: R + 9 }, { z: z + 118, r: 0 }]] };
+  }
+
+  /* ---------- Umspannen (G30): Werkstück wenden ----------
+     z neu = k − z alt. Abgestochene Reste bleiben zurück: es wandert nur das Stück mit dem größten z in die neue Einspannung. */
+  function umspannen(g, k) {
+    const { nz, nr } = g, teil = new Uint8Array(nz * nr), q = [];
+    for (let i = nz - 1; i >= 0 && !q.length; i--) for (let j = 0; j < nr; j++) if (g.cells[j * nz + i]) { q.push(j * nz + i); teil[j * nz + i] = 1; break; }
+    while (q.length) {
+      const o = q.pop(), i = o % nz, j = (o - i) / nz;
+      for (const [a, b] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]) if (a >= 0 && b >= 0 && a < nz && b < nr) { const p = b * nz + a; if (g.cells[p] && !teil[p]) { teil[p] = 1; q.push(p); } }
+    }
+    const cells = new Uint8Array(nz * nr); let links = nz, rmax = 0;
+    for (let j = 0; j < nr; j++) for (let i = 0; i < nz; i++) if (teil[j * nz + i]) { cells[j * nz + nz - 1 - i] = 1; if (nz - 1 - i < links) links = nz - 1 - i; }
+    const z0 = k - (g.z0 + nz * g.h), n = { ...g, z0, cells, E: -z0, ver: g.ver + 1, dirty: { j0: 0, j1: nr - 1, i0: 0, i1: nz - 1 }, cd: new Uint8Array(g.nc).fill(1), fr: null, raum: null, pin: null };
+    // gespannt wird am größten Durchmesser unter den Backen
+    const spann = Math.max(0, -(z0 + links * g.h)), i1 = Math.min(nz - 1, Math.floor(-z0 / g.h) - 1);
+    for (let j = nr - 1; j >= 0 && !rmax; j--) for (let i = Math.max(0, links); i <= i1; i++) if (cells[j * nz + i]) { rmax = (j + 1) * g.h; break; }
+    n.chuck = chuckOf({ D: 2 * (rmax || g.R), E: spann }); n.spann = spann;
+    DFR.wenden(g, n);
+    return n;
+  }
+
+  /* ---------- Eine Bewegung ausführen (Simulation, Vorschau und Tests) ----------
+     tl Werkzeug, sh sein Umriss (DREH.toolShape), Anteil f0 … f1. Liefert { g, weg (mm² bzw. mm³), meldung, futter } */
+  const punkt = (m, f) => ({ z: m.a.z + (m.b.z - m.a.z) * f, r: m.a.r + (m.b.r - m.a.r) * f });
+  function bewegen(g, m, tl, sh, f0, f1) {
+    if (!m.pin !== !g.pin) g.pin = m.pin ? pinole(g) : null;
+    if (m.um) return { g: f1 >= 1 ? umspannen(g, m.um.k) : g, weg: 0 };
+    if (!sh || m.kind === 'G4') return { g, weg: 0 };
+    if (m.fr) {
+      const an = DREH.antrieb(tl), t = m.fr, p = t.p.map((v, i) => Math.min(v + (t.q[i] - v) * f0, v + (t.q[i] - v) * f1)), r = Math.max(Math.hypot(t.p[0], t.p[1]), Math.hypot(t.q[0], t.q[1]));
+      const c = g.chuck, futter = t.e === 17 ? p[2] < 0 && r + an.R > c.Rs : p[2] - an.R < 0 && p[0] < c.jaw.r1;
+      const poly = hull(at(t.e === 17 ? sh : sh.map(q => ({ z: q.r, r: q.z })), punkt(m, f0)).concat(at(t.e === 17 ? sh : sh.map(q => ({ z: q.r, r: q.z })), punkt(m, f1))));
+      return { g, weg: DFR.fraesen(g, an, t, f0, f1), futter, pinole: g.pin && Math.min(Math.abs(t.p[1]), Math.abs(t.q[1])) < 12 && !t.R && g.pin.teile.some(x => schneiden(poly, x)) };
+    }
+    const a = punkt(m, f0), b = punkt(m, f1), weg = (m.pitch ? sweepThread(g, sh, a, b, m.pitch, 0) : sweep(g, sh, a, b)) * g.h * g.h;
+    return { g, weg, futter: chuckHit(g, sh, a, b), pinole: g.pin && g.pin.teile.some(x => schneiden(hull(at(sh, a).concat(at(sh, b))), x)) };
   }
 
   /* ---------- Rand des Werkstoffs (Marching Squares) ----------
@@ -270,6 +316,6 @@ const DMAT = (() => {
     return g.cells[j * g.nz + i] === 1;
   }
 
-  return { create, chunkLines, chunkSection, sweep, sweepThread, chuckHit, chuckOf, loops, revolve, stl, solidAt };
+  return { create, bewegen, umspannen, pinole, chunkLines, chunkSection, sweep, sweepThread, chuckHit, chuckOf, loops, revolve, stl, solidAt };
 })();
 if (typeof module !== 'undefined') module.exports = DMAT;

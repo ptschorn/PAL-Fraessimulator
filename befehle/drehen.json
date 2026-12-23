@@ -39,15 +39,40 @@
    "g": "Programmaufbau",
    "k": "G18",
    "t": "G18 – Drehebene",
-   "s": "Wählt die Drehbearbeitung in der XZ-Ebene. Ist beim Einschalten bereits aktiv und steht üblicherweise im ersten Satz.",
+   "s": "Drehbearbeitung in der XZ-Ebene. Beim Einschalten bereits aktiv. Nach dem Fräsen mit G17 oder G19 und nach dem Umspannen wird sie mit G15 G18 wieder angewählt.",
    "p": [
     [
      "G18",
      "Ebene XZ (Drehen)",
      ""
+    ],
+    [
+     "G15",
+     "steht nach PAL vor jeder Ebenenanwahl: G15 G18",
+     "optional"
+    ],
+    [
+     "TURN",
+     "Anwahl der Drehebene nach dem Fräsen",
+     "optional"
+    ],
+    [
+     "HS",
+     "Hauptspindelbearbeitung (Standard)",
+     "optional"
+    ],
+    [
+     "GSU",
+     "Gegenspindel, Koordinatensystem um 180° gedreht (nach G30)",
+     "optional"
+    ],
+    [
+     "DRA",
+     "X bei G90 als Durchmesser, bei G91 als Radius (so rechnet CNC-Lab immer)",
+     "optional"
     ]
    ],
-   "m": "CNC-Lab Drehen unterstützt nur die Drehebene G18 – angetriebene Werkzeuge (G17/G19) gibt es hier nicht.",
+   "m": "Die Gegenspindel ohne gedrehtes Koordinatensystem (GS) wird nicht unterstützt.",
    "ex": "%1\nN1 G54 G90 G18\nN2 G92 S3000\nN3 G96 S180 F0.25 T1 TC1 M4 M8\nN4 G0 X52 Z0.5\nN5 G1 X-1.6\nN6 G0 X52 Z2\nG14 H0\nM30"
   },
   {
@@ -79,8 +104,8 @@
   {
    "id": "g59",
    "g": "Programmaufbau",
-   "k": "G59 G50",
-   "t": "G59 – Nullpunkt verschieben",
+   "k": "G59 G58 G50",
+   "t": "G59/G58 – Nullpunkt verschieben",
    "s": "Verschiebt den aktuellen Nullpunkt zusätzlich, beim Drehen in Z. G50 hebt die Verschiebung wieder auf.",
    "p": [
     [
@@ -92,6 +117,11 @@
      "ZI",
      "Verschiebung in Z inkremental (zur bisherigen Verschiebung)",
      "eine davon"
+    ],
+    [
+     "RP / AP",
+     "G58: Verschiebung polar, Länge RP und Winkel AP zur Z-Achse",
+     "optional"
     ],
     [
      "G50",
@@ -158,7 +188,7 @@
    "g": "Programmaufbau",
    "k": "T TC",
    "t": "T – Werkzeugaufruf",
-   "s": "T wählt den Revolverplatz, TC die Korrekturnummer. Der Revolver schwenkt sofort – vorher sicher mit G14 freifahren.",
+   "s": "T wählt den Revolverplatz, TC die Korrekturnummer. Der Revolver schwenkt sofort – vorher sicher mit G14 freifahren. Mit TR, TL, TX und TZ lässt sich die Korrektur im Programm verändern, z. B. für ein Aufmaß.",
    "p": [
     [
      "T",
@@ -169,9 +199,29 @@
      "TC",
      "Werkzeugkorrektur, z. B. TC1",
      "optional"
+    ],
+    [
+     "TR",
+     "Schneidenradius verändern: Aufmaß gleichmäßig entlang der Kontur (mit G41/G42)",
+     "optional"
+    ],
+    [
+     "TX",
+     "X-Korrektur verändern (Radiusmaß)",
+     "optional"
+    ],
+    [
+     "TZ",
+     "Z-Korrektur verändern",
+     "optional"
+    ],
+    [
+     "TL",
+     "Werkzeuglänge verändern (Bohrer, angetriebene Werkzeuge)",
+     "optional"
     ]
    ],
-   "m": "Werkzeug nie direkt am Werkstück wechseln: erst G14 H0, dann T…",
+   "m": "Werkzeug nie direkt am Werkstück wechseln: erst G14 H0, dann T… Die Änderungen gelten bis zum nächsten T oder TC.",
    "ex": "%1\nN1 G54 G90 G18\nN2 G92 S3000\nN3 G96 S180 F0.25 T1 TC1 M4 M8\nN4 G0 X52 Z0.5\nN5 G1 X-1.6\nN6 G14 H0\nN7 G96 S200 F0.1 T2 TC1\nN8 G0 X44 Z2\nN9 G1 Z-10\nN10 G1 X52\nN11 G0 Z2\nG14 H0\nM30"
   },
   {
@@ -203,7 +253,7 @@
   {
    "id": "mfunk",
    "g": "Programmaufbau",
-   "k": "M0 M3 M4 M5 M8 M9 M30",
+   "k": "M0 M3 M4 M5 M8 M9 M30 M60",
    "t": "M – Zusatzfunktionen",
    "s": "Schalten Spindel und Kühlmittel und beenden das Programm.",
    "p": [
@@ -240,6 +290,11 @@
     [
      "M15",
      "Spindel und Kühlmittel aus",
+     ""
+    ],
+    [
+     "M60",
+     "konstanter Vorschub (Einschaltzustand)",
      ""
     ],
     [
@@ -967,8 +1022,8 @@
      "optional"
     ],
     [
-     "H14",
-     "Zustellung abwechselnd an beiden Flanken",
+     "H11–H14",
+     "Zustellung: H11 radial (Standard), H12 linke Flanke, H13 rechte Flanke, H14 abwechselnd",
      "optional"
     ]
    ],
@@ -1011,6 +1066,11 @@
      "H",
      "Anzahl der Aufrufe",
      "optional"
+    ],
+    [
+     "N … N …",
+     "nur diese Sätze des Unterprogramms ausführen",
+     "optional"
     ]
    ],
    "ex": "%1\nN1 G54 G90 G18\nN2 G92 S3000\nN3 G96 S180 F0.25 T1 TC1 M4 M8\nN4 G0 X52 Z2\nN5 G22 L10 H3\nN6 G14 H0\nN7 M30\n%L10\nN1 G91 G0 XI-2\nN2 G1 ZI-22\nN3 G0 XI1 ZI22\nN4 G90\nN5 M17"
@@ -1034,6 +1094,416 @@
     ]
    ],
    "ex": "%1\nN1 G54 G90 G18\nN2 G92 S3000\nN3 G96 S180 F0.25 T1 TC1 M4 M8\nN4 G0 X50 Z2\nN5 G91 G0 XI-1.5\nN6 G90 G1 Z-25\nN7 G91 G0 XI1 ZI27\nN8 XI-1\nN9 G90\nN10 G23 N5 N9 H3\nG14 H0\nM30"
+  },
+  {
+   "id": "g17",
+   "g": "Ebenen und Umspannen",
+   "k": "G15 G17",
+   "t": "G15 G17 – Stirnseite bearbeiten",
+   "s": "Angetriebenes Werkzeug an der Stirnfläche: Ebene XY, Zustellung in Z. Ab hier gelten die Befehle und Zyklen des Fräsens.",
+   "p": [
+    [
+     "G17",
+     "Ebene XY auf der Stirnfläche",
+     "Pflicht"
+    ],
+    [
+     "IP",
+     "IP3 Stirnseitenbearbeitung (Standard)",
+     "optional"
+    ],
+    [
+     "CM",
+     "feste Drehlage der Spindel in Grad",
+     "optional"
+    ],
+    [
+     "CR",
+     "Drehlage inkremental ändern",
+     "optional"
+    ],
+    [
+     "GSU / HS",
+     "Gegenspindel / Hauptspindel",
+     "optional"
+    ]
+   ],
+   "m": "X ist in G17 und G19 ein Radiusmaß. Der Revolver schwenkt mit T ohne M6. Danach mit G15 G18 zurück zum Drehen.",
+   "ex": "%1\nN1 G54 G90\nN2 G92 S3000\nN3 G96 S180 F0.25 T1 TC1 M4 M8\nN4 G0 X52 Z0\nN5 G1 X-1.6 (PLANDREHEN)\nN6 G0 Z2\nN7 G14 H0 M9\nN8 G15 G17 IP3 (STIRNFLAECHE)\nN10 G97 G94 T9 TC1 S1800 F300 M13\nN11 G0 X-20 Y40 Z2\nN12 G1 Z-8\nN13 G41 G46 X0 Y17 RR5 (VIERKANT SW 34)\nN14 G1 X17\nN15 Y-17\nN16 X-17\nN17 Y17\nN18 X2\nN19 G40 G46 RR5\nN20 G0 Z5\nN30 G14 H0 M9\nN31 G15 G18 TURN (ZURUECK ZUM DREHEN)\nN32 M30"
+  },
+  {
+   "id": "g19",
+   "g": "Ebenen und Umspannen",
+   "k": "G15 G19",
+   "t": "G15 G19 – Mantel- und Sehnenfläche",
+   "s": "Angetriebenes Werkzeug am Umfang: Ebene YZ, Zustellung in X. Bei IP1 läuft Y auf dem abgewickelten Umfang, die Spindel dreht mit.",
+   "p": [
+    [
+     "G19",
+     "Ebene YZ, Zustellung in X",
+     "Pflicht"
+    ],
+    [
+     "IP",
+     "IP0 Sehnenfläche (Y gerade) · IP1 Mantelfläche (Y auf dem Umfang) · IP5 wie IP0",
+     "optional"
+    ],
+    [
+     "DM",
+     "Durchmesser der Mantelfläche (bei IP1)",
+     "optional"
+    ],
+    [
+     "CM",
+     "feste Drehlage der Spindel in Grad",
+     "optional"
+    ],
+    [
+     "CR",
+     "Drehlage inkremental ändern",
+     "optional"
+    ]
+   ],
+   "m": "Teilung auf dem Umfang: D = DM · π / Anzahl. G59 XA… legt X0 auf den Mantel (Radiusmaß).",
+   "exs": [
+    {
+     "name": "Sechs Bohrungen auf dem Mantel",
+     "code": "%1\nN1 G54 G90\nN2 G92 S3000\nN3 G96 S180 F0.25 T1 TC1 M4 M8\nN4 G0 X52 Z0\nN5 G1 X-1.6 (PLANDREHEN)\nN6 G0 Z2\nN7 G14 H0 M9\nN8 G15 G19 IP1 DM50 (MANTELFLAECHE)\nN9 G59 XA25 (X0 AUF DEM MANTEL)\nN10 G97 G94 T11 TC1 S1600 F150 M13\nN11 G0 X8 Z-20\nN12 G81 XA-8 V2\nN13 G76 X0 Y0 Z-20 AS0 D26.18 O6 (TEILUNG 60 GRAD)\nN30 G14 H0 M9\nN31 G15 G18 TURN (ZURUECK ZUM DREHEN)\nN32 M30"
+    },
+    {
+     "name": "Zwei Flächen (Schlüsselweite)",
+     "code": "%1\nN1 G54 G90\nN2 G92 S3000\nN3 G96 S180 F0.25 T1 TC1 M4 M8\nN4 G0 X52 Z0\nN5 G1 X-1.6 (PLANDREHEN)\nN6 G0 Z2\nN7 G14 H0 M9\nN8 G15 G19 IP0 CM0 (SEHNENFLAECHE)\nN9 G97 G94 T9 TC1 S1800 F300 M13\nN10 G0 X21 Y-32 Z-4\nN11 G1 Y32\nN12 G0 X30\nN13 G15 G19 IP0 CM180 (GEGENUEBER)\nN14 G97 G94 T9 TC1 S1800 F300 M13\nN15 G0 X30 Y-32 Z-4\nN16 X21\nN17 G1 Y32\nN18 G0 X30\nN30 G14 H0 M9\nN31 G15 G18 TURN (ZURUECK ZUM DREHEN)\nN32 M30"
+    }
+   ]
+  },
+  {
+   "id": "g30",
+   "g": "Ebenen und Umspannen",
+   "k": "G30",
+   "t": "G30 – Umspannen",
+   "s": "Das Werkstück wird gewendet und an der fertigen Seite gespannt. Danach liegt der alte Nullpunkt im Futter und Z zeigt zur neuen Seite.",
+   "p": [
+    [
+     "DE",
+     "Lage der Spannmittelvorderkante im gewendeten Koordinatensystem",
+     "Pflicht"
+    ],
+    [
+     "Q",
+     "Q1 Hauptspindel · Q2 Gegenspindel nur spannen · Q3 Übernahme in die Gegenspindel",
+     "optional"
+    ],
+    [
+     "U",
+     "Verweilzeit nach dem Spannen in s",
+     "optional"
+    ],
+    [
+     "H",
+     "H0 bei stehender Spindel",
+     "optional"
+    ],
+    [
+     "DM",
+     "Abstand Spannmittelvorderkante – Gegenspindelbezugspunkt",
+     "optional"
+    ],
+    [
+     "DA",
+     "Auszugslänge",
+     "optional"
+    ],
+    [
+     "C",
+     "Gegenspindelposition in Grad",
+     "optional"
+    ],
+    [
+     "E",
+     "Vorschub der Gegenspindelpositionierung",
+     "optional"
+    ],
+    [
+     "M63",
+     "beide Spindeln spannen von außen",
+     "optional"
+    ]
+   ],
+   "m": "CNC-Lab zeigt auch die zweite Einspannung mit dem Futter links. DM, DA, C, H und E werden gelesen, wirken in der Simulation aber nicht. Nach G30 gilt der neue Nullpunkt erst mit G59 ZA….",
+   "ex": "%1\nN1 G54 G90 G18\nN2 G92 S3000\nN3 G96 S180 F0.25 T1 TC1 M4 M8\nN4 G0 X52 Z0\nN5 G1 X-1.6\nN6 G0 Z2\nN7 G0 X52\nN8 G81 D2.5 H24 (ERSTE SEITE)\nN9 G0 X30 Z2\nN10 G1 Z-20\nN11 X52\nN12 G80\nN13 G14 H0 M9\nN14 G30 Q3 DE45 H0 U1 E50 M63 (WENDEN)\nN15 G15 G18 GSU TURN\nN16 G59 ZA97 (NEUE PLANSEITE)\nN17 G96 S180 F0.25 T1 TC1 M4 M8\nN18 G0 X52 Z3\nN19 G82 D1 H1\nN20 G0 Z0\nN21 G1 X-1.6\nN22 G80\nN23 G81 D2.5 H24 (ZWEITE SEITE)\nN24 G0 X40 Z2\nN25 G1 Z-30\nN26 X52\nN27 G80\nN28 G14 H0\nN29 M30"
+  },
+  {
+   "id": "m11",
+   "g": "Ebenen und Umspannen",
+   "k": "M10 M11",
+   "t": "M10/M11 – Reitstockpinole",
+   "s": "Stützt lange Werkstücke an der Stirnseite ab. M11 setzt die Pinole, M10 löst sie.",
+   "p": [
+    [
+     "M11",
+     "Pinole setzen",
+     ""
+    ],
+    [
+     "M10",
+     "Pinole lösen",
+     ""
+    ]
+   ],
+   "m": "Bei gesetzter Pinole ist Plandrehen und Bohren auf der Drehmitte nicht möglich.",
+   "ex": "%1\nN1 G54 G90 G18\nN2 G92 S3000\nN3 G96 S180 F0.25 T1 TC1 M4 M8\nN4 G0 X52 Z0\nN5 G1 X-1.6\nN6 G0 Z2\nN7 G14 H0 M9\nN8 M11 (PINOLE SETZEN)\nN9 G96 S180 F0.25 T1 TC1 M4 M8\nN10 G0 X46 Z2\nN11 G1 Z-60\nN12 X52\nN13 G14 H1 M9\nN14 M10 (PINOLE LOESEN)\nN15 M30"
+  },
+  {
+   "id": "f72",
+   "g": "Fräszyklen (angetrieben)",
+   "k": "G72 G73",
+   "t": "G72/G73 – Rechteck- und Kreistasche",
+   "s": "Taschenzyklen für angetriebene Fräser in G17 oder G19. Erst definieren, dann mit G79, G76 oder G77 aufrufen.",
+   "p": [
+    [
+     "LP / BP",
+     "G72: Länge / Breite",
+     ""
+    ],
+    [
+     "RN",
+     "G72: Eckenradius",
+     "optional"
+    ],
+    [
+     "R",
+     "G73: Taschenradius",
+     ""
+    ],
+    [
+     "ZA / ZI",
+     "Tiefe absolut / ab Oberfläche (in G19: XA / XI)",
+     "eine davon"
+    ],
+    [
+     "D",
+     "Zustellung je Schnitt",
+     "Pflicht"
+    ],
+    [
+     "V",
+     "Sicherheitsabstand über der Oberfläche",
+     "Pflicht"
+    ],
+    [
+     "W",
+     "Rückzugsebene absolut",
+     "optional"
+    ],
+    [
+     "AK / AL",
+     "Aufmaß Rand / Boden",
+     "optional"
+    ],
+    [
+     "H",
+     "1 Schruppen, 4 Schlichten, 14 beides",
+     "optional"
+    ],
+    [
+     "E",
+     "Eintauchvorschub",
+     "optional"
+    ],
+    [
+     "QM",
+     "1 ohne Stufen, 2 mit Stufe BA/WA, −1 Fase CB",
+     "optional"
+    ],
+    [
+     "LZ / BZ / RZ",
+     "Zapfen in der Tasche",
+     "optional"
+    ]
+   ],
+   "ex": "%1\nN1 G54 G90\nN2 G92 S3000\nN3 G96 S180 F0.25 T1 TC1 M4 M8\nN4 G0 X52 Z0\nN5 G1 X-1.6 (PLANDREHEN)\nN6 G0 Z2\nN7 G14 H0 M9\nN8 G15 G17 IP3 (STIRNFLAECHE)\nN10 G97 G94 T10 TC1 S2500 F250 M13\nN11 G0 X0 Y0 Z5\nN12 G72 ZA-6 LP28 BP18 RN4 D3 V2\nN13 G79 X0 Y0 Z0\nN14 G0 Z5\nN30 G14 H0 M9\nN31 G15 G18 TURN (ZURUECK ZUM DREHEN)\nN32 M30"
+  },
+  {
+   "id": "f74",
+   "g": "Fräszyklen (angetrieben)",
+   "k": "G74 G75",
+   "t": "G74/G75 – Nut und Kreisbogennut",
+   "s": "Nutzyklen für angetriebene Fräser, z. B. für eine Passfedernut auf dem Mantel.",
+   "p": [
+    [
+     "LP / BP",
+     "Länge / Breite der Nut (G75 nur BP)",
+     ""
+    ],
+    [
+     "RP",
+     "G75: Radius der Nutmitte",
+     ""
+    ],
+    [
+     "AN / AO",
+     "G75: Startwinkel / Öffnungswinkel",
+     ""
+    ],
+    [
+     "ZA / ZI",
+     "Tiefe absolut / ab Oberfläche (in G19: XA / XI)",
+     "eine davon"
+    ],
+    [
+     "D",
+     "Zustellung je Schnitt",
+     "Pflicht"
+    ],
+    [
+     "V",
+     "Sicherheitsabstand über der Oberfläche",
+     "Pflicht"
+    ],
+    [
+     "W",
+     "Rückzugsebene absolut",
+     "optional"
+    ],
+    [
+     "AK / AL",
+     "Aufmaß Rand / Boden",
+     "optional"
+    ],
+    [
+     "H",
+     "1 Schruppen, 4 Schlichten, 14 beides",
+     "optional"
+    ],
+    [
+     "E",
+     "Eintauchvorschub",
+     "optional"
+    ],
+    [
+     "QM",
+     "1 ohne Stufen, 2 mit Stufe BA/WA, −1 Fase CB",
+     "optional"
+    ],
+    [
+     "EP",
+     "Setzpunkt: G74 EP3 linker Bogenmittelpunkt, EP0 Mitte, EP1 rechter",
+     "optional"
+    ]
+   ],
+   "m": "In G19 zählt AR von der Y-Achse aus: Mit AR90 liegt die Nut längs zur Drehachse. Die Tiefe steht in XA oder XI.",
+   "ex": "%1\nN1 G54 G90\nN2 G92 S3000\nN3 G96 S180 F0.25 T1 TC1 M4 M8\nN4 G0 X52 Z0\nN5 G1 X-1.6 (PLANDREHEN)\nN6 G0 Z2\nN7 G14 H0 M9\nN8 G15 G19 IP1 DM50 (MANTELFLAECHE)\nN9 G59 XA25 (X0 AUF DEM MANTEL)\nN10 G97 G94 T10 TC1 S2500 F200 M13\nN11 G0 X5 Y0 Z-25\nN12 G74 XA-4 LP30 BP8 EP0 D2 V2 (PASSFEDERNUT)\nN13 G79 X0 Y0 Z-25 AR90 (LAENGS ZUR ACHSE)\nN14 G0 X5\nN30 G14 H0 M9\nN31 G15 G18 TURN (ZURUECK ZUM DREHEN)\nN32 M30"
+  },
+  {
+   "id": "f76",
+   "g": "Fräszyklen (angetrieben)",
+   "k": "G76 G77 G79",
+   "t": "G76/G77/G79 – Zyklusaufruf",
+   "s": "Ruft den zuletzt definierten Zyklus auf: G79 an einem Punkt, G76 auf einer Geraden, G77 auf einem Lochkreis.",
+   "p": [
+    [
+     "X / Y / Z",
+     "Aufrufpunkt; die Zustellachse gibt die Oberfläche an",
+     ""
+    ],
+    [
+     "AS",
+     "G76: Winkel der Geraden",
+     ""
+    ],
+    [
+     "D",
+     "G76: Abstand der Punkte",
+     ""
+    ],
+    [
+     "O",
+     "Anzahl der Punkte (G76, G77)",
+     ""
+    ],
+    [
+     "IA / JA",
+     "G77: Mittelpunkt des Lochkreises",
+     ""
+    ],
+    [
+     "R",
+     "G77: Radius des Lochkreises",
+     ""
+    ],
+    [
+     "AN",
+     "G77: Startwinkel",
+     ""
+    ],
+    [
+     "AI",
+     "G77: Winkel zwischen den Punkten",
+     ""
+    ],
+    [
+     "AR",
+     "Drehung der Zyklusgeometrie",
+     "optional"
+    ]
+   ],
+   "m": "Auf dem Mantel (G19 IP1) verteilt G76 mit AS0 die Bohrungen über den Umfang.",
+   "ex": "%1\nN1 G54 G90\nN2 G92 S3000\nN3 G96 S180 F0.25 T1 TC1 M4 M8\nN4 G0 X52 Z0\nN5 G1 X-1.6 (PLANDREHEN)\nN6 G0 Z2\nN7 G14 H0 M9\nN8 G15 G17 IP3 (STIRNFLAECHE)\nN10 G97 G94 T12 TC1 S2200 F150 M13\nN11 G0 X17 Y0 Z5\nN12 G81 ZA-12 V2\nN13 G77 IA0 JA0 Z0 R17 AN0 AI60 O6\nN14 G79 X0 Y0 Z0 (MITTE)\nN15 G0 Z5\nN30 G14 H0 M9\nN31 G15 G18 TURN (ZURUECK ZUM DREHEN)\nN32 M30"
+  },
+  {
+   "id": "f81",
+   "g": "Fräszyklen (angetrieben)",
+   "k": "G81 G82 G84 G85",
+   "t": "G81/G82/G84/G85 – Bohrzyklen",
+   "s": "Bohren (G81), Tiefbohren mit Spanbruch (G82), Gewindebohren (G84) und Reiben (G85) mit angetriebenem Werkzeug. In der Drehebene G18 haben diese Nummern eine andere Bedeutung.",
+   "p": [
+    [
+     "ZA / ZI",
+     "Bohrtiefe absolut / ab Oberfläche (in G19: XA / XI)",
+     "eine davon"
+    ],
+    [
+     "V",
+     "Sicherheitsabstand über der Oberfläche",
+     "Pflicht"
+    ],
+    [
+     "W",
+     "Rückzugsebene absolut",
+     "optional"
+    ],
+    [
+     "D",
+     "G82: Zustelltiefe",
+     ""
+    ],
+    [
+     "DR / DM / DA",
+     "G82: Reduzierwert / Mindestzustellung / Anbohrtiefe",
+     "optional"
+    ],
+    [
+     "VB",
+     "G82: Rückzug zum Spanbrechen",
+     "optional"
+    ],
+    [
+     "F",
+     "G84: Gewindesteigung",
+     ""
+    ],
+    [
+     "M3 / M4",
+     "G84: Rechts- / Linksgewinde",
+     ""
+    ],
+    [
+     "E",
+     "G85: Rückzugsvorschub",
+     "optional"
+    ]
+   ],
+   "ex": "%1\nN1 G54 G90\nN2 G92 S3000\nN3 G96 S180 F0.25 T1 TC1 M4 M8\nN4 G0 X52 Z0\nN5 G1 X-1.6 (PLANDREHEN)\nN6 G0 Z2\nN7 G14 H0 M9\nN8 G15 G17 IP3 (STIRNFLAECHE)\nN10 G97 G94 T12 TC1 S2200 F150 M13 (KERNLOCH D5)\nN11 G0 X15 Y0 Z5\nN12 G82 ZA-18 D6 V2\nN13 G77 IA0 JA0 Z0 R15 AN0 AI120 O3\nN14 G0 Z5\nN15 G14 H0\nN16 G97 G94 T13 TC1 S400 M13 (GEWINDE M6)\nN17 G0 X15 Y0 Z5\nN18 G84 ZA-12 F1 V3 M3\nN19 G77 IA0 JA0 Z0 R15 AN0 AI120 O3\nN20 G0 Z5\nN30 G14 H0 M9\nN31 G15 G18 TURN (ZURUECK ZUM DREHEN)\nN32 M30"
   }
  ]
 }

@@ -19,7 +19,7 @@ for (const [name, hilfe, kern, run, bekannt] of [
   pruef(`${name}: Befehl ohne Taste`, kann.filter(x => !g.includes(x)));
   pruef(`${name}: Taste ohne Befehl`, g.filter(x => !kann.includes(x)));
   pruef(`${name}: Taste ohne Hilfe`, [...g, ...m].filter(x => !H.H[x]));
-  pruef(`${name}: Hilfe ohne Taste`, Object.keys(H.H).filter(x => /^[GM]\d/.test(x) && !g.includes(x) && !m.includes(x)));
+  pruef(`${name}: Hilfe ohne Taste`, Object.keys(H.H).filter(x => /^[GM]\d/.test(x) && !g.includes(x.replace(/f$/, '')) && !m.includes(x)));
   pruef(`${name}: Hilfe ohne Skizze`, Object.keys(H.H).filter(x => !H.SK[H.H[x].sk]));
   pruef(`${name}: Adresse ohne Erklärung`, [...K.ADDR].filter(a => !H.ADDR[a] && !H.KEYS.notSim.includes(a)));
   pruef(`${name}: Verweis in die Befehlsübersicht führt ins Leere`, Object.keys(H.H).filter(x => H.ref(x) && !bekannt.some(b => b.id === H.ref(x))));

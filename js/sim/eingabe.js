@@ -437,14 +437,14 @@
     else if (problem) { st.textContent = tok.error || msgs.some(m => m.lvl === 'err') ? 'Fehler' : msgs.some(m => m.lvl === 'crash') ? 'Kollision' : 'Warnung'; st.dataset.s = 'err'; }
     else { st.textContent = 'Satz gültig'; st.dataset.s = 'ok'; }
     if (keyHelp) { renderKeyHelp(keyHelp); return; }
-    helpKey = HELP.pick(words);
+    helpKey = HELP.pick(words, lines(), curLine);
     const H = helpKey && HELP.H[helpKey];
     if (!H) {
       $('helpWhat').textContent = '';
       box.innerHTML = `<div class="ch-empty">${parsed && !parsed.startsWith('%') && problem ? `<div class="ch-f" style="margin:-16px -16px 12px">${ICON_WARN}<span>${esc(problem)}</span></div>` : ''}Hier erscheint die Hilfe zum Befehl im aktuellen Satz – mit Skizze, Adressen und den <b>mindestens nötigen</b> Angaben.<br><br>Tipp: Eine Taste im Tastenfeld <b>lange drücken</b> zeigt die Hilfe zu diesem Befehl oder dieser Adresse.</div>`;
       return;
     }
-    $('helpWhat').textContent = helpKey;
+    $('helpWhat').textContent = helpKey.replace(/f$/, '');
     const have = new Set(words.map(w => w.a));
     const req = HELP.REQ[helpKey] || {};
     const missing = [];
