@@ -1,23 +1,44 @@
 """Lokaler Webserver für CNC-Lab (Simulator und Editor).
 
 Wie „python -m http.server“, zusätzlich darf der Editor die gespeicherten Blöcke
-in bausteine/bausteine.json und die Befehle in befehle/befehle.json schreiben
-(daraus wird js/lernen/lektionen.js gleich mit erzeugt). Erreichbar nur auf diesem Rechner (127.0.0.1).
+in bausteine/bausteine.json, die Befehle in befehle/fraesen.json und befehle/drehen.json
+und die Grafiken in befehle/bilder/<bereich>/<kennung>.svg schreiben.
+Simulator und Editor lesen die Befehle direkt aus diesen Dateien – deshalb CNC-Lab immer über
+diesen Server öffnen, nicht per Doppelklick. Erreichbar nur auf diesem Rechner (127.0.0.1).
 Start: python lokal-server.py [PORT]   (wird von Lokal-starten.bat / .command aufgerufen)
 """
 import http.server
 import json
 import os
+import re
 import sys
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(ROOT, 'tools'))
-try:
-    from befehle import js_text as befehle_js   # tools/befehle.py
-except ImportError:
-    def befehle_js(_):
-        raise ValueError('tools/befehle.py fehlt')
-WRITABLE = {'/bausteine/bausteine.json', '/befehle/befehle.json'}   # nur diese Dateien dürfen geschrieben werden
+WRITABLE = {'/bausteine/bausteine.json', '/befehle/fraesen.json', '/befehle/drehen.json'}   # nur diese Dateien dürfen geschrieben werden
+SVG_PATH = re.compile(r'^/befehle/bilder/(fraesen|drehen)/[A-Za-z0-9_-]+\.svg$')   # Grafiken je Befehl (Editor „Grafiken“)
+
+
+def check_befehle(d):
+    """Grobe Prüfung vor dem Schreiben, damit keine kaputte Befehlsdatei entsteht."""
+    if not isinstance(d, dict) or d.get('format') != 'pal-befehle' or not isinstance(d.get('befehle'), list) or not d['befehle']:
+        raise ValueError('keine Befehlsdatei (format: pal-befehle)')
+    ids = set()
+    for b in d['befehle']:
+        for f in ('id', 'g', 'k', 't'):
+            if not isinstance(b.get(f), str) or not b[f].strip():
+                raise ValueError(f'Befehl ohne Feld „{f}“: {b.get("id") or b.get("k")}')
+        if b['id'] in ids:
+            raise ValueError(f'Kennung doppelt: {b["id"]}')
+        ids.add(b['id'])
+
+
+def check_svg(t):
+    """Grafik: ein SVG ohne Skripte (wird in die Seite eingesetzt)."""
+    t = t.strip()
+    if not t.startswith('<svg') or not t.endswith('</svg>'):
+        raise ValueError('keine SVG-Datei')
+    if re.search(r'<script|\son[a-z]+\s*=|javascript:', t, re.I):
+        raise ValueError('SVG enthält Skripte')
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
@@ -41,13 +62,18 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
     def do_PUT(self):
         path = self.path.split('?')[0]
-        if path not in WRITABLE:
-            self.send_error(403, 'Schreiben nur für bausteine/bausteine.json und befehle/befehle.json erlaubt')
+        is_svg = bool(SVG_PATH.match(path))
+        if path not in WRITABLE and not is_svg:
+            self.send_error(403, 'Schreiben nur für bausteine/bausteine.json, befehle/*.json und befehle/bilder/*/*.svg erlaubt')
             return
         data = self.rfile.read(int(self.headers.get('Content-Length', 0)))
         try:
-            parsed = json.loads(data.decode('utf-8'))
-            js = befehle_js(parsed) if path == '/befehle/befehle.json' else None
+            if is_svg:
+                check_svg(data.decode('utf-8'))
+            else:
+                parsed = json.loads(data.decode('utf-8'))
+                if path.startswith('/befehle/'):
+                    check_befehle(parsed)
         except ValueError as e:
             self.send_error(400, f'Ungültige Datei: {e}')
             return
@@ -57,11 +83,6 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         with open(tmp, 'wb') as f:
             f.write(data)
         os.replace(tmp, target)
-        if js is not None:   # eingebaute Kopie für den Simulator gleich mit erzeugen
-            dst = os.path.join(ROOT, 'js', 'lernen', 'lektionen.js')
-            with open(dst + '.tmp', 'w', encoding='utf-8', newline='\n') as f:
-                f.write(js)
-            os.replace(dst + '.tmp', dst)
         self.send_response(204)
         self.end_headers()
 

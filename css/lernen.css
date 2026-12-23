@@ -18,7 +18,7 @@
 .lbody h2 { margin: 0 0 2px; font-size: 24px; line-height: 1.2; }
 .lbody .lgr { font: 600 12px var(--f-ui); letter-spacing: .07em; text-transform: uppercase; color: var(--accent-2); }
 .lbody p { margin: 10px 0; }
-.lbody code, .ltask code { font: 500 14px var(--f-mono); background: var(--blue-soft); color: var(--blue); padding: 0 5px; border-radius: 4px; white-space: nowrap; }
+.lbody code { font: 500 14px var(--f-mono); background: var(--blue-soft); color: var(--blue); padding: 0 5px; border-radius: 4px; white-space: nowrap; }
 .lbody h3 { font: 600 12px var(--f-ui); letter-spacing: .07em; text-transform: uppercase; color: var(--muted); margin: 20px 0 6px; }
 table.lpar { border-collapse: collapse; width: 100%; font-size: 14.5px; }
 .lpar td { border-bottom: 1px solid var(--line); padding: 6px 10px 6px 0; vertical-align: top; }
@@ -113,7 +113,7 @@ textarea.ans:focus { box-shadow: 0 0 0 3px var(--accent-line); }
 .lfoot .btn:disabled { opacity: .5; cursor: not-allowed; }
 
 /* Tutorial: eingebettete Befehlserklärungen */
-.kcmds-h, .kblk-abs { margin-top: 26px !important; }
+.kblk-abs { margin-top: 26px !important; }
 .kcmd { border: 1px solid var(--line-2); border-radius: 10px; margin: 10px 0 16px; padding: 12px 18px 16px; background: var(--win); }
 .kcmd h2 { font-size: 21px; }
 .kcmd .lexplay { margin-top: 8px; }
@@ -124,17 +124,12 @@ textarea.ans:focus { box-shadow: 0 0 0 3px var(--accent-line); }
 .extabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
 .extabs .pill { font-size: 13.5px; padding: 6px 10px; }
 .exnote { margin: 4px 0 8px; font-size: 14.5px; color: var(--ink-2); }
-.kexs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; font-size: 14px; color: var(--muted); }
-.kexs .btn { padding: 5px 10px; font-size: 13px; }
 /* Pflicht / Wahl-Kennzeichnung der Adressen */
 .lpar td.rqc { width: 1%; white-space: nowrap; text-align: right; padding-right: 0; }
 .rq { display: inline-block; font: 600 11px var(--f-ui); letter-spacing: .02em; padding: 2px 8px; border-radius: 999px; border: 1px solid transparent; white-space: nowrap; }
 .rq-p { background: var(--accent); color: #fff; }
 .rq-e { border-color: var(--accent-line); color: var(--accent-2); }
-.rq-m { border-color: var(--blue-line); color: var(--blue); }
 .rq-o { border-color: var(--line-2); color: var(--muted); }
-.rqleg { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 12.5px; color: var(--muted); margin: 10px 0 0; }
-.rqleg > span { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
 /* Befehlsübersicht: Kurztext und Grafik */
 .lkurz { font-size: 16.5px; color: var(--ink); margin: 4px 0 6px; }
 .lgraf { background: #f4f6f8; border-radius: 10px; padding: 10px; margin: 6px 0 14px; border: 1px solid var(--line); }
@@ -176,7 +171,6 @@ textarea.ans:focus { box-shadow: 0 0 0 3px var(--accent-line); }
 @media (max-width: 900px) { .gwrap.wtab { flex-direction: column; } }
 .lfb .fbnext { margin-left: 8px; padding: 3px 12px; }
 .gnav { flex: none; border-top: 1px solid var(--line); padding: 10px 12px 12px; }
-.gnr { font-size: 12.5px; line-height: 1.4; color: var(--muted); margin: 0 0 8px; }
 .gload { display: flex; gap: 6px; }
 .gload input { flex: 1 1 auto; min-width: 0; width: 100%; font: 14px var(--f-mono); padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--win); color: var(--ink); text-transform: uppercase; }
 .gnew { display: inline-flex; align-items: center; gap: 6px; margin-left: 12px; padding: 4px 11px; font: 600 13px var(--f-ui); letter-spacing: 0; text-transform: none; cursor: pointer; }

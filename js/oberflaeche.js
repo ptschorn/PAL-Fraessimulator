@@ -1,16 +1,12 @@
-/* ===== Oberfläche, Simulation und 3D-Darstellung ===== */
+/* ===== CNC-Lab Fräsen: Oberfläche =====
+   Zustand, Interpreter-Aufruf, Werkstoffabtrag, Positionsanzeige, Handbetrieb, Bildschirmwechsel.
+   Gemeinsam mit dem Drehen: js/sim/grund.js, rahmen.js, eingabe.js, steuerung.js, werkzeugtabelle.js, bauteil.js, dateien.js */
 (() => {
-  const $ = id => document.getElementById(id);
-  const $$ = sel => [...document.querySelectorAll(sel)];
-  const fmt = (v, d = 3) => (Number.isFinite(v) ? v.toFixed(d).replace('.', globalThis.PAL_DEC || ',') : '–');
-  const clone = o => JSON.parse(JSON.stringify(o));
+  const { $, $$, esc, clone, fmt, kurz, UI_DEF } = PALUI.grund;
   const PAL_COLORS = ['#e8a33d', '#3d8fe8', '#36b37e', '#d65db1', '#e8603d', '#8a6be8', '#2fb8c9', '#b5a92f'];
   const hex = h => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
   const autoColor = nr => PAL_COLORS[((nr || 1) - 1 + 800) % 8];
   const toolColor = t => (t && typeof t === 'object' ? (/^#[0-9a-f]{6}$/i.test(t.color || '') ? t.color : autoColor(t.nr)) : autoColor(t));
-  const SWATCHES = ['#e8a33d', '#3d8fe8', '#36b37e', '#d65db1', '#e8603d', '#8a6be8', '#2fb8c9', '#b5a92f', '#d64545', '#5c6bc0', '#7cb342', '#8d6e63'];
-  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-  let LH = 26;
   /* Maschinennullpunkt M links vorne auf der Tischoberfläche. Intern rechnet die Simulation mit der Rohteilunterseite
      auf Z 0; MO ist die Lage von M in diesem internen System. Angezeigt und eingegeben wird immer echtes MKS. */
   const MO = { x: -110, y: -45, z: -12 };            // Rohteilunterseite liegt 12 mm über dem Tisch (Parallelunterlagen), mit Schraubstock 52 mm
@@ -87,36 +83,31 @@
   }
   // Rohteil in internen Koordinaten; bei Rund/Vieleck sind L und B das umschließende Rechteck
   const ST = () => { const sh = PAL.stockShape(S.stock); return { ...S.stock, ...(sh ? { L: sh.L, B: sh.B } : {}), shape: sh, x0: S.stock.x0 + MO.x, y0: S.stock.y0 + MO.y }; };
-  const num = v => (Math.round(v * 1000) / 1000).toString().replace('.', globalThis.PAL_DEC || ',');
   const MATS = { alu: ['Aluminium', '#b8c0c9'], steel: ['Stahl', '#8f98a3'], pom: ['Kunststoff', '#e4dfd2'] };
 
   /* ---------------- Zustand ---------------- */
   const STORE_KEY = 'pal-fraessim-v1';
-  let LESSON = null;   // Programm aus Befehlsübersicht/Tutorial: { back, snap } – eigenes Projekt wird danach wiederhergestellt
+  let LEKTION = null;   // Programm aus Befehlsübersicht/Übungen/Tutorial im Simulator (js/sim/lektion.js)
   let migrated = false;   // loadState hat Grundeinstellungen umgestellt: sofort speichern
+  // Grundeinstellungen des Fräsens (zusätzlich zu den gemeinsamen); die def…-Marken halten einmalige Umstellungen fest
+  const UI_NEU = { ...UI_DEF, cabinStart: 'last', sp5: 1, def365: 1, def366: 1, def367: 1, def502: 1 }, SND_NEU = { vol: 60, spin: false, cut: false, rap: false, cool: false, v: 2 };
   let S = loadState();
-  if (migrated) { try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch (e) { /* ohne Speicher */ } }
+  const speicher = PALUI.grund.speicher(STORE_KEY, () => S, () => !(LEKTION && LEKTION.aktiv));   // Lektionsprogramme nicht dauerhaft speichern
+  const saveState = speicher.bald;
+  if (migrated) speicher.jetzt();
   // Ton-Einstellungen getrennt gespeichert: gelten auch in Lektionsprogrammen, deren Zustand nicht gespeichert wird
   function loadTon() { try { const t = JSON.parse(localStorage.getItem('pal-ton')); if (t && t.snd && t.snd.v >= 2) { S.sound = t.sound === true; S.snd = { ...S.snd, ...t.snd }; } } catch (e) { /* ohne Speicher */ } }
   function saveTon() { try { localStorage.setItem('pal-ton', JSON.stringify({ sound: S.sound === true, snd: S.snd })); } catch (e) { /* ohne Speicher */ } }
   loadTon();
-  // Starteinstellungen: Dezimaltrenner, Tastenfeld
-  globalThis.PAL_DEC = S.ui.dec === '.' ? '.' : ',';
-  if (S.ui.keysStart === 'on') S.ui.keys = S.ui.keysTools = true;
-  else if (S.ui.keysStart === 'off') S.ui.keys = S.ui.keysTools = false;
-  function applyFont() {
-    const fs = [14, 16, 19, 22].includes(+S.ui.font) ? +S.ui.font : 16;
-    LH = Math.round(fs * 1.625);
-    document.documentElement.style.setProperty('--ed-fs', fs + 'px');
-    document.documentElement.style.setProperty('--lh', LH + 'px');
-  }
-  applyFont();
+  PALUI.grund.starten(S);
+  let LH = PALUI.grund.schrift(S);
+  const applyFont = () => { LH = PALUI.grund.schrift(S); };
   function loadState() {
     let s = null;
     try { s = JSON.parse(localStorage.getItem(STORE_KEY)); } catch (e) { s = null; }
     const d = clone(DEFAULTS);
     // erster Start: kein Projekt geladen – leeres Programm mit Standard-Werkzeugtabelle
-    if (!s || !s.tools) return { ...d, ...clone(EXAMPLES.find(x => x.id === 'vorlage').setup), code: '', cur: { id: null, name: '' }, v: 7, ui: { help: true, keys: true, keysTools: true, font: 16, dec: '.', nStep: 10, keysStart: 'last', speed0: 5, sp5: 1, def365: 1, def366: 1, def367: 1, def502: 1, stopWarn: true, cabinStart: 'last' }, snd: { vol: 60, spin: false, cut: false, rap: false, cool: false, v: 2 } };
+    if (!s || !s.tools) return { ...d, ...clone(EXAMPLES.find(x => x.id === 'vorlage').setup), code: '', cur: { id: null, name: '' }, v: 7, ui: { ...UI_NEU }, snd: { ...SND_NEU } };
     if (!(s.v >= 2)) { for (const t of d.tools) if (!s.tools.some(x => x.nr === t.nr)) s.tools.push(t); s.v = 2; }
     const v0 = s.v || 0;
     if (!(v0 >= 4)) migrateMks(s); else if (v0 === 6) unshiftVise(s);
@@ -137,7 +128,7 @@
       machine: { ...d.machine, ...s.machine, tcp: { ...d.machine.tcp, ...(s.machine || {}).tcp } },
       tools: (Array.isArray(s.tools) ? s.tools.map(t => (t && t.type === 'face' && !(t.angle > 0 && t.angle <= 90) ? { ...t, angle: 90 } : t)) : s.tools), code: typeof s.code === 'string' ? s.code : EXAMPLES[0].code, cur: s.cur || { id: null, name: '' },
       msgFilt: typeof s.msgFilt === 'string' ? s.msgFilt : 'all',
-      showMachine: s.showMachine, showTable: s.showTable, showWks: s.showWks, showChips: s.showChips === true, showCoolant: s.showCoolant, showColors: s.showColors, showPath: s.showPath, showContour: s.showContour, showEdges: s.showEdges, sound: s.snd && s.snd.v >= 2 ? s.sound === true : false, ui: { help: true, keys: true, keysTools: true, font: 16, dec: '.', nStep: 10, keysStart: 'last', speed0: 5, stopWarn: true, cabinStart: 'last', ...(s.ui || {}) }, snd: s.snd && s.snd.v >= 2 ? { vol: 60, spin: false, cut: false, rap: false, cool: false, ...s.snd } : { vol: (s.snd && s.snd.vol) ?? 60, spin: false, cut: false, rap: false, cool: false, v: 2 }
+      showMachine: s.showMachine, showTable: s.showTable, showWks: s.showWks, showChips: s.showChips === true, showCoolant: s.showCoolant, showColors: s.showColors, showPath: s.showPath, showContour: s.showContour, showEdges: s.showEdges, cabin: s.cabin, sound: s.snd && s.snd.v >= 2 ? s.sound === true : false, sideViews: s.sideViews === true, single: s.single === true, ui: { ...UI_DEF, cabinStart: 'last', ...(s.ui || {}) }, snd: s.snd && s.snd.v >= 2 ? { ...SND_NEU, ...s.snd } : { ...SND_NEU, vol: (s.snd && s.snd.vol) ?? 60 }
     };
   }
   function migrateMks(s) {
@@ -161,19 +152,13 @@
     if (s.machine) s.machine.vise = false;
     s.v = 7;
   }
-  let saveTimer = null;
-  function saveState() {
-    if (LESSON) return;   // Lektionsprogramme nicht dauerhaft speichern
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => { if (window.__palNoSave) return; try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch (e) { /* ohne Speicher */ } }, 400);
-  }
-
-  const SIM = { res: null, T: 0, playing: false, stopAt: null, speed: 5, single: false, cur: { mi: 0, u: 0 }, dyn: [], dynKeys: new Set(), profs: [], status: 'Bereit', flash: 0, jog: { x: 0, y: 0, z: 0, a: 0, b: 0, c: 0 } };   // a, b, c: Drehachsen in Grad
+  const SIM = { res: null, profs: [], jog: { x: 0, y: 0, z: 0, a: 0, b: 0, c: 0 } };   // Ablauf (T, playing …) ergänzt js/sim/steuerung.js; jog a, b, c: Drehachsen in Grad
   let stock = null;
   let screen = 'prog';
 
   /* Gemeinsamer Zugriff für die Teile in js/sim/ (Getter: immer der aktuelle Wert) */
   const UI = {
+    MACH: { kern: PAL, help: CMDHELP, stockDirtyText: 'Rohteil, Nullpunkte oder Maschinenwerte wurden geändert. Sollen die Änderungen übernommen werden?' },
     get $() { return $; },
     get $$() { return $$; },
     get applyMat() { return M_rohteil.applyMat; },
@@ -198,18 +183,18 @@
     get init2D() { return M_ansicht2d.init2D; },
     get inp() { return M_eingabe.inp; },
     get interpret() { return interpret; },
-    get keyBtn() { return M_eingabe.keyBtn; },
     get LH() { return LH; },
     get lines() { return M_eingabe.lines; },
     get make2D() { return M_ansicht2d.make2D; },
     get MATS() { return MATS; },
     get migrateMks() { return migrateMks; },
     get MO() { return MO; },
-    get num() { return num; },
+    get kurz() { return kurz; },
     get PAL_COLORS() { return PAL_COLORS; },
     get progName() { return progName; },
     get S() { return S; },
     get saveState() { return saveState; },
+    get schalter() { return schalter; },
     get saveTon() { return saveTon; },
     get screen() { return screen; },
     get setMO() { return setMO; },
@@ -219,7 +204,6 @@
     get ST() { return ST; },
     get stock() { return stock; },
     get STOCKED() { return M_rohteil.STOCKED; },
-    get SWATCHES() { return SWATCHES; },
     get swivelAngles() { return swivelAngles; },
     get swivelPivot() { return swivelPivot; },
     get ta() { return M_eingabe.ta; },
@@ -236,14 +220,25 @@
     get zBase() { return zBase; },
     get isDirty() { return isDirty; },
     seekLine(l) { const m = SIM.res.moves.find(x => x.line === l); if (!m) return false; SIM.playing = false; seek(m.t0 + 1e-6); setStatus('Pause'); return true; },
+    get renderMessages() { return M_rahmen.renderMessages; },
+    get renderPlist() { return M_rahmen.renderPlist; },
+    get setSimLine() { return M_rahmen.setSimLine; },
+    get lineLabel() { return M_rahmen.lineLabel; },
+    get saveProject() { return saveProject; },
+    get saveNow() { return speicher.jetzt; },
+    get play() { return play; },
+    ABLAUF: {
+      neu() { jogZero(); if (stock) stock.reset(); if (SIM.voxOn && SIM.vox) SIM.vox.reset(); },
+      abtragen: (m, f0, f1) => stampRange(m, f0 * m.len, f1 * m.len),
+      start() { SND.start(); jogZero(); }              // Zyklus-Start: das Werkzeug fährt zurück auf die Programmposition
+    },
     get gotoLine() { return M_eingabe.gotoLine; },
     get lineFlags() { return M_eingabe.lineFlags; },
     get updateHelp() { return M_eingabe.updateHelp; },
     get renderEditor() { return M_eingabe.renderEditor; },
     get applyFont() { return applyFont; },
     get SND() { return M_ton.SND; },
-    get STORE_KEY() { return STORE_KEY; },
-    stopSave() { clearTimeout(saveTimer); },
+    get stopSave() { return speicher.stopp; },
     // Befehlshilfe → Befehlsübersicht; dort führt „Zurück zum Programm“ wieder hierher
     openRef(id) {
       const i = typeof LESSONS !== 'undefined' ? LESSONS.findIndex(l => l.id === id) : -1;
@@ -255,10 +250,12 @@
   };
   /* Programmeditor, Tastenfeld und Befehlshilfe: js/sim/eingabe.js */
   const M_rahmen = PALUI.rahmen(UI);
-  const { hlLine, lineLabel, fmtTime, updateProgInfo, renderPlist, setSimLine, hideTip, zoomDlg, vtRun, goTab, askLeave, updateSetupKeys, armed } = M_rahmen;
-  const renderMessages = () => { msgDirty = false; M_rahmen.renderMessages(); };
+  const { hlLine, fmtTime, updateProgInfo, renderPlist, askLeave, updateSetupKeys, armed } = M_rahmen;
   const M_eingabe = PALUI.eingabe(UI);
-  const { applyUiToggles, gotoLine, lineFlags, lines, renderEditor, setCurLine, ta, tapClick, touchScroll, updateHelp } = M_eingabe;
+  const { applyUiToggles, lines, renderEditor, setCurLine, ta, tapClick, touchScroll, updateHelp } = M_eingabe;
+  /* Ablauf der Simulation: js/sim/steuerung.js */
+  const M_steuerung = PALUI.steuerung(UI);
+  const { seek, moveAt, addDyn, play, pause, setStatus, takt, reset } = M_steuerung;
   /* ---------------- Interpretation ---------------- */
   function cfg() {
     const zero = {}; for (const k of Object.keys(S.zero)) zero[k] = toInt(S.zero[k]);
@@ -270,7 +267,6 @@
     return h.trim().replace(/[()]/g, ' ').replace(/\s+/g, ' ').trim();
   }
   function interpret(rebuildStock = false) {
-    SIM.playing = false; SIM.stopAt = null;
     SIM.res = PAL.run(ta.value, cfg());
     // Passt der Werkstücknullpunkt in Z zum Rohteil? Sonst fräst das Programm in der Luft oder zu tief.
     {
@@ -280,7 +276,7 @@
         const z = S.zero[g] && S.zero[g].z; if (typeof z !== 'number') continue;
         if (Math.abs(z - top) < 0.01 || Math.abs(z - bot) < 0.01) continue;
         const d = z - top, ln0 = lines().findIndex(l => new RegExp('\\b' + g + '\\b', 'i').test(l.replace(/\(.*?\)|;.*$/g, ''))), ln = ln0 >= 0 ? ln0 : SIM.res.moves.find(m => m.zp === g).line;
-        SIM.res.msgs.unshift({ lvl: 'warn', line: ln, text: `${g} liegt in Z ${num(Math.abs(d))} mm ${d > 0 ? 'über' : 'unter'} der Rohteiloberkante (Nullpunkt Z ${num(z)}, Oberkante Z ${num(top)}). Z0 im Programm ist dann nicht die Oberfläche – das Werkzeug fräst ${d > 0 ? 'in der Luft' : 'zu tief'}. Nullpunkt im Tab „Rohteil / Nullpunkt“ prüfen.` });
+        SIM.res.msgs.unshift({ lvl: 'warn', line: ln, text: `${g} liegt in Z ${kurz(Math.abs(d))} mm ${d > 0 ? 'über' : 'unter'} der Rohteiloberkante (Nullpunkt Z ${kurz(z)}, Oberkante Z ${kurz(top)}). Z0 im Programm ist dann nicht die Oberfläche – das Werkzeug fräst ${d > 0 ? 'in der Luft' : 'zu tief'}. Nullpunkt im Tab „Rohteil / Nullpunkt“ prüfen.` });
       }
     }
     SIM.profs = S.tools.map(t => PAL.cutProfile(t));
@@ -320,36 +316,13 @@
     }
     // Gewindefräser (Kamm) schneidet die Gänge im 3D-Modell selbst – angedeutete Gänge nur für andere Werkzeuge
     for (const th of SIM.res.threads || []) if (th.ttype !== 'thread') SIM.taps.push({ ...th });
-    resetSim();
     GFX.buildPath();
     syncPath();
-    GFX.toolMeshes = {};
     $('pname').textContent = curName();
-    renderMessages(); renderEditor(); renderPlist(); updateProgInfo(); setStatus('Bereit'); updateHelp();
+    reset(); updateProgInfo(); updateHelp();
     GFX.dirty = true;
   }
-  function resetSim() {
-    jogZero();
-    stock.reset(); if (SIM.voxOn && SIM.vox) SIM.vox.reset(); SIM.cur = { mi: 0, u: 0 }; SIM.T = 0; SIM.dyn = []; SIM.dynKeys.clear();
-    GFX.dirty = true;
-  }
-  function seek(T) {
-    T = Math.max(0, Math.min(T, SIM.res.total));
-    if (T < SIM.T - 1e-9) { stock.reset(); if (SIM.voxOn && SIM.vox) SIM.vox.reset(); SIM.cur = { mi: 0, u: 0 }; SIM.dyn = []; SIM.dynKeys.clear(); }
-    advance(T); SIM.T = T; GFX.dirty = true;
-  }
-  function advance(T) {
-    const moves = SIM.res.moves, c = SIM.cur;
-    while (c.mi < moves.length) {
-      const m = moves[c.mi];
-      if (T <= m.t0 && m.len > 0) break;
-      const done = T >= m.t1 - 1e-9;
-      const uT = done ? m.len : (m.dur > 0 ? Math.min(m.len, (T - m.t0) / m.dur * m.len) : m.len);
-      if (uT > c.u + 1e-12) stampRange(m, c.u, uT);
-      c.u = uT;
-      if (done) { c.mi++; c.u = 0; } else break;
-    }
-  }
+  /* Werkstoffabtrag auf dem Bahnstück [u0, u1] (mm) der Bewegung m */
   function stampRange(m, u0, u1) {
     if (m.tool < 0) return;
     const tl = S.tools[m.tool]; if (!tl) return;
@@ -387,25 +360,8 @@
     }
     if (flags & 2) addDyn(m.line, 'shank', `Schneidenlänge überschritten: Schaft oder Halter von T${tl.nr} berührt das Material (Zustellung zu tief für ${fmt(tl.lc, 1)} mm Schneidenlänge).`);
   }
-  let msgDirty = false;
-  function addDyn(line, type, text) {
-    const key = line + ':' + type;
-    if (SIM.dynKeys.has(key)) return;
-    SIM.dynKeys.add(key);
-    SIM.dyn.push({ lvl: 'crash', line, text });
-    SIM.flash = 1; msgDirty = true;
-    if (S.ui.stopWarn && SIM.playing) { SIM.playing = false; SIM.stopAt = null; SIM.warnHalt = true; }
-  }
-  function moveAt(T) {
-    const mv = SIM.res.moves;
-    if (!mv.length) return -1;
-    let lo = 0, hi = mv.length - 1;
-    if (T >= mv[hi].t1) return hi;
-    while (lo < hi) { const mid = (lo + hi) >> 1; if (mv[mid].t1 <= T) lo = mid + 1; else hi = mid; }
-    return lo;
-  }
   function posAt(m, T) {
-    const u = T >= m.t1 ? m.len : m.dur > 0 ? Math.max(0, (T - m.t0) / m.dur * m.len) : m.len;
+    const u = M_steuerung.anteil(m, T) * m.len;
     const p = m.pts, cl = m.cl;
     let k = 0; while (k < p.length - 2 && cl[k + 1] < u) k++;
     const sl = cl[k + 1] - cl[k], f = sl > 0 ? Math.min(1, (u - cl[k]) / sl) : 1;
@@ -425,76 +381,19 @@
   const jogZero = () => { const j = SIM.jog; if (jogOn()) { j.x = j.y = j.z = j.a = j.b = j.c = 0; GFX.dirty = true; if (jogSyncFn) jogSyncFn(); } };
   let jogSyncFn = null;   // Anzeige des Handbetriebs aktualisieren (gesetzt weiter unten)
 
-  /* ---------------- Steuerung ---------------- */
-  const STATE_C = { 'Läuft': 'run', 'Einzelsatz': 'run', 'Pause': 'hold', 'Satzende': 'hold', 'Halt M0': 'hold', 'Berechne …': 'hold', 'Halt: Fehler': 'err', 'Fertig': 'done' };
-  function setStatus(s) {
-    SIM.status = s; $('stateTxt').textContent = s === 'Pause' ? 'Programm angehalten' : s === 'Satzende' ? 'Satzende – weiter mit Zyklus-Start' : s;
-    $('state').dataset.c = STATE_C[s] || '';
-  }
-  function play() {
-    if (!SIM.res.moves.length) return;
-    if (SIM.T >= SIM.res.total - 1e-9) { seek(0); }
-    jogZero();   // Zyklus-Start: das Werkzeug fährt zurück auf die Programmposition
-    SIM.stopAt = null; SIM.playing = true; setStatus('Läuft'); GFX.dirty = true;
-  }
-  function pause() { SIM.playing = false; SIM.stopAt = null; setStatus('Pause'); GFX.dirty = true; }   // dirty: Knopf sofort auf ▶ umstellen
-  function stepBlock() {
-    const mv = SIM.res.moves; if (!mv.length) return;
-    if (SIM.T >= SIM.res.total - 1e-9) seek(0);
-    let mi = moveAt(SIM.T + 1e-7);
-    if (SIM.T >= mv[mi].t1 - 1e-9 && mi < mv.length - 1) mi++;
-    const line = mv[mi].line;
-    let j = mi; while (j + 1 < mv.length && mv[j + 1].line === line) j++;
-    SIM.stopAt = mv[j].t1; SIM.playing = true; setStatus('Einzelsatz');
-  }
-  function toEnd() {
-    SIM.playing = false; setStatus('Berechne …');
-    setTimeout(() => { seek(SIM.res.total); setStatus('Fertig'); renderMessages(); renderEditor(); renderPlist(); }, 20);
-  }
-  function cycleStart() { SND.start(); if (SIM.playing) pause(); else if (SIM.single) stepBlock(); else play(); }
-  function setMode(single) {
-    SIM.single = single; GFX.dirty = true;
-    $('mAuto').setAttribute('aria-pressed', String(!single)); $('mSingle').setAttribute('aria-pressed', String(single));
-    updateMode();
-  }
-  $('mAuto').addEventListener('click', () => setMode(false));
-  $('mSingle').addEventListener('click', () => setMode(true));
-  $('btnPlay').addEventListener('click', cycleStart);
-  $('btnEnd').addEventListener('click', toEnd);
-  $('btnReset').addEventListener('click', () => { SIM.playing = false; resetSim(); setStatus('Bereit'); renderMessages(); renderEditor(); renderPlist(); });
-  $('speedSel').addEventListener('change', e => { SIM.speed = +e.target.value; });
-  $('speedSel').value = String(S.ui.speed0 || 5); if (!$('speedSel').value) $('speedSel').value = '5';
-  SIM.speed = +$('speedSel').value;
-  const tl = $('timeline');
-  tl.addEventListener('input', () => { SIM.playing = false; seek(+tl.value / 1000 * SIM.res.total); setStatus('Pause'); });
-  tl.addEventListener('change', () => { renderMessages(); renderEditor(); renderPlist(); });
-  document.addEventListener('keydown', e => {
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); saveProject(); return; }
-    if (/INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target.tagName)) return;
-    if (e.code === 'Space' && screen === 'sim') { e.preventDefault(); cycleStart(); }
-  });
-
   /* ---------------- Bildschirme ---------------- */
-  const MODE = { start: ['START', 'setup'], befehle: ['BEFEHLE', 'setup'], uebungen: ['ÜBUNGEN', 'setup'], tutorial: ['TUTORIAL', 'setup'], prog: ['BEARBEITEN', 'edit'], tools: ['EINRICHTEN', 'setup'], stock: ['EINRICHTEN', 'setup'], files: ['PROJEKTE', 'setup'], hilfe: ['ANLEITUNG', 'setup'] };
-  function updateMode() {
-    const [t, m] = screen === 'sim' ? (SIM.single ? ['EINZELSATZ', 'single'] : ['AUTOMATIK', 'auto']) : MODE[screen];
-    $('mode').textContent = t; $('mode').dataset.m = m;
-  }
   function isDirty(s) { return (s === 'tools' && TOOLED.dirty) || (s === 'stock' && STOCKED.dirty); }
   const AREA = { start: 'start', befehle: 'befehle', uebungen: 'uebungen', tutorial: 'tutorial', hilfe: 'hilfe' };
-  const AREA_NAME = { befehle: 'Befehls\u00adübersicht', uebungen: 'Befehls\u00adübungen', tutorial: 'Tutorial' };   // weiches Trennzeichen: passt zweizeilig auf den Knopf
   function show(name, after) {
     if (name !== screen && isDirty(screen)) {
       askLeave(name, after);
       return;
     }
     const area = AREA[name] || 'fraesen';
-    if (LESSON && area !== 'fraesen') endLesson();
     screen = name;
+    LEKTION.wechsel(area === 'fraesen');
     document.body.dataset.area = area;
     try { if (location.hash.slice(1) !== area) history.replaceState(null, '', '#' + area); } catch (e) { /* ohne Adresse */ }
-    $('skBack').hidden = !LESSON;
-    if (LESSON) $('skBack').textContent = '← ' + (AREA_NAME[LESSON.back] || 'Zurück');
     M_rahmen.showScreen(name);
     if (name === 'sim') $('slotSim').appendChild($('viewport'));
     if (name === 'prog') { renderEditor(); updateHelp(); }
@@ -508,7 +407,7 @@
     if (name === 'uebungen' && typeof UEB !== 'undefined') UEB.enter();
     if (name === 'tutorial' && typeof TUT !== 'undefined') TUT.enter();
     if (name === 'hilfe' && typeof HILFE !== 'undefined') HILFE.enter();
-    updateMode(); updateSetupKeys(); applyUiToggles();
+    updateSetupKeys(); applyUiToggles();
     GFX.dirty = true;
     if (after) requestAnimationFrame(after);
   }
@@ -576,7 +475,7 @@
     };
     jogSyncFn = sync;
     const step = (ax, dir) => {
-      if (SIM.playing) { pause(); }
+      if (SIM.playing) pause();
       if (ax === 'a' || ax === 'b' || ax === 'c') {
         // Drehachsen in Grad; Grenzen gelten für den Gesamtwinkel (Programm + Handbetrieb)
         const tot = angNow()[ax], prog = tot - SIM.jog[ax], lim = ROT_LIM[ax];
@@ -631,7 +530,7 @@
   const { STOCKED, applyMat } = M_rohteil;
   /* Dateien und Programmbibliothek: js/sim/dateien.js */
   const M_dateien = PALUI.dateien(UI);
-  const { applySetup, curName, renderFiles, saveProject, setCode } = M_dateien;
+  const { curName, renderFiles, saveProject } = M_dateien;
   /* ---------------- Positions- und Technologieanzeige ---------------- */
   const MODAL_CACHE = { k: '' };
   function updateDRO() {
@@ -641,7 +540,7 @@
     let rw = { x: 0, y: 0, z: 0 };
     if (m && SIM.T < m.t1 - 1e-9 && (SIM.T > 0 || SIM.playing) && !jogOn()) { const e = PAL.toWks(m.frame, m.pts[m.pts.length - 1]); rw = { x: e.x - w.x, y: e.y - w.y, z: e.z - w.z }; }
     $('rwX').textContent = fmt(rw.x); $('rwY').textContent = fmt(rw.y); $('rwZ').textContent = fmt(rw.z);
-    const ang = m ? swivelAngles(cs) : [0, 0, 0], pm = swivelTip(p, ang), dg = v => fmt(v * 180 / Math.PI, 1).replace(/,0$/, '') + '°';
+    const ang = m ? swivelAngles(cs) : [0, 0, 0], pm = swivelTip(p, ang), dg = v => kurz(v * 180 / Math.PI, 1) + '°';
     const angTxt = [['A', ang[0]], ['B', ang[1]], ['C', ang[2]]].filter(q => Math.abs(q[1]) > 1e-6).map(q => `  ${q[0]} ${dg(q[1])}`).join('');
     $('droM').textContent = `X ${fmt(pm.x - MO.x)}  Y ${fmt(pm.y - MO.y)}  Z ${fmt(pm.z - MO.z)}${angTxt}`;
     const zpTxt = m ? (m.zp === 'G53' ? 'Maschine G53' : 'Werkstück ' + m.zp) + (m.frame && m.frame.moved ? ' + G59' + (m.frame.phi ? ` ∠${fmt(m.frame.phi, 1)}°` : '') : '') + (m.frame && (m.frame.mx < 0 || m.frame.my < 0) ? ' · G66' : '') : 'Maschine G53';
@@ -651,7 +550,7 @@
       const rapid = m.kind === 'G0' || m.kind === 'WZW';
       const kind = m.kind === 'WZW' ? 'G0' : (m.gmot !== null && m.gmot !== undefined && m.gmot >= 10 ? 'G' + m.gmot : m.kind);
       const n = m.n, vf = rapid ? S.machine.rapid : m.vf;
-      $('techT').innerHTML = tool ? `<b class="mono" style="color:${toolColor(tool)}">T${tool.nr}</b> ${esc(tool.name)} · Ø${fmt(tool.D, 1).replace(',0', '')}${tool.z ? ' · z = ' + tool.z : ''}` : 'kein Werkzeug eingewechselt';
+      $('techT').innerHTML = tool ? `<b class="mono" style="color:${toolColor(tool)}">T${tool.nr}</b> ${esc(tool.name)} · Ø${kurz(tool.D, 1)}${tool.z ? ' · z = ' + tool.z : ''}` : 'kein Werkzeug eingewechselt';
       $('techS').textContent = `${fmt(n, 0)} 1/min`;
       $('barS').style.width = Math.min(100, n / S.machine.maxRpm * 100) + '%';
       $('techSd').textContent = m.spindle === 'M5' ? 'M5 steht' : m.spindle === 'M3' ? 'M3 ↻' : 'M4 ↺';
@@ -669,58 +568,34 @@
         const parts = mk.split('|');
         $('modal').innerHTML = parts.map((x, i) => `<span class="${i === 0 ? 'on' : x.startsWith('M') ? 'm' : ''}">${x}</span>`).join('');
       }
-      $('techN').textContent = `${m.N !== null && m.N !== undefined ? 'N' + m.N + ' · ' : ''}Zeile ${m.line + 1}${m.label ? ' · ' + m.label : ''}`;
-      // Programmende erreicht: letzten ausgeführten Satz (z. B. M30) anzeigen, auch wenn er keine Bewegung hat
-      const atEnd = SIM.res.total > 0 && SIM.T >= SIM.res.total - 1e-9 && SIM.res.lastLine !== null;
-      const ln = atEnd ? SIM.res.lastLine : m.line;
-      setSimLine(SIM.T > 0 || SIM.playing ? ln : -1);
-      if (atEnd) $('techN').textContent = `${lineLabel(ln)} · Zeile ${ln + 1} · Programmende`;
     } else {
       $('techT').textContent = 'kein Werkzeug eingewechselt'; $('techS').textContent = '0 1/min'; $('techSd').textContent = 'M5';
       $('techF').textContent = '–'; $('techFd').textContent = ''; $('barS').style.width = '0'; $('barF').style.width = '0';
-      $('techVc').textContent = 'vc – · fz –'; $('techN').textContent = '–';
+      $('techVc').textContent = 'vc – · fz –';
       $('modal').innerHTML = ['G0', 'G17', 'G90', 'G53', 'G94', 'G40', 'M5', 'M9'].map((x, i) => `<span class="${i === 0 ? 'on' : x.startsWith('M') ? 'm' : ''}">${x}</span>`).join('');
       MODAL_CACHE.k = '';
-      setSimLine(-1);
     }
-    $('vol').textContent = `${fmt(stock.removed / 1000, 2)} cm³ zerspant`;
-    $('timeTxt').textContent = `${fmtTime(SIM.T)} / ${fmtTime(SIM.res.total)}`;
-    if (document.activeElement !== tl) tl.value = SIM.res.total > 0 ? Math.round(SIM.T / SIM.res.total * 1000) : 0;
-    const pb = $('btnPlay');
-    pb.classList.toggle('go', !SIM.playing); pb.classList.toggle('stop', SIM.playing);
-    pb.querySelector('svg').innerHTML = SIM.playing ? '<path d="M4 2.5h3v11H4zM9 2.5h3v11H9z" fill="currentColor"/>' : '<path d="M4 2.5v11l9-5.5z" fill="currentColor"/>';
-    $('btnPlayTxt').textContent = SIM.playing ? 'Halt' : SIM.single ? 'Zyklus-Start (1 Satz)' : 'Zyklus-Start';
-    if (pb.title !== $('btnPlayTxt').textContent) pb.title = $('btnPlayTxt').textContent;
+    M_steuerung.anzeige(); M_steuerung.satzAnzeige(cs.m);
     return cs;
   }
 
 
-  /* ---------------- Ansichtsmenü ---------------- */
-  {
-    const btn = $('btnView'), menu = $('vmenu');
-    const set = open => {
-      // Abschnitte ohne sichtbare Schalter (z. B. in 2D) ausblenden
-      if (open) for (const sec of menu.querySelectorAll('.vsec')) sec.hidden = ![...sec.querySelectorAll('button')].some(b => !b.hidden);
-      menu.hidden = !open; btn.setAttribute('aria-expanded', String(open));
-    };
-    btn.addEventListener('click', () => set(menu.hidden));
-    document.addEventListener('pointerdown', e => { if (!menu.hidden && !e.target.closest('#viewMenu')) set(false); });
-    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { set(false); btn.focus(); } });
-    menu.addEventListener('click', e => { if (e.target.closest('[data-view],[data-close]')) set(false); });
-    $('btnFit').addEventListener('click', () => { if (M_ansicht3d.VIEW2D) (GFX.fit2D || GFX.fit)(); else GFX.fit(true); });
-  }
   /* ================= 3D-Darstellung mit WebGPU ================= */
   let canvas = $('gl');
+  $('btnFit').addEventListener('click', () => { if (M_ansicht3d.VIEW2D) (GFX.fit2D || GFX.fit)(); else GFX.fit(true); });
   const G3 = { buildStock() {}, fit() {}, draw() {} };   // wird nach dem (asynchronen) Start von WebGPU gefüllt
-  function syncPath() { $('btnPath').setAttribute('aria-pressed', String(GFX.showPath)); $('pathLegend').hidden = !(GFX.showPath || (GFX.showContour && SIM.res && SIM.res.contours && SIM.res.contours.length)); }
-  const GFX = { dirty: true, toolMeshes: {}, showPath: S.showPath === true, showContour: S.showContour === true, buildStock() {}, buildFixture() {}, buildPath() {}, fit() {} };
-  /* Programmierte Kontur bei G41/G42: zeigt, dass der Fräser daneben fährt */
-  $('btnPath').addEventListener('click', () => { GFX.showPath = !GFX.showPath; S.showPath = GFX.showPath; saveState(); syncPath(); GFX.dirty = true; });
-  $('btnContour').setAttribute('aria-pressed', String(GFX.showContour));
-  $('btnContour').addEventListener('click', e => { GFX.showContour = !GFX.showContour; S.showContour = GFX.showContour; saveState(); e.currentTarget.setAttribute('aria-pressed', String(GFX.showContour)); syncPath(); GFX.dirty = true; });
-  GFX.sideViews = S.sideViews === true;
-  $('btnSides').setAttribute('aria-pressed', String(GFX.sideViews));
-  $('btnSides').addEventListener('click', e => { GFX.sideViews = !GFX.sideViews; S.sideViews = GFX.sideViews; saveState(); e.currentTarget.setAttribute('aria-pressed', String(GFX.sideViews)); (GFX.fit2D || GFX.fit)(); });
+  const GFX = { dirty: true, buildStock() {}, buildFixture() {}, buildPath() {}, fit() {} };
+  /* Schalter im Menü „Ansicht“: GFX[key] umschalten, in S[key] merken; an: Voreinstellung, nach(): weitere Folgen */
+  function schalter(id, key, an, nach) {
+    const b = $(id), zeig = () => b.setAttribute('aria-pressed', String(GFX[key]));
+    GFX[key] = typeof S[key] === 'boolean' ? S[key] : an; b.hidden = false; zeig();
+    b.addEventListener('click', () => { S[key] = GFX[key] = !GFX[key]; saveState(); zeig(); if (nach) nach(); GFX.dirty = true; });
+  }
+  function syncPath() { $('pathLegend').hidden = !(GFX.showPath || (GFX.showContour && SIM.res && SIM.res.contours && SIM.res.contours.length)); }
+  schalter('btnPath', 'showPath', false, syncPath);
+  schalter('btnContour', 'showContour', false, syncPath);   // programmierte Kontur bei G41/G42: zeigt, dass der Fräser daneben fährt
+  schalter('btnSides', 'sideViews', false, () => (GFX.fit2D || GFX.fit)());
+  $('btnSides').hidden = true;                               // erscheint in der 2D-Ansicht (setDim)
   const cam = window.PAL_CAM = { yaw: -2.2, pitch: 0.62, dist: 260, target: [100, 70, 10], ortho: false, fov: 38 * Math.PI / 180 };
 
   /* 2D-Simulation: Draufsicht und Ansicht von vorn: js/sim/ansicht2d.js */
@@ -735,26 +610,7 @@
   let last = performance.now();
   function frame(now) {
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
-    if (SIM.playing && SIM.res) {
-      let Tn = SIM.T + dt * SIM.speed, reason = null;
-      if (SIM.stopAt !== null && Tn >= SIM.stopAt) { Tn = SIM.stopAt; reason = 'step'; }
-      for (const s of SIM.res.stops) if (s.t > SIM.T + 1e-9 && s.t <= Tn) { Tn = s.t; reason = 'm0'; break; }
-      if (Tn >= SIM.res.total) { Tn = SIM.res.total; reason = 'end'; }
-      advance(Tn); SIM.T = Tn; GFX.dirty = true;
-      if (SIM.warnHalt) { SIM.warnHalt = false; setStatus('Halt: Warnung'); renderMessages(); renderEditor(); renderPlist(); reason = null; }
-      else if (reason) {
-        SIM.playing = false; SIM.stopAt = null;
-        setStatus(reason === 'end' ? (SIM.res.aborted ? 'Halt: Fehler' : 'Fertig') : reason === 'm0' ? 'Halt M0' : 'Satzende');
-        renderMessages(); renderEditor(); renderPlist();
-      }
-    } else if (SIM.warnHalt) { SIM.warnHalt = false; setStatus('Halt: Warnung'); renderMessages(); renderEditor(); renderPlist(); }   // Warnung aus dem Hintergrund-Thread
-    if (msgDirty) { renderMessages(); renderEditor(); renderPlist(); }
-    if (SIM.flash > 0) {
-      SIM.flash = Math.max(0, SIM.flash - dt * 1.5);
-      $('viewport').style.setProperty('--flash', SIM.flash.toFixed(3));
-      GFX.dirty = true;
-    }
-    if (GFX.dirty || SIM.playing || (GFX.fx && GFX.fx.active)) {
+    if (takt(dt) || (GFX.fx && GFX.fx.active)) {
       const cs = updateDRO();
       if (GFX.fx) GFX.fx.step(dt, cs);
       SND.update(dt, cs);
@@ -765,13 +621,13 @@
   }
 
   for (const el of document.querySelectorAll('.plist, .msglist, .helpdock, .exlist, .helpwrap')) touchScroll(el, tapClick);
-  /* ---------------- Programme aus Befehlsübersicht und Tutorial ---------------- */
-  function endLesson() {
-    const snap = LESSON.snap; LESSON = null;
-    setDim('3d');
-    applySetup(snap.setup);
-    setCode(snap.code, snap.cur.id, snap.cur.name);
-  }
+  /* Programme aus Befehlsübersicht, Übungen und Tutorial: js/sim/lektion.js */
+  LEKTION = PALUI.lektion(UI, {
+    dateien: M_dateien, vorlage: () => EXAMPLES.find(x => x.id === 'vorlage').setup,
+    sichern: () => ({ v: 7, tools: S.tools, stock: S.stock, zero: S.zero, machine: S.machine }),
+    namen: { befehle: 'Befehls\u00adübersicht', uebungen: 'Befehls\u00adübungen', tutorial: 'Tutorial' },   // weiches Trennzeichen: passt zweizeilig auf den Knopf
+    nachStart: woher => setDim(woher === 'befehle' ? '2d' : '3d'), nachEnde: () => setDim('3d')
+  });
   if (typeof PAL_VOX !== 'undefined') {
     PAL_VOX.onDirty = () => { GFX.dirty = true; };
     // Threads ausgefallen: 3D-Modell im Hauptthread neu aufbauen
@@ -780,21 +636,13 @@
   window.GFX_CAP = () => (GFX.capture ? GFX.capture() : Promise.resolve(null));
   window.PAL_GFX = GFX;
   window.SIMAPP = {
-    open(code, name, back) {
-      if (!LESSON) LESSON = { snap: { code: ta.value, cur: clone(S.cur), setup: clone({ v: 7, tools: S.tools, stock: S.stock, zero: S.zero, machine: S.machine }) } };
-      LESSON.back = back;
-      applySetup(clone(EXAMPLES.find(x => x.id === 'vorlage').setup));
-      setCode(code, null, name);
-      setDim(back === 'befehle' ? '2d' : '3d');
-      show('sim', () => { GFX.fit(true); SND.start(); play(); });
-    },
+    open: LEKTION.oeffnen,
     show,
-    get projectName() { return LESSON ? LESSON.snap.cur.name : curName(); }
+    get projectName() { return LEKTION.aktiv ? LEKTION.eigenerName : curName(); }
   };
-  $('skBack').addEventListener('click', () => { const b = LESSON && LESSON.back; show(b || 'start'); });
   window.addEventListener('hashchange', () => { const h = location.hash.slice(1); const t = { start: 'start', befehle: 'befehle', uebungen: 'uebungen', tutorial: 'tutorial', hilfe: 'hilfe', fraesen: 'prog' }[h]; if (t && AREA[screen] !== h && !(h === 'fraesen' && !AREA[screen])) show(t); });
   /* ---------------- Start ---------------- */
-  setMO(); applyMat(); applyUiToggles(); syncPath();
+  setMO(); applyMat(); applyUiToggles();
   interpret(true);
   GFX.fit(true);
   { const h = location.hash.slice(1); show({ befehle: 'befehle', uebungen: 'uebungen', tutorial: 'tutorial', hilfe: 'hilfe', fraesen: 'prog' }[h] || 'start'); }

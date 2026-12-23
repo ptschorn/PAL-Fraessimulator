@@ -19,9 +19,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from version import current  # noqa: E402
 
 # was ins Paket gehört
-INCLUDE_DIRS = ['css', 'img', 'js', 'tutorials']
-EXCLUDE = {'css/editor.css', 'js/editor.js', 'js/baukasten-editor.js', 'js/befehle-editor.js', 'js/lernen/baukasten.js'}
-EXTRA = {'drehen.html': 'drehen.html', 'js/scorm.js': 'tools/scorm/scorm.js', 'js/lz-string.min.js': 'tools/scorm/lz-string.min.js'}
+INCLUDE_DIRS = ['css', 'img', 'js', 'tutorials', 'befehle']
+EXCLUDE = {'css/editor.css', 'js/editor.js', 'js/baukasten-editor.js', 'js/befehle-editor.js', 'js/grafik-editor.js', 'js/lernen/baukasten.js',
+           'befehle/befehle.json', 'js/lernen/lektionen.js', 'js/dreh/befehle.js',
+           'js/lernen/grafiken.js', 'js/dreh/grafiken.js'}   # alte Dateien, nicht mehr benutzt
+EXTRA = {'js/scorm.js': 'tools/scorm/scorm.js', 'js/lz-string.min.js': 'tools/scorm/lz-string.min.js'}
 
 INLINE = """<script>
   // Anzeige des Speicherorts im Dialog „Über“ (SCORM-Paket)
@@ -38,22 +40,22 @@ ANLEITUNG = ('<p>In Moodle werden Programm, Einrichtung und der Fortschritt im T
              'in denen mindestens eine Aufgabe gelöst wurde. Außerhalb von Moodle bleibt alles nur in diesem Browser.</p>')
 
 
-def patch_index(html):
+def patch(html, name, anleitung=True):
     steps = [
         # Moodle-Anbindung vor allen anderen Skripten laden (direkt nach dem Farbschema-Skript)
         (r'(<script>try \{ const t = localStorage\.getItem\(\'pal-theme\'\).*?</script>\n)',
          lambda m: m.group(1) + '<script src="js/lz-string.min.js"></script>\n<script src="js/scorm.js"></script>\n'),
-        # Anleitung: Abschnitt „Wo werden Daten gespeichert?“
-        (r'<p>Programm, Einrichtung, Fortschritt im Tutorial und in den Übungen bleiben <b>nur in diesem Browser</b>.*?</p>',
-         lambda m: ANLEITUNG),
         # Dialog „Über“: Speicherort anzeigen
         (r'<dt>Daten</dt><dd>.*?</dd>', lambda m: '<dt>Speicherort</dt><dd id="scormInfo">Browser</dd>'),
         (r'</body>', lambda m: INLINE + '</body>'),
     ]
+    if anleitung:      # Anleitung (nur index.html): Abschnitt „Wo werden Daten gespeichert?“
+        steps.append((r'<p>Programm, Einrichtung, Fortschritt im Tutorial und in den Übungen bleiben <b>nur in diesem Browser</b>.*?</p>',
+                      lambda m: ANLEITUNG))
     for pat, rep in steps:
         html, n = re.subn(pat, rep, html, count=1, flags=re.S)
         if n != 1:
-            raise SystemExit(f'index.html: Stelle für das SCORM-Paket nicht gefunden ({pat[:40]} …)')
+            raise SystemExit(f'{name}: Stelle für das SCORM-Paket nicht gefunden ({pat[:40]} …)')
     return html
 
 
@@ -106,15 +108,18 @@ def manifest(version, names):
 
 def main():
     version = current()
-    with open(os.path.join(ROOT, 'index.html'), encoding='utf-8') as f:
-        index = patch_index(f.read())
+    seiten = {}
+    for name in ('index.html', 'drehen.html'):
+        with open(os.path.join(ROOT, name), encoding='utf-8') as f:
+            seiten[name] = patch(f.read(), name, anleitung=name == 'index.html')
     fs = files()
-    names = list(fs) + ['index.html']
+    names = list(fs) + list(seiten)
     os.makedirs(os.path.join(ROOT, 'SCORM'), exist_ok=True)
     target = os.path.join(ROOT, 'SCORM', f'CNC-Lab-SCORM-{version}.zip')
     with zipfile.ZipFile(target, 'w', zipfile.ZIP_DEFLATED) as z:
         z.writestr('imsmanifest.xml', manifest(version, names))
-        z.writestr('index.html', index)
+        for name, html in seiten.items():
+            z.writestr(name, html)
         for rel, src in sorted(fs.items()):
             z.write(src, rel)
     print(f'SCORM-Paket erstellt: SCORM/{os.path.basename(target)} ({len(names)} Dateien, {os.path.getsize(target) // 1024} KB)')

@@ -36,21 +36,21 @@ const LCHECK = (() => {
   };
   const STATE_TXT = { F: 'Vorschub F', n: 'Drehzahl', tool: 'Werkzeug', spindle: 'Spindel', coolant: 'Kühlmittel', feedMode: 'Vorschubart (G94/G95)', spMode: 'Drehzahlart (G96/G97)' };
 
+  // erster Programmfehler als Text, mit Hinweis, ob er in der Eingabe steckt
+  function fehlerText(e, [l0, l1]) {
+    if (e.line === null) return e.text;
+    return `Fehler in Zeile ${e.line + 1}${e.line >= l0 && e.line <= l1 ? ' (deine Eingabe)' : ''}: ${e.text}`;
+  }
   /* fmtP: Punkt im aktuellen Werkstückkoordinatensystem als Text */
   function compare(task, ans, run, fmtP) {
-    const out = { ok: false, errs: [], hint: null };
+    const out = { ok: false, errs: [] };
     const a = ans.trim();
     if (!a) { out.errs.push('Noch keine Eingabe.'); return out; }
     const code = assemble(task, ans), sol = assemble(task, task.sol);
     const rS = run(code), rL = run(sol);
     out.res = rS; out.solRes = rL;
-    const [l0, l1] = ansRange(task, ans);
-    const errs = rS.msgs.filter(m => m.lvl === 'err');
-    if (errs.length) {
-      const e = errs[0], inAns = e.line >= l0 && e.line <= l1;
-      out.errs.push((inAns ? 'Fehler in deiner Eingabe: ' : `Fehler in Zeile ${e.line + 1}: `) + e.text);
-      return out;
-    }
+    const err = rS.msgs.find(m => m.lvl === 'err');
+    if (err) { out.errs.push(fehlerText(err, ansRange(task, ans))); return out; }
     const txt = clean(a);
     for (const [re, msg] of task.need || []) if (!new RegExp(re).test(txt)) out.errs.push(msg);
     // Bahn vergleichen
@@ -67,7 +67,7 @@ const LCHECK = (() => {
     }
     if (!pathOk) {
       // erste abweichende Endposition eines Satzes aus der Eingabe suchen
-      const ends = (r, task2) => r.moves.filter(m => m.kind !== 'WZW').map(m => ({ line: m.line, kind: m.kind, p: m.pts[m.pts.length - 1], m }));
+      const ends = r => r.moves.filter(m => m.kind !== 'WZW').map(m => ({ line: m.line, kind: m.kind, p: m.pts[m.pts.length - 1], m }));
       const eS = ends(rS), eL = ends(rL);
       let msg = out.kindErr ? 'Die Bahn stimmt, aber die Bewegungsart nicht (Eilgang G0 statt Vorschub oder umgekehrt).' : 'Die Werkzeugbahn weicht von der Lösung ab.';
       for (let i = 0; i < Math.max(eS.length, eL.length); i++) {
@@ -140,13 +140,11 @@ const LCHECK = (() => {
     const code = assemble(task, ans), sol = assemble(task, task.sol);
     const rS = run(code), rL = run(sol);
     out.res = rS; out.solRes = rL;
-    const [l0, l1] = ansRange(task, ans);
-    const e = rS.msgs.find(m => m.lvl === 'err');
-    if (e) { out.errs.push((e.line >= l0 && e.line <= l1 ? `Fehler in Zeile ${e.line + 1} (deine Eingabe): ` : `Fehler in Zeile ${e.line + 1}: `) + e.text); return out; }
+    const err = rS.msgs.find(m => m.lvl === 'err');
+    if (err) { out.errs.push(fehlerText(err, ansRange(task, ans))); return out; }
     const txt = clean(a);
     for (const [re, msg] of task.need || []) if (!new RegExp(re).test(txt)) out.errs.push(msg);
-    const A = depthMap(rS, o), B = o.solMap || depthMap(rL, o);
-    out.map = A; out.solMap = B;
+    const A = depthMap(rS, o), B = depthMap(rL, o);
     if (A.rapid.length) out.errs.push(`Eilgang im Material in Zeile ${A.rapid.map(l => l + 1).join(', ')} – zerspant wird nur mit G1, G2, G3 oder in Zyklen.`);
     if (A.idle.length) out.errs.push(`Zerspanen bei stehender Spindel in Zeile ${A.idle.map(l => l + 1).join(', ')} – vorher M3 programmieren.`);
     const over = [], under = [];

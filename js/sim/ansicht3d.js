@@ -2,8 +2,8 @@
    Teil der Simulator-Oberfläche (oberflaeche.js). Gemeinsame Werte und Funktionen kommen über UI;
    „UI.name“ wird erst beim Zugriff gelesen (Werte, die sich ändern oder später entstehen). */
 (globalThis.PALUI = globalThis.PALUI || {}).ansicht3d = UI => {
-  const { $, COOL_NOZ, COOL_TIP, G3, GFX, GPUHINT, MO, PAL_COLORS, S, SIM, ST, VISE_H, CHUCK_H, cam, hex, init2D,
-    make2D, saveState, swivelAngles, swivelPivot, ta, toInt, toolColor } = UI;
+  const { $, COOL_NOZ, COOL_TIP, G3, GFX, GPUHINT, MO, PAL_COLORS, S, SIM, ST, VISE_H, CHUCK_H, cam, fmt, hex, init2D,
+    make2D, saveState, schalter, swivelAngles, swivelPivot, ta, toInt, toolColor } = UI;
   /* ---------- Umschalten 3D / 2D ---------- */
   let VIEW2D = false;
   let R2 = null;
@@ -317,12 +317,7 @@
         { binding: 0, resource: eN.createView() }, { binding: 1, resource: eP.createView() },
         { binding: 3, resource: { buffer: edgeU } }] });
     }
-    GFX.showEdges = S.showEdges === true;
-    $('btnEdges').hidden = false; $('btnEdges').setAttribute('aria-pressed', String(GFX.showEdges));
-    $('btnEdges').addEventListener('click', e => {
-      GFX.showEdges = !GFX.showEdges; S.showEdges = GFX.showEdges; saveState();
-      e.currentTarget.setAttribute('aria-pressed', String(GFX.showEdges)); edgeTargets(true); GFX.dirty = true;
-    });
+    schalter('btnEdges', 'showEdges', false, () => edgeTargets(true));
 
     /* --- Linien (Werkzeugbahn, Kontur, Maschinenachsen) --- */
     const LINE = `
@@ -400,34 +395,25 @@
 
     /* --- Rohteil --- */
     G3.buildStock = () => { GFX.dirty = true; };
-    const voxMeshes = new Map(); let voxColKey = '', voxVer = -1;
+    const voxMeshes = new Map(); let voxColKey = '';
     const voxFree = m => { for (const b of m.bufs) b.destroy(); };
     GFX.voxReset = () => { for (const m of voxMeshes.values()) voxFree(m); voxMeshes.clear(); voxColKey = ''; };
 
     /* --- Berechnetes Fertigteil (exakt mit Manifold, nach Programmende auf Knopfdruck) --- */
     let partGpu = null, partColKey = '', partBusy = false;
     const PART = { mesh: null, shaded: null, res: null, T: 0 };
-    const pb = $('partBar'), bCalc = $('btnPartCalc'), bStl = $('btnPartStl'), bBack = $('btnPartBack');
+    const bCalc = $('btnPartCalc');
     function partExit() {
-      if (G3.measOff) G3.measOff();
+      BAUTEIL.messen(false);
       if (PART.cam) { Object.assign(cam, PART.cam); PART.cam = null; }
       PART.mesh = PART.shaded = PART.res = null; GFX.part = null;
       if (partGpu) { voxFree(partGpu); partGpu = null; }
       GFX.dirty = true;
     }
     function partUI() {
-      if (!pb) return;
-      const r = SIM.res;
-      if (PART.shaded && (PART.res !== r || Math.abs(SIM.T - PART.T) > 1e-9)) partExit();
-      const atEnd = !!(r && r.total > 0 && SIM.T >= r.total - 1e-9 && !SIM.playing && r.moves.some(m => m.tool >= 0));
-      const on = !!PART.shaded, show = atEnd || on || partBusy;   // auch in der 2D-Ansicht
-      const lg = $('pathLegend'); if (lg && lg.style.visibility !== (on ? 'hidden' : '')) lg.style.visibility = on ? 'hidden' : '';
-      if (pb.hidden === show) pb.hidden = !show;
-      if (bCalc.hidden !== on) bCalc.hidden = on;
-      for (const el of [bStl, bBack]) if (el.hidden === on) el.hidden = !on;
-      const bm = $('btnMeasure'), mOn = on && !UI.canvas.hidden;   // Messen nur am herausgenommenen Bauteil in 3D
-      if (bm && bm.hidden === mOn) bm.hidden = !mOn;
-      if (!mOn && G3.measOff) G3.measOff();
+      if (PART.shaded && (PART.res !== SIM.res || Math.abs(SIM.T - PART.T) > 1e-9)) partExit();
+      const on = !!PART.shaded;
+      BAUTEIL.leiste({ draussen: on, messbar: on && !UI.canvas.hidden, rechnet: partBusy });   // auch in der 2D-Ansicht; Messen nur in 3D
     }
     function loadManifold() {
       if (!loadManifold.p) {
@@ -447,7 +433,7 @@
       }
       return loadManifold.p;
     }
-    if (bCalc) bCalc.addEventListener('click', async () => {
+    bCalc.addEventListener('click', async () => {
       if (partBusy) return;
       partBusy = true; bCalc.disabled = true; const sp = bCalc.querySelector('span') || bCalc, lbl = sp.textContent; sp.textContent = 'Wird berechnet …';
       try {
@@ -471,16 +457,14 @@
         partBusy = false; bCalc.disabled = false; sp.textContent = lbl; partUI();
       }
     });
-    if (bBack) bBack.addEventListener('click', partExit);
+    $('btnPartBack').addEventListener('click', partExit);
     setInterval(partUI, 400);   // Knopf auch ohne neues Bild aktuell halten
-    if (bStl) bStl.addEventListener('click', () => {
+    $('btnPartStl').addEventListener('click', () => {
       if (!PART.mesh) return;
       const st = ST(), m = PART.mesh, pos = new Float32Array(m.pos);
       for (let i = 0; i < pos.length; i += 3) { pos[i] -= st.x0; pos[i + 1] -= st.y0; }   // Rohteilecke links vorn unten = Ursprung
       const name = ((ta.value.match(/^\s*%\s*(\S+)/m) || [])[1] || 'Fertigteil').replace(/[^\w\-]+/g, '_');
-      const blob = new Blob([PAL_FT.stl({ pos, tri: m.tri }, name)], { type: 'model/stl' });
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'Fertigteil_' + name + '.stl';
-      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      PALUI.grund.herunterladen('Fertigteil_' + name + '.stl', PAL_FT.stl({ pos, tri: m.tri }, name), 'model/stl');
     });
     function voxUpload(mm) {
       const nV = mm.pos.length / 3, Cc = new Uint8Array(nV * 4), cache = new Map();
@@ -587,25 +571,6 @@
     }
     // Querschnitt Kopf: Rechteck mit abgeschrägten oberen Kanten
     const headSec = (cx, cz, w, h, ch) => [[cx - w, cz - h], [cx + w, cz - h], [cx + w, cz + h - ch], [cx + w - ch, cz + h], [cx - w + ch, cz + h], [cx - w, cz + h - ch]];
-    // Wellschlauch entlang einer kubischen Bézierkurve
-    function hoseGeo(g, P, r, c, n = 40, seg = 14) {
-      const B = t => { const u = 1 - t; return [0, 1, 2].map(i => u * u * u * P[0][i] + 3 * u * u * t * P[1][i] + 3 * u * t * t * P[2][i] + t * t * t * P[3][i]); };
-      const pts = []; for (let i = 0; i <= n; i++) pts.push(B(i / n));
-      for (let i = 0; i < n; i++) {
-        const a = pts[i], b = pts[i + 1];
-        let T = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]; const L = Math.hypot(...T); T = T.map(v => v / L);
-        const U = Math.abs(T[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0];
-        let X = [T[1] * U[2] - T[2] * U[1], T[2] * U[0] - T[0] * U[2], T[0] * U[1] - T[1] * U[0]]; const xl = Math.hypot(...X); X = X.map(v => v / xl);
-        const Y = [T[1] * X[2] - T[2] * X[1], T[2] * X[0] - T[0] * X[2], T[0] * X[1] - T[1] * X[0]];
-        const rr = i % 2 ? r : r * 1.1, col = i % 2 ? c : c.map(v => v * 0.85);
-        for (let j = 0; j < seg; j++) {
-          const w0 = j / seg * 2 * Math.PI, w1 = (j + 1) / seg * 2 * Math.PI;
-          const nv = w => [X[0] * Math.cos(w) + Y[0] * Math.sin(w), X[1] * Math.cos(w) + Y[1] * Math.sin(w), X[2] * Math.cos(w) + Y[2] * Math.sin(w)];
-          const n0 = nv(w0), n1 = nv(w1), q = (p, nn) => [p[0] + nn[0] * rr, p[1] + nn[1] * rr, p[2] + nn[2] * rr];
-          for (const [v, nn] of [[q(a, n0), n0], [q(b, n0), n0], [q(b, n1), n1], [q(a, n0), n0], [q(b, n1), n1], [q(a, n1), n1]]) { g.p.push(...v); g.n.push(...nn); g.c.push(...col); }
-        }
-      }
-    }
     let fixture = null, clamps = null;   // fixture: Tischplatte (schwenkt um A), clamps: Rundtisch, Schraubstock, Unterlagen (A und C)
     function cylGeo(g, cx, cy, z0, z1, r, c, seg = 36, axis = 'z') {
       for (let k = 0; k < seg; k++) {
@@ -718,9 +683,9 @@
       freeMesh(clamps); clamps = makeMesh(gC.p, gC.n, gC.c);
 
       // ---- moderne 5-Achs-Maschine: Monoblock-Bett mit eingebauter Schwenkwiege, Werkzeug fährt X, Y, Z ----
-      const PAINT = [0.9, 0.91, 0.92], DARK = [0.2, 0.22, 0.25], CAST = [0.55, 0.58, 0.62], ACC = [0.86, 0.42, 0.16], RAIL = [0.72, 0.75, 0.79];
+      const DARK = [0.2, 0.22, 0.25], CAST = [0.55, 0.58, 0.62], ACC = [0.86, 0.42, 0.16], RAIL = [0.72, 0.75, 0.79];
       const GREY = [0.36, 0.39, 0.43], STEEL = [0.66, 0.69, 0.73];
-      const BEDC = [0.42, 0.44, 0.47], MOVC = [0.52, 0.54, 0.57], GRN = [0.18, 0.72, 0.5];
+      const BEDC = [0.42, 0.44, 0.47];
       const WT = 250, gap = 50;                                  // Wandstärke (breit, damit der geschwenkte Kopf im Ständer bleibt), Luft zwischen Wiege und Wand
       const wx0 = tx0 - gap - 26 - WT, wx1 = tx1 + gap + 26 + WT;   // Bett außen in X
       // Kopf-Kinematik: Ständer hinten fährt X, Z-Schlitten fährt am Ständer hoch/runter, Y-Pinole fährt waagerecht rein/raus
@@ -754,10 +719,10 @@
       const yk0 = yC0 - 40;
       rboxGeo(gb, wx0, yk0, zFloor, wx1, yb1, zBT, 24, BEDC);
       // Ständer steht fest; die Y-Pinole fährt in X und Z hinter der Lamellenabdeckung
-      const hzMin = tz - 40, hzMax = tz + Math.max(S.machine.tcp.z, 100) + 120;   // Lagen der Spindelnase
+      const hzMax = tz + Math.max(S.machine.tcp.z, 100) + 120;   // Lagen der Spindelnase
       // Ständer niedriger: Fenster und Oberkante um dz tiefer, Rand unter und über dem Fenster gleich (60 mm)
       const dz = zBT0 - zBT, colTop = hzMax + rz1 + 120 - dz;
-      const bri = { p: [], n: [], c: [] }, car = { p: [], n: [], c: [] }, WHITE0 = [0.94, 0.95, 0.96];
+      const bri = { p: [], n: [], c: [] }, car = { p: [], n: [], c: [] };
       // feststehender Ständer über die ganze Maschinenbreite, vorn eingelassene Lamellenabdeckung
       const fw = 60, lz0 = zBT + 60, lz1 = colTop - 60, COLC = [0.84, 0.85, 0.86];
       const cx0 = wx0 + 3, cx1 = wx1 - 3;                                                          // nicht bündig mit dem Bett (kein Flimmern)
@@ -842,7 +807,7 @@
       boxGeo(gp, kx1 + 18, py - 42, pz + 10, pcx + pw - 22, py - 38, pz + 150, [0.85, 0.75, 0.15]);         // Not-Halt-Feld
       cylGeo(gp, (kx1 + 18 + pcx + pw - 22) / 2, pz + 80, py - 64, py - 42, 26, [0.85, 0.1, 0.12], 28, 'y'); // Not-Halt
       // Spindelkopf: fester Teil (Z-Schlitten mit Gabel) und Schwenkteil (Achse B, parallel zu Y) mit Drehpunkt PV über der Spindelnase
-      const PV = PV0, D = PV + 14;
+      const PV = PV0;
       const gh = { p: [], n: [], c: [] }, gw = { p: [], n: [], c: [] };
       cylGeo(gw, sx, sy, 0, 38, 32, RAIL, 48);
       // drehender Kopf (B-Achse um die Achse der Y-Pinole): Kopfblock + Spindelgehäuse in einem Stück
@@ -902,11 +867,13 @@
     const FLUTE = { flat: [30, 0.2], ball: [30, 0.2], torus: [30, 0.2], drill: [30, 0.28], reamer: [6, 0.12], tap: [0, 0.22], thread: [0, 0.25],
       chamfer: [0, 0.22], center: [0, 0.25], face: [0, 0.18], tslot: [12, 0.14], dovetail: [0, 0.14],
       slotdrill: [30, 0.22], taper: [25, 0.2], qround: [0, 0.2], cbore: [0, 0.22], cdrill: [0, 0.22], sdrill: [30, 0.26], disc: [0, 0.1], engrave: [0, 0.2], csink: [0, 0.22], bore: [0, 0] };
+    const toolMeshes = new Map();
     function toolMesh(idx, Rm, spin) {
       const t = S.tools[idx]; if (!t) return null;
       const key = idx + JSON.stringify(t) + (GFX.showColors === false ? 'n' : 'c') + (spin ? 's' : '') + (Rm ? Rm.map(v => v.toFixed(5)).join(':') : '');
       const rot = v => Rm ? [Rm[0] * v[0] + Rm[1] * v[1] + Rm[2] * v[2], Rm[3] * v[0] + Rm[4] * v[1] + Rm[5] * v[2], Rm[6] * v[0] + Rm[7] * v[1] + Rm[8] * v[2]] : v;
-      if (GFX.toolMeshes[key]) return GFX.toolMeshes[key];
+      if (toolMeshes.has(key)) return toolMeshes.get(key);
+      if (toolMeshes.size > 60) { for (const m of toolMeshes.values()) freeMesh(m); toolMeshes.clear(); }   // Grafikspeicher begrenzen
       const P = PAL.toolOutline(t), seg = 64, pos = [], nor = [], col = [];
       const steel = [0.72, 0.75, 0.79], holder = [0.25, 0.27, 0.3], nut = [0.55, 0.58, 0.62], cc = GFX.showColors === false ? [0.6, 0.63, 0.67] : hex(toolColor(t));
       // dreht die Spindel, verschwimmen die Spannuten: dann glatter Drehkörper
@@ -939,7 +906,7 @@
           }
         }
       }
-      return (GFX.toolMeshes[key] = makeMesh(pos, nor, col));
+      const mesh = makeMesh(pos, nor, col); toolMeshes.set(key, mesh); return mesh;
     }
 
     /* --- Späne und Kühlmittel (Partikel im Tisch-/Rohteilkoordinatensystem) --- */
@@ -1221,8 +1188,7 @@
       G3.fit(b.dataset.view === 'iso', v); if (R2) R2.fit();
     }));
     $('btnOrtho').addEventListener('click', e => { cam.ortho = !cam.ortho; e.currentTarget.setAttribute('aria-pressed', String(cam.ortho)); GFX.dirty = true; });
-    GFX.showMachine = S.showMachine !== false;
-    $('btnMachine').hidden = false;
+    schalter('btnMachine', 'showMachine', true, () => GFX.fit(true));
     // Kabine: aus · durchsichtig · geschlossen (mit Fenstern)
     {
       const CAB = { aus: 'Kabine: aus', glas: 'Kabine: durchsichtig', zu: 'Kabine: geschlossen' }, ORDER = ['glas', 'zu', 'aus'];
@@ -1232,34 +1198,13 @@
       b.hidden = false; sync();
       b.addEventListener('click', () => { GFX.cabin = ORDER[(ORDER.indexOf(GFX.cabin) + 1) % 3]; S.cabin = GFX.cabin; saveState(); sync(); GFX.dirty = true; });
     }
-    GFX.showWks = S.showWks !== false;
-    $('btnWks').hidden = false;
-    $('btnWks').setAttribute('aria-pressed', String(GFX.showWks));
-    $('btnWks').addEventListener('click', e => {
-      GFX.showWks = !GFX.showWks; S.showWks = GFX.showWks; saveState();
-      e.currentTarget.setAttribute('aria-pressed', String(GFX.showWks)); GFX.dirty = true;
-    });
-    GFX.showTable = S.showTable !== false;
-    $('btnTable').hidden = false;
-    $('btnTable').setAttribute('aria-pressed', String(GFX.showTable));
-    $('btnTable').addEventListener('click', e => {
-      GFX.showTable = !GFX.showTable; S.showTable = GFX.showTable; saveState();
-      e.currentTarget.setAttribute('aria-pressed', String(GFX.showTable)); GFX.dirty = true;
-    });
-    $('btnMachine').setAttribute('aria-pressed', String(GFX.showMachine));
-    GFX.showColors = S.showColors !== false;
-    $('btnCols').hidden = false; $('btnCols').setAttribute('aria-pressed', String(GFX.showColors));
-    $('btnCols').addEventListener('click', e => { GFX.showColors = !GFX.showColors; S.showColors = GFX.showColors; saveState(); e.currentTarget.setAttribute('aria-pressed', String(GFX.showColors)); GFX.dirty = true; });
-    GFX.showChips = S.showChips === true; GFX.showCoolant = S.showCoolant !== false;   // Späne standardmäßig aus
-    $('btnChips').hidden = false; $('btnCool').hidden = false; if (!VIEW2D) $('vsecFx').hidden = false; else hid3.set($('vsecFx'), false);
-    $('btnChips').setAttribute('aria-pressed', String(GFX.showChips));
-    $('btnCool').setAttribute('aria-pressed', String(GFX.showCoolant));
-    $('btnChips').addEventListener('click', e => { GFX.showChips = !GFX.showChips; S.showChips = GFX.showChips; saveState(); e.currentTarget.setAttribute('aria-pressed', String(GFX.showChips)); GFX.dirty = true; });
-    $('btnCool').addEventListener('click', e => { GFX.showCoolant = !GFX.showCoolant; S.showCoolant = GFX.showCoolant; saveState(); e.currentTarget.setAttribute('aria-pressed', String(GFX.showCoolant)); GFX.dirty = true; });
-    $('btnMachine').addEventListener('click', e => {
-      GFX.showMachine = !GFX.showMachine; S.showMachine = GFX.showMachine; saveState();
-      e.currentTarget.setAttribute('aria-pressed', String(GFX.showMachine)); GFX.fit(true);
-    });
+    schalter('btnWks', 'showWks', true);
+    schalter('btnTable', 'showTable', true);
+    schalter('btnCols', 'showColors', true);
+    schalter('btnChips', 'showChips', false);
+    schalter('btnCool', 'showCoolant', true);
+    $('vsecFx').hidden = false;
+    if (VIEW2D) { VIEW2D = false; setDim('2d'); }   // schon vor dem Start von WebGPU auf 2D gestellt: 3D-Schalter wieder ausblenden
 
     /* --- Maus/Touch --- */
     const ptrs = new Map(); let mode = 'rot', pinch0 = 0, cen0 = null;
@@ -1337,8 +1282,6 @@
     GFX.capture = () => new Promise(res => { capReq = res; GFX.dirty = true; });
     /* --- Messen: zwei Punkte am Werkstück antippen → Abstand und ΔX ΔY ΔZ ---
        Getroffen wird das Höhenmodell des Rohteils (Oberseiten und Wände); Punkte liegen in Rohteil-Koordinaten. */
-    const MEAS = { on: false, pts: [], down: null };
-    const mBox = $('measBox'), mSvg = $('measSvg');
     function rayAt(cx, cy) {
       const w = UI.canvas.clientWidth, h = UI.canvas.clientHeight, x = (cx / w) * 2 - 1, y = 1 - (cy / h) * 2;
       const e0 = eye(), f = norm(sub(cam.target, e0));
@@ -1409,45 +1352,27 @@
       }
       return null;
     }
-    const f3 = v => (Math.abs(v) < 0.0005 ? 0 : v).toFixed(3).replace('.', UI.S && UI.S.dec === ',' ? ',' : '.');
-    function measRender() {
-      if (!MEAS.on) { mSvg.innerHTML = ''; mBox.hidden = true; return; }
-      const A = GFX.lastTM || M_ID, sh = GFX.lastSh || [0, 0, 0];
-      const W = p => { const q = apM(A, p); return [q[0] + sh[0], q[1] + sh[1], q[2]]; };
-      const sp = MEAS.pts.map(p => project(W(p)));
-      let h = '';
-      if (sp.length === 2 && sp[0] && sp[1]) h += `<line x1="${sp[0][0]}" y1="${sp[0][1]}" x2="${sp[1][0]}" y2="${sp[1][1]}" class="ml"/>`;
-      sp.forEach((q, i) => { if (q) h += `<circle cx="${q[0]}" cy="${q[1]}" r="5" class="mp"/><text x="${q[0] + 8}" y="${q[1] - 8}" class="mt">${i + 1}</text>`; });
-      mSvg.innerHTML = h;
-      mBox.hidden = false;
-      const z = GFX.lastOff || { x: 0, y: 0, z: 0 }, P = MEAS.pts;
-      const row = (k, v) => `<span>${k}</span><b>${v}</b>`;
-      if (!P.length) { mBox.innerHTML = `<div class="mh">Messen</div><div class="mi">Punkt 1 am Werkstück antippen</div><button type="button" class="mx" data-m="off" aria-label="Messen beenden">✕</button>`; return; }
-      const c1 = `X${f3(P[0][0] - z.x)} Y${f3(P[0][1] - z.y)} Z${f3(P[0][2] - z.z)}`;
-      if (P.length === 1) { mBox.innerHTML = `<div class="mh">Messen</div><div class="mi">1: ${c1}</div><div class="mi">Punkt 2 antippen</div><button type="button" class="mx" data-m="off" aria-label="Messen beenden">✕</button>`; return; }
-      const dx = P[1][0] - P[0][0], dy = P[1][1] - P[0][1], dz = P[1][2] - P[0][2];
-      mBox.innerHTML = `<div class="mh">Messen</div><div class="mg">${row('Abstand', f3(Math.hypot(dx, dy, dz)) + ' mm')}${row('ΔX', f3(dx))}${row('ΔY', f3(dy))}${row('ΔZ', f3(dz))}${row('in XY', f3(Math.hypot(dx, dy)))}</div>` +
-        `<div class="mi">1: ${c1}<br>2: X${f3(P[1][0] - z.x)} Y${f3(P[1][1] - z.y)} Z${f3(P[1][2] - z.z)}</div><div class="mi dim">Werkstückkoordinaten · neuer Punkt beginnt neu</div><button type="button" class="mx" data-m="off" aria-label="Messen beenden">✕</button>`;
-    }
-    function measSet(on) {
-      MEAS.on = on; MEAS.pts = [];
-      $('btnMeasure').setAttribute('aria-pressed', String(on));
-      UI.canvas.classList.toggle('measuring', on);
-      measRender(); GFX.dirty = true;
-    }
-    $('btnMeasure').addEventListener('click', () => measSet(!MEAS.on));
-    mBox.addEventListener('click', e => { if (e.target.closest('[data-m="off"]')) measSet(false); });
-    UI.canvas.addEventListener('pointerdown', e => { if (MEAS.on && e.button === 0) MEAS.down = { x: e.clientX, y: e.clientY, n: ptrs.size }; });
-    UI.canvas.addEventListener('pointerup', e => {
-      if (!MEAS.on || !MEAS.down) return;
-      const d = MEAS.down; MEAS.down = null;
-      if (d.n > 1 || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6) return;   // war Drehen/Verschieben
-      const r = UI.canvas.getBoundingClientRect(), hp = pick(e.clientX - r.left, e.clientY - r.top);
-      if (!hp) return;
-      if (MEAS.pts.length >= 2) MEAS.pts = [];
-      MEAS.pts.push(hp); measRender(); GFX.dirty = true;
+    const f3 = v => fmt(Math.abs(v) < 0.0005 ? 0 : v);
+    const BAUTEIL = PALUI.bauteil(UI, {
+      schneidet: m => m.tool >= 0,
+      flaeche: () => UI.canvas,
+      project: p => { const q = apM(GFX.lastTM || M_ID, p), sh = GFX.lastSh || [0, 0, 0]; return project([q[0] + sh[0], q[1] + sh[1], q[2]]); },
+      werte(P) {
+        const z = GFX.lastOff || { x: 0, y: 0, z: 0 }, punkte = P.map(p => `X${f3(p[0] - z.x)} Y${f3(p[1] - z.y)} Z${f3(p[2] - z.z)}`);
+        if (P.length < 2) return { zeilen: [], punkte };
+        const [dx, dy, dz] = [0, 1, 2].map(i => P[1][i] - P[0][i]);
+        return { zeilen: [['Abstand', f3(Math.hypot(dx, dy, dz)) + ' mm'], ['ΔX', f3(dx)], ['ΔY', f3(dy)], ['ΔZ', f3(dz)], ['in XY', f3(Math.hypot(dx, dy))]], punkte };
+      }
     });
-    G3.measOff = () => { if (MEAS.on) measSet(false); };
+    G3.measOff = () => BAUTEIL.messen(false);
+    let messAb = null;
+    UI.canvas.addEventListener('pointerdown', e => { messAb = BAUTEIL.an && e.button === 0 ? { x: e.clientX, y: e.clientY, n: ptrs.size } : null; });
+    UI.canvas.addEventListener('pointerup', e => {
+      const d = messAb; messAb = null;
+      if (!d || d.n > 1 || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6) return;   // war Drehen/Verschieben
+      const r = UI.canvas.getBoundingClientRect();
+      BAUTEIL.punkt(pick(e.clientX - r.left, e.clientY - r.top));
+    });
     GFX.measPick = pick;   // für Tests
     G3.draw = (cs) => {
       resize();
@@ -1455,7 +1380,7 @@
       if (!UI.canvas.width || !UI.canvas.height || UI.canvas.hidden) return;
       if (OFF && !capReq) return;
       targets();
-      const e = matrices();
+      matrices();
       uoff = 0;
       if (SIM.voxOn && SIM.vox) voxPrepare();
       const enc = device.createCommandEncoder();
@@ -1640,7 +1565,7 @@
       });
       if (GFX.showWks && !partOn) placeLabel($('lblM'), onT(TA, [MO.x, MO.y, MO.z])); else $('lblM').hidden = true;
       GFX.lastOff = off;
-      if (MEAS.on) measRender();
+      if (BAUTEIL.an) BAUTEIL.zeichnen();
     };
   }
 

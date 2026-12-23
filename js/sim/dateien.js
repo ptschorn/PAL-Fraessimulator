@@ -5,7 +5,7 @@
   const { $, S, armed, clone, editorEl, esc, fmtTime, inp, interpret, lines, progName, saveState, show, ta } = UI;
   /* Maschinenabhängiges (Drehen) über UI.MACH.files: libKey, app, examples, setupInfo, setupData, applySetup,
      checkProject, isKnown, projInfo, fileBase, migrateLib. Ohne Angabe gilt das Fräsen. */
-  const F = (UI.MACH && UI.MACH.files) || {};
+  const F = UI.MACH.files || {};
   const EX = () => F.examples || EXAMPLES;
   /* ---------------- Dateien und Programmbibliothek ---------------- */
   const LIB_KEY = F.libKey || 'pal-fraessim-lib';
@@ -16,7 +16,9 @@
   if (!S.cur) S.cur = { id: null, name: '' };
   function saveLib() { try { localStorage.setItem(LIB_KEY, JSON.stringify(LIB)); return true; } catch (e) { return false; } }
   function curName() { return (S.cur.name || '').trim() || (ta.value.trim() ? progName() : 'Kein Projekt geladen'); }
-  function setCur(id, name) { S.cur = { id, name: name || '' }; saveState(); $('pname').textContent = curName(); }
+  // Fingerabdruck von Werkzeugen, Rohteil und Nullpunkten: erkennt Änderungen gegenüber dem gespeicherten Projekt
+  const setupKey = () => { let h = 0; for (const c of JSON.stringify(setupData())) h = (h * 31 + c.charCodeAt(0)) | 0; return h; };
+  const setupChanged = () => !!S.cur.id && S.cur.sk !== undefined && S.cur.sk !== setupKey();
   function fileName() {
     let base = (S.cur.name || '').trim();
     if (!base) {
@@ -25,17 +27,12 @@
     }
     return (base.replace(/[^\w\-äöüÄÖÜß]+/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '') || F.fileBase || 'programm') + '.nc';
   }
-  function download(name, text, type = 'text/plain') {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([text], { type: type + ';charset=utf-8' }));
-    a.download = name; document.body.appendChild(a); a.click();
-    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
-  }
+  const download = (name, text, type = 'text/plain') => PALUI.grund.herunterladen(name, text, type + ';charset=utf-8');
   function saveProgram() { download(fileName(), ta.value.replace(/\n/g, '\r\n')); fileMsg(`Gespeichert als ${fileName()}.`); }
   function fileMsg(t) { const n = $('fileMsg'); n.textContent = t; n.hidden = false; clearTimeout(n._t); n._t = setTimeout(() => { n.hidden = true; }, 6000); }
-  const isKnown = () => !ta.value.trim() || EX().some(e => e.code === ta.value) || LIB.some(p => p.code === ta.value) || !!(F.isKnown && F.isKnown(ta.value));
+  const isKnown = () => !setupChanged() && (!ta.value.trim() || EX().some(e => e.code === ta.value) || LIB.some(p => p.code === ta.value) || !!(F.isKnown && F.isKnown(ta.value)));
   function setCode(code, id = null, name = '') {
-    ta.value = code; S.code = code; S.cur = { id, name }; saveState(); editorEl.scrollTop = 0; UI.curLine = 0; inp.value = lines()[0] || '';
+    ta.value = code; S.code = code; S.cur = { id, name, ...(id ? { sk: setupKey() } : {}) }; saveState(); editorEl.scrollTop = 0; UI.curLine = 0; inp.value = lines()[0] || '';
     UI.undoReset();   // neues Programm: Rückgängig beginnt hier
     interpret(); UI.GFX.fit(true);
   }
@@ -53,7 +50,7 @@
     }).join('');
     if (document.activeElement !== $('nameIn')) $('nameIn').value = S.cur.name || '';
     $('nameIn').placeholder = progName();
-    const e = libEntry(), same = e && e.code === ta.value && e.name === (S.cur.name || '').trim();
+    const e = libEntry(), same = e && e.code === ta.value && e.name === (S.cur.name || '').trim() && !setupChanged();
     $('libState').textContent = e ? (same ? 'im Browser gespeichert' : 'geändert – noch nicht gespeichert') : 'noch nicht im Browser gespeichert';
     $('libState').dataset.s = same ? 'ok' : 'warn';
     $('btnLibSave').textContent = e ? 'Im Browser speichern (überschreiben)' : 'Im Browser speichern';
@@ -69,7 +66,7 @@
   }
   function setupInfo(p) {
     if (F.setupInfo) return F.setupInfo(p);
-    const MATS = UI.MATS, num = UI.num;
+    const MATS = UI.MATS, num = UI.kurz;
     const s = p.stock || {}, tools = p.tools || [];
     const st = s.L ? `${MATS[s.mat || 'alu'][0]} ${num(s.L)}×${num(s.B)}×${num(s.H)}` : '';
     return [st, tools.length ? tools.map(t => 'T' + t.nr).join(' ') : ''].filter(Boolean).join(' · ');
@@ -82,7 +79,7 @@
     if (e) Object.assign(e, data);
     else { e = { id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), ...data }; LIB.push(e); }
     if (!saveLib()) { fileMsg('Speichern im Browser fehlgeschlagen – vermutlich ist der Speicher voll.'); return; }
-    S.cur = { id: e.id, name }; saveState(); $('pname').textContent = name;
+    S.cur = { id: e.id, name, sk: setupKey() }; saveState(); $('pname').textContent = name;
     fileMsg(`Projekt „${name}“ im Browser gespeichert.`);
     renderFiles();
   }
@@ -96,7 +93,7 @@
         try { applySetup(clone(p)); } catch (er) { /* ältere Einträge ohne Einrichtdaten */ }
         setCode(p.code, p.id, p.name); show('prog');
       };
-      if (isKnown() || (libEntry() && libEntry().code === ta.value)) go(); else armed(lb, 'Ersetzen?', go);
+      if (isKnown()) go(); else armed(lb, 'Ersetzen?', go);
     }
     if (db) {
       const p = LIB.find(x => x.id === db.dataset.libdel); if (!p) return;
@@ -150,13 +147,15 @@
     const f = e.target.files[0]; if (!f) return;
     const rd = new FileReader();
     const base = f.name.replace(/(_projekt)?\.[^.]+$/i, '');
+    let ansi = false;
     rd.onload = () => {
-      e.target.value = '';
       const txt = String(rd.result);
+      if (txt.includes('\uFFFD') && !ansi) { ansi = true; rd.readAsText(f, 'windows-1252'); return; }   // ältere NC-Dateien mit Umlauten sind meist nicht UTF-8
+      e.target.value = '';
       if (/\.json$/i.test(f.name) || /^\s*\{/.test(txt)) {
         try {
           const d = JSON.parse(txt);
-          if (F.checkProject) F.checkProject(d);
+          if (F.checkProject) F.checkProject(d); else if (d.app === 'cnclab-drehen') throw new Error('das ist ein Drehprojekt');
           applySetup(d);
           if (typeof d.code === 'string') { setCode(d.code.replace(/\r\n?/g, '\n'), null, d.name || base); show('prog'); }
           else { interpret(true); UI.GFX.fit(true); renderFiles(); }
@@ -173,5 +172,5 @@
   $('btnSaveProj').addEventListener('click', saveProject);
   $('btnSave').addEventListener('click', saveProgram);
 
-  return { applySetup, curName, renderFiles, saveProject, setCode, isKnown, fileMsg };
+  return { applySetup, curName, fileName, renderFiles, saveProject, setCode };
 };

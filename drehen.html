@@ -95,8 +95,8 @@
                 <div class="vsec">
                   <span class="lbl">Ansicht</span>
                   <div class="vgrid">
-                    <button class="vb" type="button" id="btnFit" title="Ansicht so einpassen, dass alles zu sehen ist">⤢ Einpassen</button>
-                    <button class="vb" type="button" id="btnFront" title="3D: Blick von vorn auf die Drehachse">Von vorn</button>
+                    <button class="vb" type="button" id="btnFit" data-close title="Ansicht so einpassen, dass alles zu sehen ist">⤢ Einpassen</button>
+                    <button class="vb" type="button" id="btnFront" data-close title="3D: Blick von vorn auf die Drehachse">Von vorn</button>
                   </div>
                 </div>
                 <div class="vsec">
@@ -125,11 +125,11 @@
               <span><i style="border-color:#f5b700;border-top-width:3px"></i>Kontur</span>
             </div>
             <svg class="meas-svg" id="measSvg" aria-hidden="true"></svg>
-            <div class="overlay meas-box dmeas" id="measBox" hidden aria-live="polite"></div>
+            <div class="overlay meas-box" id="measBox" hidden aria-live="polite"></div>
             <div class="overlay partbar" id="partBar" hidden role="group" aria-label="Fertigteil">
-              <button class="pb pmain" type="button" id="btnPart" title="Das fertige Drehteil aus dem Futter nehmen und frei drehen"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg><span>Bauteil herausnehmen</span></button>
+              <button class="pb pmain" type="button" id="btnPartCalc" title="Das fertige Drehteil aus dem Futter nehmen und frei drehen"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg><span>Bauteil herausnehmen</span></button>
               <button class="pb pmain" type="button" id="btnPartBack" hidden><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></svg><span>Zurück in die Maschine</span></button>
-              <button class="pb" type="button" id="btnStl" hidden title="Drehteil als STL-Datei speichern (Millimeter, Drehachse = Z, Ursprung im Werkstücknullpunkt)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 21h16"/></svg><span>STL speichern</span></button>
+              <button class="pb" type="button" id="btnPartStl" hidden title="Drehteil als STL-Datei speichern (Millimeter, Drehachse = Z, Ursprung im Werkstücknullpunkt)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 21h16"/></svg><span>STL speichern</span></button>
               <button class="pb" type="button" id="btnMeasure" hidden aria-pressed="false" title="Abstand zwischen zwei Punkten am Bauteil messen"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17 17 3l4 4L7 21z"/><path d="m7 13 2 2M10 10l2 2M13 7l2 2"/></svg><span>Messen</span></button>
             </div>
             <div class="overlay nogl" id="noGL" hidden role="status"><div><b>3D-Ansicht nicht verfügbar.</b> Der Browser stellt kein WebGL2 bereit – die 2D-Ansicht zeigt alles Wichtige.</div></div>
@@ -335,7 +335,7 @@
   <button class="sk sk-dr" type="button" data-go="tools">Werkzeuge</button>
   <button class="sk sk-dr" type="button" data-go="stock">Rohteil / Nullpunkt</button>
   <button class="sk sk-dr" type="button" data-go="files">Projekte</button>
-  <span class="gap"></span>
+  <span class="gap"><button class="sk go" type="button" id="skBack" hidden>← Zurück</button></span>
   <button class="sk go sk-dr" type="button" id="skApply" style="visibility:hidden">Übernehmen</button>
   <button class="sk sk-dr" type="button" id="skCancel" style="visibility:hidden">Abbrechen</button>
   <button class="sk sk-dr" type="button" id="skUndo" title="Rückgängig (Strg+Z)" disabled aria-label="Rückgängig">↶<span class="skt"> Rückgängig</span></button>
@@ -441,7 +441,7 @@
       X-Werte sind Durchmesser (bei XI und G91 Radiusmaße), I bei Kreisbögen ist ein Radiusmaß. Der Werkstoff wird als Halbschnitt mit etwa 0,05 mm Raster berechnet.
     </div>
     <dl class="about-meta">
-      <dt>Version</dt><dd>0.5.52</dd>
+      <dt>Version</dt><dd>0.5.57</dd>
       <dt>Entwicklung</dt><dd>Patrick Tschorn</dd>
       <dt>Hinweis</dt><dd>Lehr- und Übungswerkzeug – ersetzt keine Prüfung an der echten Maschine.</dd>
       <dt>Daten</dt><dd>Fortschritt und Programme werden nur lokal in diesem Browser gespeichert.</dd>
@@ -459,26 +459,26 @@
     </div>
   </div>
 </div>
-<div class="dlg-back" id="askBack" hidden>
-  <div class="win dlg" role="dialog" aria-modal="true" aria-labelledby="askT">
-    <div class="wh" id="askT"></div>
-    <div class="dask" id="askB"></div>
-    <div class="wfoot" id="askF"></div>
-  </div>
-</div>
-
-<script src="js/dreh/kern.js"></script>
-<script src="js/dreh/material.js"></script>
-<script src="js/dreh/befehle.js"></script>
-<script src="js/lernen/grafiken.js"></script>
-<script src="js/dreh/grafiken.js"></script>
-<script src="js/sim/skizze.js"></script>
-<script src="js/dreh/hilfe.js"></script>
-<script src="js/dreh/ansicht.js"></script>
-<script src="js/sim/rahmen.js"></script>
-<script src="js/sim/eingabe.js"></script>
-<script src="js/sim/dateien.js"></script>
-<script src="js/dreh/app.js"></script>
-<script src="js/dreh/befehle-seite.js"></script>
+<script src="js/sim/befehle-laden.js" data-befehle="DBEF=befehle/drehen.json"></script>
+<script data-src="js/nc-basis.js"></script>
+<script data-src="js/dreh/kern.js"></script>
+<script data-src="js/dreh/material.js"></script>
+<script data-src="js/sim/skizze.js"></script>
+<script data-src="js/dreh/hilfe.js"></script>
+<script data-src="js/dreh/ansicht.js"></script>
+<script data-src="js/dreh/beispiele.js"></script>
+<script data-src="js/sim/grund.js"></script>
+<script data-src="js/sim/rahmen.js"></script>
+<script data-src="js/sim/eingabe.js"></script>
+<script data-src="js/sim/steuerung.js"></script>
+<script data-src="js/sim/werkzeugtabelle.js"></script>
+<script data-src="js/dreh/werkzeuge.js"></script>
+<script data-src="js/dreh/rohteil.js"></script>
+<script data-src="js/sim/dateien.js"></script>
+<script data-src="js/sim/bauteil.js"></script>
+<script data-src="js/sim/lektion.js"></script>
+<script data-src="js/dreh/app.js"></script>
+<script data-src="js/lernen/befehlsseite.js"></script>
+<script data-src="js/dreh/befehle-seite.js"></script>
 </body>
 </html>

@@ -13,9 +13,10 @@ const DMAT = (() => {
     return { Rs, jawL, jawH, bodyR, bodyL, jaw: { z0: -jawL, z1: 0, r0: Rs, r1: Rs + jawH }, body: { z0: -jawL - bodyL, z1: -jawL, r0: 0, r1: bodyR } };
   }
 
-  function create(stock) {
+  // grob: Faktor für ein gröberes Raster (kleine Vorschau)
+  function create(stock, grob = 1) {
     const R = stock.D / 2, L = stock.L, E = stock.E;
-    const h = Math.max(0.04, L / 3600, R / 900);
+    const h = Math.max(0.04, L / 3600, R / 900) * grob;
     const z0 = -E;
     const nz = Math.ceil(L / h), nr = Math.ceil(R / h);
     const cells = new Uint8Array(nz * nr).fill(1);
@@ -24,7 +25,7 @@ const DMAT = (() => {
     const g = { h, z0, nz, nr, R, L, E, ri, cells, ver: 0, dirty: { j0: 0, j1: nr - 1, i0: 0, i1: nz - 1 }, chuck: chuckOf(stock) };
     // 3D in Abschnitten: Vergröberung f, je Abschnitt CW grobe Spalten; cd = Abschnitte, die neu zu rechnen sind
     g.f = nz * nr > 1.6e6 ? 3 : 2; g.CW = 48;
-    g.nc = Math.ceil((Math.ceil(nz / g.f) + 1) / g.CW);
+    g.nc = Math.ceil(spalten(g, g.f) / g.CW);
     g.cd = new Uint8Array(g.nc).fill(1);
     return g;
   }
@@ -108,110 +109,53 @@ const DMAT = (() => {
     return polyRect(poly, c.jaw) || polyRect(poly, c.body);
   }
 
-  /* ---------- Rand des Werkstoffs (Marching Squares) ---------- */
-  // f: Vergröberung; liefert geschlossene Züge, Werkstoff jeweils links der Laufrichtung
-  function loops(g, f = 2) {
-    const nz = Math.ceil(g.nz / f), nr = Math.ceil(g.nr / f), H = g.h * f;
-    // Mittelwerte mit Rand aus Nullen (W = nz+2, Hh = nr+2), Zeile 0 = unterhalb der Achse
-    const W = nz + 2, Hh = nr + 2, v = new Float32Array(W * Hh);
-    const c = g.cells;
-    for (let J = 0; J < nr; J++) for (let I = 0; I < nz; I++) {
-      let s = 0, k = 0;
-      for (let dj = 0; dj < f; dj++) { const j = J * f + dj; if (j >= g.nr) break; const row = j * g.nz; for (let di = 0; di < f; di++) { const i = I * f + di; if (i >= g.nz) break; s += c[row + i]; k++; } }
-      v[(J + 1) * W + I + 1] = k ? s / k : 0;
-    }
-    const zOf = I => g.z0 + (I - 0.5) * H, rOf = J => (J - 0.5) * H;
-    const T = 0.5;
-    const segs = new Map();     // Start-Kante → [Endkante, p, q]
-    const pt = (I1, J1, I2, J2) => { const a = v[J1 * W + I1], b = v[J2 * W + I2], t = Math.abs(b - a) < 1e-9 ? 0.5 : (T - a) / (b - a); return { z: zOf(I1) + (zOf(I2) - zOf(I1)) * t, r: rOf(J1) + (rOf(J2) - rOf(J1)) * t }; };
-    for (let J = 0; J < Hh - 1; J++) for (let I = 0; I < W - 1; I++) {
-      const bl = v[J * W + I] >= T, br = v[J * W + I + 1] >= T, tr = v[(J + 1) * W + I + 1] >= T, tl = v[(J + 1) * W + I] >= T;
-      const idx = (bl ? 1 : 0) | (br ? 2 : 0) | (tr ? 4 : 0) | (tl ? 8 : 0);
-      if (idx === 0 || idx === 15) continue;
-      // Kanten: B (unten), R (rechts), T (oben), L (links)
-      const E = {
-        B: ['h' + I + ',' + J, () => pt(I, J, I + 1, J)], R: ['v' + (I + 1) + ',' + J, () => pt(I + 1, J, I + 1, J + 1)],
-        T: ['h' + I + ',' + (J + 1), () => pt(I, J + 1, I + 1, J + 1)], L: ['v' + I + ',' + J, () => pt(I, J, I, J + 1)]
-      };
-      // Segmente so, dass der Werkstoff links liegt
-      const add = (a, b) => { const A = E[a], B = E[b]; segs.set(A[0], [B[0], A[1](), B[1]()]); };
-      switch (idx) {
-        case 1: add('L', 'B'); break; case 2: add('B', 'R'); break; case 3: add('L', 'R'); break;
-        case 4: add('R', 'T'); break; case 6: add('B', 'T'); break; case 7: add('L', 'T'); break;
-        case 8: add('T', 'L'); break; case 9: add('T', 'B'); break; case 11: add('T', 'R'); break;
-        case 12: add('R', 'L'); break; case 13: add('R', 'B'); break; case 14: add('B', 'L'); break;
-        case 5: { const m = (v[J * W + I] + v[J * W + I + 1] + v[(J + 1) * W + I + 1] + v[(J + 1) * W + I]) / 4; if (m >= T) { add('L', 'T'); add('R', 'B'); } else { add('L', 'B'); add('R', 'T'); } break; }
-        case 10: { const m = (v[J * W + I] + v[J * W + I + 1] + v[(J + 1) * W + I + 1] + v[(J + 1) * W + I]) / 4; if (m >= T) { add('B', 'L'); add('T', 'R'); } else { add('B', 'R'); add('T', 'L'); } break; }
-      }
-    }
-    const out = [];
-    const seen = new Set();
-    for (const [k] of segs) {
-      if (seen.has(k)) continue;
-      const loop = [];
-      let cur = k;
-      for (let guard = 0; guard < 2e6; guard++) {
-        if (seen.has(cur)) break;
-        const s = segs.get(cur);
-        if (!s) break;
-        seen.add(cur);
-        loop.push(s[1]);
-        cur = s[0];
-      }
-      if (loop.length > 2) out.push(simplify(smoothPts(loop, true), H * 0.25));
-    }
-    return out;
-  }
-  /* ---------- Rand eines Abschnitts (für die laufende 3D-Anzeige) ----------
-     Liefert offene und geschlossene Züge der Randlinie im Abschnitt c (Werkstoff links der Laufrichtung).
-     Benachbarte Abschnitte rechnen an ihrer Grenze mit denselben Werten – die Züge schließen lückenlos an. */
-  function chunkLines(g, c) {
-    const f = g.f, nzc = Math.ceil(g.nz / f), nrc = Math.ceil(g.nr / f), H = g.h * f, cells = g.cells;
-    const W = nzc + 2, Hh = nrc + 2;
-    const I0 = c * g.CW, I1 = Math.min(W - 1, (c + 1) * g.CW);       // Zellen I0 .. I1-1 (gepolsterte Spalten I0 .. I1)
+  /* ---------- Rand des Werkstoffs (Marching Squares) ----------
+     Randzüge im Bereich der gepolsterten groben Spalten I0 … I1 (f: Vergröberung), Werkstoff links der Laufrichtung.
+     Züge, die den Bereich verlassen, sind offen (open = true). Benachbarte Bereiche rechnen an ihrer Grenze mit denselben
+     Werten – die Züge schließen lückenlos an. */
+  const spalten = (g, f) => Math.ceil(g.nz / f) + 1;               // letzte gepolsterte Spalte
+  function randZuege(g, f, I0, I1) {
     if (I0 >= I1) return [];
-    const cw = I1 - I0 + 1, v = new Float32Array(cw * Hh);
+    const nzc = Math.ceil(g.nz / f), nrc = Math.ceil(g.nr / f), H = g.h * f, cells = g.cells, T = 0.5;
+    const cw = I1 - I0 + 1, Hh = nrc + 2, v = new Float32Array(cw * Hh);       // Mittelwerte, Zeile 0 = unterhalb der Achse
     for (let J = 1; J <= nrc; J++) for (let Ip = Math.max(1, I0); Ip <= Math.min(nzc, I1); Ip++) {
-      const I = Ip - 1; let sum = 0, k = 0;
-      for (let dj = 0; dj < f; dj++) { const j = (J - 1) * f + dj; if (j >= g.nr) break; const row = j * g.nz; for (let di = 0; di < f; di++) { const i = I * f + di; if (i >= g.nz) break; sum += cells[row + i]; k++; } }
+      let sum = 0, k = 0;
+      for (let j = (J - 1) * f; j < Math.min(g.nr, J * f); j++) for (let i = (Ip - 1) * f; i < Math.min(g.nz, Ip * f); i++) { sum += cells[j * g.nz + i]; k++; }
       v[J * cw + Ip - I0] = k ? sum / k : 0;
     }
-    const val = (Ip, J) => v[J * cw + Ip - I0];
-    const zOf = Ip => g.z0 + (Ip - 0.5) * H, rOf = J => (J - 0.5) * H, T = 0.5;
-    const pt = (I1_, J1, I2, J2) => { const a = val(I1_, J1), b = val(I2, J2), t = Math.abs(b - a) < 1e-9 ? 0.5 : (T - a) / (b - a); return { z: zOf(I1_) + (zOf(I2) - zOf(I1_)) * t, r: Math.max(0, rOf(J1) + (rOf(J2) - rOf(J1)) * t) }; };
-    const segs = new Map(), ends = new Set();
+    const val = (I, J) => v[J * cw + I - I0], zOf = I => g.z0 + (I - 0.5) * H, rOf = J => (J - 0.5) * H;
+    // Kanten einer Zelle: B unten, R rechts, T oben, L links – Kennung und Schnittpunkt der Randlinie
+    const KANTE = { B: [0, 0, 1, 0, 'h'], R: [1, 0, 1, 1, 'v'], T: [0, 1, 1, 1, 'h'], L: [0, 0, 0, 1, 'v'] };
+    const kante = (n, I, J) => { const [a, b, , , t] = KANTE[n]; return t + (I + a) + ',' + (J + b); };
+    const schnitt = (n, I, J) => {
+      const [a, b, c, d] = KANTE[n], p = val(I + a, J + b), q = val(I + c, J + d), t = Math.abs(q - p) < 1e-9 ? 0.5 : (T - p) / (q - p);
+      return { z: zOf(I + a) + (c - a) * H * t, r: Math.max(0, rOf(J + b) + (d - b) * H * t) };
+    };
+    // Verlauf je Zellmuster (Bit 1 unten links, 2 unten rechts, 4 oben rechts, 8 oben links); 5 und 10 nach dem Mittelwert
+    const WEG = { 1: ['LB'], 2: ['BR'], 3: ['LR'], 4: ['RT'], 6: ['BT'], 7: ['LT'], 8: ['TL'], 9: ['TB'], 11: ['TR'], 12: ['RL'], 13: ['RB'], 14: ['BL'] };
+    const segs = new Map(), ends = new Set();                      // Anfangskante → [Endkante, Punkt, Punkt]
     for (let J = 0; J < Hh - 1; J++) for (let I = I0; I < I1; I++) {
-      const bl = val(I, J) >= T, br = val(I + 1, J) >= T, tr = val(I + 1, J + 1) >= T, tl = val(I, J + 1) >= T;
-      const idx = (bl ? 1 : 0) | (br ? 2 : 0) | (tr ? 4 : 0) | (tl ? 8 : 0);
-      if (idx === 0 || idx === 15) continue;
-      const E = {
-        B: ['h' + I + ',' + J, () => pt(I, J, I + 1, J)], R: ['v' + (I + 1) + ',' + J, () => pt(I + 1, J, I + 1, J + 1)],
-        T: ['h' + I + ',' + (J + 1), () => pt(I, J + 1, I + 1, J + 1)], L: ['v' + I + ',' + J, () => pt(I, J, I, J + 1)]
-      };
-      const add = (a, b) => { const A = E[a], B = E[b]; segs.set(A[0], [B[0], A[1](), B[1]()]); ends.add(B[0]); };
-      const mid = () => (val(I, J) + val(I + 1, J) + val(I + 1, J + 1) + val(I, J + 1)) / 4 >= T;
-      switch (idx) {
-        case 1: add('L', 'B'); break; case 2: add('B', 'R'); break; case 3: add('L', 'R'); break;
-        case 4: add('R', 'T'); break; case 6: add('B', 'T'); break; case 7: add('L', 'T'); break;
-        case 8: add('T', 'L'); break; case 9: add('T', 'B'); break; case 11: add('T', 'R'); break;
-        case 12: add('R', 'L'); break; case 13: add('R', 'B'); break; case 14: add('B', 'L'); break;
-        case 5: if (mid()) { add('L', 'T'); add('R', 'B'); } else { add('L', 'B'); add('R', 'T'); } break;
-        case 10: if (mid()) { add('B', 'L'); add('T', 'R'); } else { add('B', 'R'); add('T', 'L'); } break;
-      }
+      const a = val(I, J), b = val(I + 1, J), c = val(I + 1, J + 1), d = val(I, J + 1);
+      const m = (a >= T ? 1 : 0) | (b >= T ? 2 : 0) | (c >= T ? 4 : 0) | (d >= T ? 8 : 0);
+      if (m === 0 || m === 15) continue;
+      const mitte = (a + b + c + d) / 4 >= T, wege = m === 5 ? (mitte ? ['LT', 'RB'] : ['LB', 'RT']) : m === 10 ? (mitte ? ['BL', 'TR'] : ['BR', 'TL']) : WEG[m];
+      for (const [von, nach] of wege) { const e = kante(nach, I, J); segs.set(kante(von, I, J), [e, schnitt(von, I, J), schnitt(nach, I, J)]); ends.add(e); }
     }
     const out = [], seen = new Set();
-    const follow = k => {
-      const pts = []; let cur = k, last = null;
-      while (!seen.has(cur)) { const sg = segs.get(cur); if (!sg) break; seen.add(cur); pts.push(sg[1]); last = sg[2]; cur = sg[0]; }
-      return { pts, last, closed: cur === k };
+    const folge = k => {
+      const pts = []; let last = null;
+      for (let s = segs.get(k); s && !seen.has(k); s = segs.get(k)) { seen.add(k); pts.push(s[1]); last = s[2]; k = s[0]; }
+      return { pts, last };
     };
-    for (const [k] of segs) if (!ends.has(k) && !seen.has(k)) {          // offene Züge (über die Abschnittsgrenze)
-      const { pts, last } = follow(k); if (last) pts.push(last);
-      if (pts.length > 1) { const q = simplifyOpen(smoothPts(pts, false), H * 0.25); q.open = true; out.push(q); }
+    for (const k of segs.keys()) if (!ends.has(k) && !seen.has(k)) {          // offene Züge (über die Bereichsgrenze)
+      const { pts, last } = folge(k); if (last) pts.push(last);
+      if (pts.length > 1) out.push(Object.assign(vereinfachen(smoothPts(pts, false), H * 0.25, false), { open: true }));
     }
-    for (const [k] of segs) if (!seen.has(k)) { const { pts } = follow(k); if (pts.length > 2) out.push(simplify(smoothPts(pts, true), H * 0.25)); }
+    for (const k of segs.keys()) if (!seen.has(k)) { const { pts } = folge(k); if (pts.length > 2) out.push(vereinfachen(smoothPts(pts, true), H * 0.25, true)); }
     return out;
   }
+  const loops = (g, f = 2) => randZuege(g, f, 0, spalten(g, f));                                                         // ganzes Werkstück
+  const chunkLines = (g, c) => randZuege(g, g.f, c * g.CW, Math.min(spalten(g, g.f), (c + 1) * g.CW));                    // Abschnitt c der laufenden 3D-Anzeige
   // Treppen des Rasters glätten: zweimal mitteln, Ecken (Knick über 30°) bleiben scharf
   function smoothPts(pts, closed) {
     const n = pts.length; if (n < 3) return pts;
@@ -230,16 +174,17 @@ const DMAT = (() => {
     }
     return a;
   }
-  function simplifyOpen(pts, tol) {
-    if (pts.length < 3) return pts;
-    const keep = new Uint8Array(pts.length); keep[0] = keep[pts.length - 1] = 1;
+  // Punktzug vereinfachen (Douglas-Peucker)
+  function vereinfachen(pts, tol, closed) {
+    const n = pts.length; if (n < (closed ? 8 : 3)) return pts;
+    const keep = new Uint8Array(n); keep[0] = keep[n - 1] = 1;
     const rec = (a, b) => {
       const A = pts[a], B = pts[b], dz = B.z - A.z, dr = B.r - A.r, L = Math.hypot(dz, dr) || 1e-12;
       let md = -1, mi = -1;
       for (let i = a + 1; i < b; i++) { const d = Math.abs((pts[i].z - A.z) * dr - (pts[i].r - A.r) * dz) / L; if (d > md) { md = d; mi = i; } }
       if (md > tol) { keep[mi] = 1; rec(a, mi); rec(mi, b); }
     };
-    rec(0, pts.length - 1);
+    if (closed) { const h = n >> 1; keep[h] = 1; rec(0, h); rec(h, n - 1); } else rec(0, n - 1);
     return pts.filter((_, i) => keep[i]);
   }
   // Schnittfläche eines Abschnitts (Rechtecke z0, r0, z1, r1)
@@ -260,26 +205,8 @@ const DMAT = (() => {
     return out;
   }
 
-  // Douglas-Peucker für geschlossene Züge
-  function simplify(pts, tol) {
-    if (pts.length < 8) return pts;
-    const keep = new Uint8Array(pts.length);
-    const rec = (a, b) => {
-      const A = pts[a], B = pts[b];
-      const dz = B.z - A.z, dr = B.r - A.r, L = Math.hypot(dz, dr) || 1e-12;
-      let md = -1, mi = -1;
-      for (let i = a + 1; i < b; i++) { const d = Math.abs((pts[i].z - A.z) * dr - (pts[i].r - A.r) * dz) / L; if (d > md) { md = d; mi = i; } }
-      if (md > tol) { keep[mi] = 1; rec(a, mi); rec(mi, b); }
-    };
-    const half = pts.length >> 1;
-    keep[0] = keep[half] = 1;
-    rec(0, half); rec(half, pts.length - 1);
-    keep[pts.length - 1] = 1;
-    return pts.filter((_, i) => keep[i]);
-  }
-
   /* ---------- Rotationskörper ---------- */
-  // th0..th1: Winkelbereich (Bogenmaß); cut: Schnittfläche bei th0 und th1 mitzeichnen
+  // th0..th1: Winkelbereich (Bogenmaß)
   function revolve(lps, opt = {}) {
     const N = opt.seg || 72, th0 = opt.th0 ?? 0, th1 = opt.th1 ?? 2 * Math.PI;
     const full = Math.abs(th1 - th0 - 2 * Math.PI) < 1e-6;
@@ -317,24 +244,6 @@ const DMAT = (() => {
     }
     return { pos: pos.subarray(0, o), nor: nor.subarray(0, o) };
   }
-  // Schnittfläche (Halbschnitt) aus den Zeilen des Rasters
-  function section(g, f = 2) {
-    const tri = [];
-    const H = g.h * f, nz = Math.ceil(g.nz / f), nr = Math.ceil(g.nr / f), c = g.cells;
-    for (let J = 0; J < nr; J++) {
-      const j = Math.min(g.nr - 1, J * f + (f >> 1)), row = j * g.nz;
-      let I = 0;
-      while (I < nz) {
-        while (I < nz && !c[row + Math.min(g.nz - 1, I * f + (f >> 1))]) I++;
-        if (I >= nz) break;
-        const a = I;
-        while (I < nz && c[row + Math.min(g.nz - 1, I * f + (f >> 1))]) I++;
-        tri.push([g.z0 + a * H, J * H, g.z0 + I * H, (J + 1) * H]);
-      }
-    }
-    return tri;
-  }
-
   /* ---------- STL (binär) ---------- */
   function stl(mesh, name) {
     const n = mesh.pos.length / 9;
@@ -361,6 +270,6 @@ const DMAT = (() => {
     return g.cells[j * g.nz + i] === 1;
   }
 
-  return { create, chunkLines, chunkSection, markChunks, removePoly, sweep, sweepThread, chuckHit, chuckOf, loops, revolve, section, stl, solidAt };
+  return { create, chunkLines, chunkSection, sweep, sweepThread, chuckHit, chuckOf, loops, revolve, stl, solidAt };
 })();
 if (typeof module !== 'undefined') module.exports = DMAT;

@@ -1,0 +1,1039 @@
+{
+ "format": "pal-befehle",
+ "version": 1,
+ "bereich": "drehen",
+ "befehle": [
+  {
+   "id": "aufbau",
+   "g": "Programmaufbau",
+   "k": "%, N, ( )",
+   "t": "Aufbau eines Drehprogramms",
+   "s": "Ein PAL-Drehprogramm beginnt mit der Programmnummer, legt Nullpunkt, Drehzahlbegrenzung, Technologie und Werkzeug fest und endet mit M30.",
+   "p": [
+    [
+     "%",
+     "Programmnummer, z. B. %1 – erste Zeile",
+     ""
+    ],
+    [
+     "N",
+     "Satznummer (optional), z. B. N10",
+     ""
+    ],
+    [
+     "( )",
+     "Kommentar in Klammern, auch hinter einem Satz",
+     ""
+    ],
+    [
+     ";",
+     "Kommentar bis zum Zeilenende",
+     ""
+    ]
+   ],
+   "m": "Typischer Kopf: G54 G90 G18 – G92 S… – G96 S… F… T… TC… M4. Am Ende G14 H0 und M30.",
+   "ex": "%1\nN1 G54 G90 G18\nN2 G92 S3000\nN3 G96 S180 F0.25 T1 TC1 M4 M8\nN4 G0 X52 Z0.5\nN5 G1 X-1.6 (PLANDREHEN)\nN6 G0 X52 Z2\nG14 H0\nM30"
+  },
+  {
+   "id": "g18",
+   "g": "Programmaufbau",
+   "k": "G18",
+   "t": "G18 – Drehebene",
+   "s": "Wählt die Drehbearbeitung in der XZ-Ebene. Ist beim Einschalten bereits aktiv und steht üblicherweise im ersten Satz.",
+   "p": [
+    [
+     "G18",
+     "Ebene XZ (Drehen)",
+     ""
+    ]
+   ],
+   "m": "CNC-Lab Drehen unterstützt nur die Drehebene G18 – angetriebene Werkzeuge (G17/G19) gibt es hier nicht.",
+   "ex": "%1\nN1 G54 G90 G18\nN2 G92 S3000\nN3 G96 S180 F0.25 T1 TC1 M4 M8\nN4 G0 X52 Z0.5\nN5 G1 X-1.6\nN6 G0 X52 Z2\nG14 H0\nM30"
+  },
+  {
+   "id": "g54",
+   "g": "Programmaufbau",
+   "k": "G53 G54–G57",
+   "t": "G54–G57 – Nullpunktverschiebung",
+   "s": "Legt den Werkstücknullpunkt W fest. G54 liegt in CNC-Lab auf der Drehachse an der fertigen Planfläche rechts. G53 hebt alle Verschiebungen auf.",
+   "p": [
+    [
+     "G54",
+     "erster einstellbarer Nullpunkt",
+     ""
+    ],
+    [
+     "G55–G57",
+     "weitere Nullpunkte (unter Rohteil / Nullpunkt)",
+     ""
+    ],
+    [
+     "G53",
+     "Nullpunktverschiebungen aus – Maschinenkoordinaten",
+     ""
+    ]
+   ],
+   "m": "Ohne G54 beziehen sich alle Maße auf den Maschinennullpunkt an der Spannfläche des Futters.",
+   "ex": "%1\nN1 G54 G90 G18\nN2 G92 S3000\nN3 G96 S180 F0.25 T1 TC1 M4 M8\nN4 G0 X52 Z0.5\nN5 G1 X-1.6\nN6 G0 X52 Z2\nG14 H0\nM30"
+  },
+  {
+   "id": "g59",
+   "g": "Programmaufbau",
+   "k": "G59 G50",
+   "t": "G59 – Nullpunkt verschieben",
+   "s": "Verschiebt den aktuellen Nullpunkt zusätzlich, beim Drehen in Z. G50 hebt die Verschiebung wieder auf.",
+   "p": [
+    [
+     "ZA",
+     "Verschiebung in Z absolut, gemessen vom eingestellten Nullpunkt (G54–G57)",
+     "eine davon"
+    ],
+    [
+     "ZI",
+     "Verschiebung in Z inkremental (zur bisherigen Verschiebung)",
+     "eine davon"
+    ],
+    [
+     "G50",
+     "Verschiebung aufheben",
+     ""
+    ]
+   ],
+   "ex": "%1\nN1 G54 G90 G18\nN2 G92 S3000\nN3 G96 S180 F0.25 T1 TC1 M4 M8\nN4 G59 ZA-10 (NULLPUNKT 10 MM NACH LINKS)\nN5 G0 X52 Z0.5\nN6 G1 X30\nN7 G0 X52 Z2\nN8 G50\nG14 H0\nM30"
+  },
+  {
+   "id": "g90",
+   "g": "Programmaufbau",
+   "k": "G90 G91",
+   "t": "G90/G91 – Absolut- und Kettenmaß",
+   "s": "G90: Koordinaten beziehen sich auf den Nullpunkt (X als Durchmesser). G91: Koordinaten sind Wege vom aktuellen Punkt aus (X als Radiusmaß).",
+   "p": [
+    [
+     "G90",
+     "Absolutmaß (Einschaltzustand)",
+     ""
+    ],
+    [
+     "G91",
+     "Kettenmaß",
+     ""
+    ],
+    [
+     "XA / ZA",
+     "einzelner Wert absolut – unabhängig von G90/G91",
+     ""
+    ],
+    [
+     "XI / ZI",
+     "einzelner Wert inkremental – XI als Radiusmaß",
+     ""
+    ]
+   ],
+   "m": "X-Werte sind beim Drehen Durchmesser. Nur inkrementale X-Werte (G91 bzw. XI) sind Radiusmaße.",
+   "ex": "%1\nN1 G54 G90 G18\nN2 G92 S3000\nN3 G96 S180 F0.25 T1 TC1 M4 M8\nN4 G0 X52 Z0.5\nN5 G1 X-1.6\nN6 G0 X40 Z2\nN7 G1 Z-10\nN8 G1 XI1 ZI-1 (FASE 1 X 45 GRAD)\nN9 G1 X52\nN10 G0 Z2\nG14 H0\nM30"
+  },
+  {
+   "id": "g7071",
+   "g": "Programmaufbau",
+   "k": "G70 G71",
+   "t": "G70/G71 – Maße in Zoll oder Millimeter",
+   "s": "Legt fest, ob Maße in Zoll (G70) oder Millimeter (G71) gelten.",
+   "p": [
+    [
+     "G70",
+     "Maße in Zoll (inch)",
+     ""
+    ],
+    [
+     "G71",
+     "Maße in Millimeter (Einschaltzustand)",
+     ""
+    ]
+   ],
+   "m": "Zoll mal 25,4 ergibt Millimeter. Nach einem Programmteil in Zoll mit G71 zurückschalten.",
+   "ex": "%1\nN1 G54 G90 G18\nN2 G92 S3000\nN3 G96 S180 F0.25 T1 TC1 M4 M8\nN4 G0 X52 Z2\nN5 G70 (AB HIER ZOLL)\nN6 G0 X1.8 Z0.1 (X 45,72 MM, Z 2,54 MM)\nN7 G1 Z-1 F0.01 (0,01 ZOLL/U = 0,25 MM/U)\nN8 G1 X2.05\nN9 G71 (WIEDER MILLIMETER)\nN10 G0 X60 Z2\nG14 H0\nM30"
+  },
+  {
+   "id": "tc",
+   "g": "Programmaufbau",
+   "k": "T TC",
+   "t": "T – Werkzeugaufruf",
+   "s": "T wählt den Revolverplatz, TC die Korrekturnummer. Der Revolver schwenkt sofort – vorher sicher mit G14 freifahren.",
+   "p": [
+    [
+     "T",
+     "Werkzeugplatz im Revolver, z. B. T1",
+     "Pflicht"
+    ],
+    [
+     "TC",
+     "Werkzeugkorrektur, z. B. TC1",
+     "optional"
+    ]
+   ],
+   "m": "Werkzeug nie direkt am Werkstück wechseln: erst G14 H0, dann T…",
+   "ex": "%1\nN1 G54 G90 G18\nN2 G92 S3000\nN3 G96 S180 F0.25 T1 TC1 M4 M8\nN4 G0 X52 Z0.5\nN5 G1 X-1.6\nN6 G14 H0\nN7 G96 S200 F0.1 T2 TC1\nN8 G0 X44 Z2\nN9 G1 Z-10\nN10 G1 X52\nN11 G0 Z2\nG14 H0\nM30"
+  },
+  {
+   "id": "g14",
+   "g": "Programmaufbau",
+   "k": "G14",
+   "t": "G14 – Werkzeugwechselpunkt anfahren",
+   "s": "Fährt im Eilgang zum Werkzeugwechselpunkt (unter Rohteil / Nullpunkt einstellbar).",
+   "p": [
+    [
+     "H0",
+     "beide Achsen gleichzeitig",
+     ""
+    ],
+    [
+     "H1",
+     "zuerst X, dann Z",
+     ""
+    ],
+    [
+     "H2",
+     "zuerst Z, dann X",
+     ""
+    ]
+   ],
+   "m": "Aus einer Bohrung heraus erst in Z zurückfahren – dort G14 H2 verwenden.",
+   "ex": "%1\nN1 G54 G90 G18\nN2 G92 S3000\nN3 G96 S180 F0.25 T1 TC1 M4 M8\nN4 G0 X52 Z0.5\nN5 G1 X-1.6\nN6 G14 H1\nM30"
+  },
+  {
+   "id": "mfunk",
+   "g": "Programmaufbau",
+   "k": "M0 M3 M4 M5 M8 M9 M30",
+   "t": "M – Zusatzfunktionen",
+   "s": "Schalten Spindel und Kühlmittel und beenden das Programm.",
+   "p": [
+    [
+     "M0",
+     "programmierter Halt – weiter mit Start",
+     ""
+    ],
+    [
+     "M3",
+     "Spindel im Uhrzeigersinn",
+     ""
+    ],
+    [
+     "M4",
+     "Spindel gegen den Uhrzeigersinn (üblich beim Drehen hinter der Drehmitte)",
+     ""
+    ],
+    [
+     "M5",
+     "Spindel aus",
+     ""
+    ],
+    [
+     "M8 / M9",
+     "Kühlmittel ein / aus",
+     ""
+    ],
+    [
+     "M13 / M14",
+     "Spindel rechts bzw. links und Kühlmittel ein",
+     ""
+    ],
+    [
+     "M15",
+     "Spindel und Kühlmittel aus",
+     ""
+    ],
+    [
+     "M30",
+     "Programmende mit Rücksprung",
+     ""
+    ],
+    [
+     "M17",
+     "Ende eines Unterprogramms",
+     ""
+    ]
+   ],
+   "m": "M3, M4, M8, M13 und M14 wirken am Satzanfang, M0, M5, M9 und M15 erst am Satzende.",
+   "ex": "%1\nN1 G54 G90 G18\nN2 G92 S3000\nN3 G96 S180 F0.25 T1 TC1 M14\nN4 G0 X52 Z0.5\nN5 G1 X-1.6\nN6 G0 X52 Z2\nN7 M0 (HALT ZUM MESSEN)\nN8 G0 X48\nN9 G1 Z-20\nN10 G0 X52\nN11 G14 H0 M15\nN12 M30"
+  },
+  {
+   "id": "g92",
+   "g": "Technologie",
+   "k": "G92",
+   "t": "G92 – Drehzahlbegrenzung",
+   "s": "Begrenzt die Spindeldrehzahl. Bei konstanter Schnittgeschwindigkeit G96 unbedingt vorher programmieren – sonst dreht die Spindel bei kleinem Durchmesser zu schnell.",
+   "p": [
+    [
+     "S",
+     "Höchstdrehzahl in 1/min",
+     "Pflicht"
+    ]
+   ],
+   "m": "G92 S… gehört vor das erste G96.",
+   "ex": "%1\nN1 G54 G90 G18\nN2 G92 S3000\nN3 G96 S180 F0.25 T1 TC1 M4 M8\nN4 G0 X52 Z0.5\nN5 G1 X-1.6 (DREHZAHL STEIGT BIS 3000)\nN6 G0 X52 Z2\nG14 H0\nM30"
+  },
+  {
+   "id": "g96",
+   "g": "Technologie",
+   "k": "G96 G97",
+   "t": "G96/G97 – Schnittgeschwindigkeit oder Drehzahl",
+   "s": "G96: S ist die Schnittgeschwindigkeit in m/min, die Drehzahl passt sich dem Durchmesser an. G97: S ist eine feste Drehzahl in 1/min.",
+   "p": [
+    [
+     "G96 S",
+     "Schnittgeschwindigkeit vc in m/min",
+     ""
+    ],
+    [
+     "G97 S",
+     "Drehzahl n in 1/min",
+     ""
+    ],
+    [
+     "F",
+     "Vorschub (meist mm/U)",
+     ""
+    ],
+    [
+     "T",
+     "Werkzeug kann im gleichen Satz stehen",
+     ""
+    ]
+   ],
+   "m": "n = vc · 1000 / (π · d). Beim Gewindeschneiden und Bohren auf der Drehmitte G97 verwenden.",
+   "ex": "%1\nN1 G54 G90 G18\nN2 G92 S3000\nN3 G96 S180 F0.25 T1 TC1 M4 M8\nN4 G0 X52 Z0.5\nN5 G1 X-1.6\nN6 G14 H0\nN7 G97 S800 F0.12 T5 TC1 M3\nN8 G0 X0 Z2\nN9 G1 Z-10\nN10 G0 Z2\nG14 H0\nM30"
+  },
+  {
+   "id": "g95",
+   "g": "Technologie",
+   "k": "G94 G95",
+   "t": "G94/G95 – Vorschubart",
+   "s": "G95: F in mm pro Umdrehung (Einschaltzustand beim Drehen). G94: F in mm/min.",
+   "p": [
+    [
+     "G95 F",
+     "Vorschub in mm/U, z. B. F0.2",
+     ""
+    ],
+    [
+     "G94 F",
+     "Vorschub in mm/min",
+     ""
+    ],
+    [
+     "E",
+     "Feinvorschub auf Übergangselementen (RN)",
+     "optional"
+    ]
+   ],
+   "m": "Bei G95 braucht der Vorschub eine laufende Spindel.",
+   "ex": "%1\nN1 G54 G90 G18\nN2 G92 S3000\nN3 G96 S180 F0.25 T1 TC1 M4 M8\nN4 G0 X52 Z0.5\nN5 G1 X-1.6\nN6 G0 X52 Z2\nG14 H0\nM30"
+  },
+  {
+   "id": "g0",
+   "g": "Wegbedingungen",
+   "k": "G0",
+   "t": "G0 – Eilgang",
+   "s": "Fährt mit höchster Geschwindigkeit zu einem Punkt – nur außerhalb des Werkstoffs.",
+   "p": [
+    [
+     "X / XA / XI",
+     "Zielpunkt in X (Durchmesser)",
+     "eine davon"
+    ],
+    [
+     "Z / ZA / ZI",
+     "Zielpunkt in Z",
+     "eine davon"
+    ]
+   ],
+   "m": "Vor dem Werkstück immer einen Abstand lassen, z. B. Z2.",
+   "ex": "%1\nN1 G54 G90 G18\nN2 G92 S3000\nN3 G96 S180 F0.25 T1 TC1 M4 M8\nN4 G0 X52 Z2\nN5 G0 X30\nG14 H0\nM30"
+  },
+  {
+   "id": "g1",
+   "g": "Wegbedingungen",
+   "k": "G1",
+   "t": "G1 – Gerade im Arbeitsgang",
+   "s": "Fährt mit Vorschub F auf einer Geraden. Statt eines Zielpunkts sind Länge D und Anstiegswinkel AS möglich.",
+   "p": [
+    [
+     "X / XA / XI",
+     "Endpunkt in X",
+     "optional"
+    ],
+    [
+     "Z / ZA / ZI",
+     "Endpunkt in Z",
+     "optional"
+    ],
+    [
+     "D",
+     "Länge der Strecke",
+     "optional"
+    ],
+    [
+     "AS",
+     "Anstiegswinkel zur +Z-Achse (gegen den Uhrzeigersinn positiv)",
+     "optional"
+    ],
+    [
+     "RN",
+     "Übergang zum nächsten Element: RN+ Radius, RN− Fase",
+     "optional"
+    ],
+    [
+     "F / E",
+     "Vorschub / Feinvorschub",
+     "optional"
+    ]
+   ],
+   "ex": "%1\nN1 G54 G90 G18\nN2 G92 S3000\nN3 G96 S180 F0.25 T1 TC1 M4 M8\nN4 G0 X52 Z0.5\nN5 G1 X-1.6\nN6 G0 X40 Z2\nN7 G1 Z-20\nN8 G1 X46 AS135 (KEGEL MIT ANSTIEGSWINKEL)\nN9 G0 X52\nN10 Z2\nG14 H0\nM30"
+  },
+  {
+   "id": "g2",
+   "g": "Wegbedingungen",
+   "k": "G2 G3",
+   "t": "G2/G3 – Kreisbogen",
+   "s": "G2 im Uhrzeigersinn, G3 gegen den Uhrzeigersinn (Blick mit +Z nach rechts und +X nach oben). Radius R oder Mittelpunkt I/K.",
+   "p": [
+    [
+     "X / Z",
+     "Endpunkt (X als Durchmesser)",
+     "optional"
+    ],
+    [
+     "R",
+     "Radius des Bogens (R− für Bögen über 180°)",
+     "eine davon"
+    ],
+    [
+     "I / K",
+     "Mittelpunkt inkremental vom Startpunkt – I als Radiusmaß",
+     "eine davon"
+    ],
+    [
+     "IA / KA",
+     "Mittelpunkt absolut (IA als Durchmesser)",
+     "eine davon"
+    ],
+    [
+     "AO",
+     "Öffnungswinkel, statt des Endpunkts",
+     "optional"
+    ],
+    [
+     "RN",
+     "Übergang zum nächsten Element",
+     "optional"
+    ]
+   ],
+   "m": "Außen gewölbte Rundung vorne am Teil: G3. Hohlkehle in einer Ecke: G2.",
+   "ex": "%1\nN1 G54 G90 G18\nN2 G92 S3000\nN3 G96 S200 F0.12 T2 TC1 M4 M8\nN4 G0 X52 Z0.5\nN5 G1 X-1.6\nN6 G0 X30 Z1\nN7 G1 Z0\nN8 G3 X40 Z-5 R5\nN9 G1 Z-20\nN10 G2 X50 Z-25 R5\nN11 G0 X52\nN12 Z2\nG14 H0\nM30"
+  },
+  {
+   "id": "rn",
+   "g": "Wegbedingungen",
+   "k": "RN",
+   "t": "RN – Fase und Rundung an Ecken",
+   "s": "RN steht im Satz vor der Ecke und erzeugt den Übergang zum nächsten Konturelement: RN+ eine Rundung, RN− eine Fase.",
+   "p": [
+    [
+     "RN+",
+     "Verrundungsradius zum nächsten Element",
+     ""
+    ],
+    [
+     "RN−",
+     "Fasenbreite zum nächsten Element",
+     ""
+    ]
+   ],
+   "m": "Die Ecke muss mit dem nächsten Satz fortgesetzt werden – sonst wirkt RN nicht.",
+   "ex": "%1\nN1 G54 G90 G18\nN2 G92 S3000\nN3 G96 S200 F0.12 T2 TC1 M4 M8\nN4 G0 X52 Z0.5\nN5 G1 X-1.6\nN6 G0 X0 Z1\nN7 G1 Z0\nN8 G1 X40 RN-2 (FASE)\nN9 G1 Z-20 RN3 (RUNDUNG)\nN10 G1 X52\nN11 G0 Z2\nG14 H0\nM30"
+  },
+  {
+   "id": "srk",
+   "g": "Wegbedingungen",
+   "k": "G40 G41 G42",
+   "t": "G41/G42 – Schneidenradiuskorrektur",
+   "s": "Die Schneide ist rund. Ohne Korrektur entstehen an Kegeln und Radien Maßfehler. G42: Werkzeug rechts der Kontur (außen beim Drehen in −Z), G41: links (innen). G40 schaltet ab.",
+   "p": [
+    [
+     "G41",
+     "Werkzeug links der Kontur",
+     ""
+    ],
+    [
+     "G42",
+     "Werkzeug rechts der Kontur",
+     ""
+    ],
+    [
+     "X / Z",
+     "erster Konturpunkt im gleichen Satz",
+     "optional"
+    ],
+    [
+     "G40",
+     "Korrektur aus",
+     ""
+    ]
+   ],
+   "m": "G41/G42 im Satz auf den ersten Konturpunkt einschalten und erst hinter der Kontur mit G40 abschalten. Vor Werkzeugwechsel, G14 und Zyklen muss G40 stehen.",
+   "ex": "%1\nN1 G54 G90 G18\nN2 G92 S3000\nN3 G96 S200 F0.12 T2 TC1 M4 M8\nN4 G0 X0 Z5\nN5 G42 G0 X0 Z2\nN6 G1 Z0\nN7 G1 X30 RN-1\nN8 G1 Z-10\nN9 G1 X40 Z-15\nN10 G1 Z-25\nN11 G1 X52\nN12 G40 G0 X60 Z2\nG14 H0\nM30"
+  },
+  {
+   "id": "g45",
+   "g": "Wegbedingungen",
+   "k": "G45 G46 G47",
+   "t": "G45–G47 – Tangential an- und abfahren",
+   "s": "Fährt die Kontur bei eingeschalteter Schneidenradiuskorrektur ohne Absatz an und mit G40 wieder ab: auf einer Geraden, im Viertelkreis oder im Halbkreis.",
+   "p": [
+    [
+     "G45",
+     "An-/Abfahren auf einer Geraden mit der Länge DL",
+     ""
+    ],
+    [
+     "G46",
+     "An-/Abfahren im Viertelkreis mit dem Radius RR",
+     ""
+    ],
+    [
+     "G47",
+     "An-/Abfahren im Halbkreis mit dem Radius RR",
+     ""
+    ],
+    [
+     "DL",
+     "Länge der Geraden (G45)",
+     "eine davon"
+    ],
+    [
+     "RR",
+     "Radius der Bahn des Schneidenmittelpunkts (G46, G47)",
+     "eine davon"
+    ],
+    [
+     "X / Z",
+     "erster Konturpunkt (beim Anfahren)",
+     "optional"
+    ]
+   ],
+   "m": "Anfahren steht im Satz mit G41 oder G42, Abfahren im Satz mit G40.",
+   "ex": "%1\nN1 G54 G90 G18\nN2 G92 S3000\nN3 G96 S200 F0.12 T2 TC1 M4 M8\nN4 G0 X60 Z6\nN5 G42 G46 RR4 G1 X44 Z1 (ANFAHREN)\nN6 G1 Z-20\nN7 G1 X48 Z-26\nN8 G1 Z-32\nN9 G40 G46 RR4 (ABFAHREN)\nN10 G0 X60 Z6\nG14 H0\nM30"
+  },
+  {
+   "id": "g4",
+   "g": "Wegbedingungen",
+   "k": "G4",
+   "t": "G4 – Verweilzeit",
+   "s": "Das Werkzeug bleibt die angegebene Zeit stehen, z. B. am Grund eines Einstichs.",
+   "p": [
+    [
+     "U",
+     "Verweilzeit in Sekunden (mit O2: in Umdrehungen)",
+     "Pflicht"
+    ],
+    [
+     "O1 / O2",
+     "U in Sekunden (O1, Einschaltzustand) oder in Umdrehungen der Spindel (O2)",
+     "optional"
+    ]
+   ],
+   "ex": "%1\nN1 G54 G90 G18\nN2 G92 S3000\nN3 G96 S180 F0.25 T1 TC1 M4 M8\nN4 G0 X52 Z0.5\nN5 G1 X40\nN6 G4 U1.5\nN7 G0 X52 Z2\nG14 H0\nM30"
+  },
+  {
+   "id": "g9",
+   "g": "Wegbedingungen",
+   "k": "G9",
+   "t": "G9 – Genauhalt",
+   "s": "Fährt die Ecke am Satzende exakt an, statt sie zu verschleifen.",
+   "p": [
+    [
+     "G9",
+     "Genauhalt am Ende dieses Satzes",
+     ""
+    ]
+   ],
+   "m": "Ohne G9 wird die Ecke leicht verschliffen. Im Simulator ohne sichtbare Wirkung.",
+   "ex": "%1\nN1 G54 G90 G18\nN2 G92 S3000\nN3 G96 S200 F0.12 T2 TC1 M4 M8\nN4 G0 X44 Z2\nN5 G9 G1 Z-20 (SCHARFE ECKE BEI Z-20)\nN6 G1 X52\nN7 G0 Z2\nG14 H0\nM30"
+  },
+  {
+   "id": "g81",
+   "g": "Zyklen",
+   "k": "G81 G80",
+   "t": "G81 – Längsschruppzyklus",
+   "s": "Schruppt eine Außen- oder Innenkontur in Schnitten parallel zur Drehachse. Nach G81 folgt die Fertigkontur, G80 schließt sie ab. Der Zyklus beginnt und endet an der Position vor G81.",
+   "p": [
+    [
+     "D",
+     "Zustellung je Schnitt (Radiusmaß)",
+     "Pflicht"
+    ],
+    [
+     "H1",
+     "nur schruppen, nach jedem Schnitt 1 mm unter 45° abheben",
+     ""
+    ],
+    [
+     "H2",
+     "schruppen, nach jedem Schnitt entlang der Kontur abheben (Einschaltzustand)",
+     ""
+    ],
+    [
+     "H3",
+     "wie H1, zum Schluss ein Schnitt entlang der Kontur mit Aufmaß",
+     ""
+    ],
+    [
+     "H4",
+     "nur Schlichten der Kontur",
+     ""
+    ],
+    [
+     "H24",
+     "schruppen wie H2 und mit demselben Werkzeug schlichten",
+     ""
+    ],
+    [
+     "AK",
+     "Aufmaß gleichmäßig entlang der Kontur",
+     "optional"
+    ],
+    [
+     "AX",
+     "Aufmaß in X (in CNC-Lab als Durchmessermaß)",
+     "optional"
+    ],
+    [
+     "AZ",
+     "Aufmaß in Z",
+     "optional"
+    ],
+    [
+     "E",
+     "Eintauchvorschub in Vertiefungen der Kontur",
+     "optional"
+    ],
+    [
+     "G80",
+     "Ende der Konturbeschreibung",
+     "Pflicht"
+    ]
+   ],
+   "m": "Der erste Satz der Kontur (meist G0) gibt nur den Anfangspunkt der Kontur an. In Vertiefungen muss die Platte spitz genug sein, sonst bleibt Werkstoff stehen.",
+   "ex": "%1\nN1 G54 G90 G18\nN2 G92 S3000\nN3 G96 S180 F0.25 T1 TC1 M4 M8\nN4 G0 X52 Z0.5\nN5 G1 X-1.6\nN6 G0 X52 Z2\nN7 G81 D2 AX0.5 AZ0.1 H24\nN8 G0 X20 Z2\nN9 G1 Z0\nN10 G1 X24 Z-2\nN11 G1 Z-20 RN2\nN12 G1 X36\nN13 G1 Z-35\nN14 G2 X46 Z-40 R5\nN15 G1 X52\nN16 G80\nG14 H0\nM30"
+  },
+  {
+   "id": "g82",
+   "g": "Zyklen",
+   "k": "G82",
+   "t": "G82 – Planschruppzyklus",
+   "s": "Wie G81, aber die Schnitte laufen quer zur Drehachse (plan). Geeignet für Planflächen und kurze Absätze mit großem Durchmesserunterschied.",
+   "p": [
+    [
+     "D",
+     "Zustellung je Schnitt (in Z)",
+     "Pflicht"
+    ],
+    [
+     "H1 / H2 / H3",
+     "schruppen, Abheben wie bei G81",
+     ""
+    ],
+    [
+     "H4",
+     "nur Schlichten der Kontur",
+     ""
+    ],
+    [
+     "H24",
+     "schruppen und schlichten",
+     ""
+    ],
+    [
+     "AK",
+     "Aufmaß gleichmäßig entlang der Kontur",
+     "optional"
+    ],
+    [
+     "AX / AZ",
+     "Aufmaß in X (Durchmesser) bzw. Z",
+     "optional"
+    ],
+    [
+     "E",
+     "Eintauchvorschub",
+     "optional"
+    ],
+    [
+     "G80",
+     "Ende der Konturbeschreibung",
+     "Pflicht"
+    ]
+   ],
+   "ex": "%1\nN1 G54 G90 G18\nN2 G92 S3000\nN3 G96 S180 F0.25 T1 TC1 M4 M8\nN4 G0 X52 Z2\nN5 G82 D1.5 H3 AZ0.1\nN6 G0 X52 Z-6\nN7 G1 X30\nN8 G1 Z-2\nN9 G1 X20 Z0\nN10 G1 X-1.6\nN11 G80\nG14 H0\nM30"
+  },
+  {
+   "id": "g84",
+   "g": "Zyklen",
+   "k": "G84",
+   "t": "G84 – Bohrzyklus",
+   "s": "Bohrt auf der Drehmitte mit Spanbrechen bzw. Entspanen. Vorher den Bohrer auf X0 vor die Stirnfläche fahren.",
+   "p": [
+    [
+     "ZA / ZI",
+     "Bohrtiefe absolut bzw. inkremental (Spitze)",
+     "Pflicht"
+    ],
+    [
+     "D",
+     "Zustelltiefe je Schritt",
+     "optional"
+    ],
+    [
+     "DA",
+     "Anbohrtiefe (erster Schritt, statt D)",
+     "optional"
+    ],
+    [
+     "DR",
+     "Reduzierwert der Zustellung",
+     "optional"
+    ],
+    [
+     "DM",
+     "Mindestzustellung",
+     "optional"
+    ],
+    [
+     "U",
+     "Verweilzeit am Bohrgrund in s",
+     "optional"
+    ],
+    [
+     "V",
+     "Abstand zwischen Startpunkt und Werkstück – zählt nicht zur ersten Zustellung",
+     "optional"
+    ],
+    [
+     "VB",
+     "Sicherheitsabstand vor dem Bohrgrund beim Wiederanfahren",
+     "optional"
+    ]
+   ],
+   "m": "Bohren mit G97 (feste Drehzahl) – auf der Drehmitte ergäbe G96 die Höchstdrehzahl.",
+   "ex": "%1\nN1 G54 G90 G18\nN2 G92 S3000\nN3 G96 S180 F0.25 T1 TC1 M4 M8\nN4 G0 X52 Z0.5\nN5 G1 X-1.6\nN6 G14 H0\nN7 G97 S900 F0.12 T5 TC1 M3\nN8 G0 X0 Z2\nN9 G84 ZA-30 D8 DR2 DM4 U0.5\nN10 G14 H2\nM30"
+  },
+  {
+   "id": "g85",
+   "g": "Zyklen",
+   "k": "G85",
+   "t": "G85 – Freistich",
+   "s": "Erzeugt einen genormten Freistich in der Ecke zwischen Zylinder und Planschulter. G85 steht in der Kontur direkt nach dem Zylinder, der an der Ecke endet.",
+   "p": [
+    [
+     "XA / ZA",
+     "Ecke aus Durchmesser und Planschulter",
+     "Pflicht"
+    ],
+    [
+     "H1",
+     "DIN 76 (Gewindefreistich) – I und K nötig",
+     ""
+    ],
+    [
+     "H2",
+     "DIN 509 Form E",
+     ""
+    ],
+    [
+     "H3",
+     "DIN 509 Form F",
+     ""
+    ],
+    [
+     "I",
+     "Freistichtiefe (DIN 76)",
+     ""
+    ],
+    [
+     "K",
+     "Freistichbreite (DIN 76)",
+     ""
+    ],
+    [
+     "SX",
+     "Schleifaufmaß",
+     "optional"
+    ],
+    [
+     "E",
+     "Vorschub im Freistich",
+     "optional"
+    ]
+   ],
+   "m": "Die Maße für Form E und F richten sich nach dem Durchmesser (DIN 509). G85 kann auch in der Kontur von G81 stehen.",
+   "ex": "%1\nN1 G54 G90 G18\nN2 G92 S3000\nN3 G96 S200 F0.12 T2 TC1 M4 M8\nN4 G0 X52 Z0.5\nN5 G1 X-1.6\nN6 G0 X40 Z5\nN7 G42 G0 X30 Z2\nN8 G1 Z-20\nN9 G85 XA30 ZA-20 H2\nN10 G1 X52\nN11 G40 G0 X60 Z2\nG14 H0\nM30"
+  },
+  {
+   "id": "g86",
+   "g": "Zyklen",
+   "k": "G86",
+   "t": "G86 – Radialer Einstich",
+   "s": "Sticht eine Nut in den Umfang (außen oder innen) – auch breiter als das Werkzeug, mit Fasen und schrägen Flanken.",
+   "p": [
+    [
+     "XA / ZA",
+     "Lage des Bezugspunkts (Durchmesser, Z)",
+     "Pflicht"
+    ],
+    [
+     "ET",
+     "Einstichtiefe ab der Öffnung (Radiusmaß)",
+     "Pflicht"
+    ],
+    [
+     "EB",
+     "Breite am Einstichgrund",
+     "eine davon"
+    ],
+    [
+     "EO",
+     "Breite an der Öffnung",
+     "eine davon"
+    ],
+    [
+     "EP",
+     "Bezugspunkt: 1/2 Öffnung +Z/−Z, 3/4 Grund −Z/+Z, 5/6 Mitte Öffnung/Grund",
+     "optional"
+    ],
+    [
+     "LE",
+     "LE1 außen, LE2 innen",
+     "optional"
+    ],
+    [
+     "D",
+     "Zustellung je Schnitt",
+     "optional"
+    ],
+    [
+     "AS / AE",
+     "Flankenwinkel +Z / −Z",
+     "optional"
+    ],
+    [
+     "RO / LO",
+     "Rundung (+) / Fase (−) an der Öffnung",
+     "optional"
+    ],
+    [
+     "RG / LG",
+     "Rundung / Fase am Grund",
+     "optional"
+    ],
+    [
+     "AK",
+     "Aufmaß, das beim Vorstechen stehen bleibt",
+     "optional"
+    ],
+    [
+     "V",
+     "Sicherheitsabstand über der Öffnung",
+     "optional"
+    ],
+    [
+     "H1",
+     "nur vorstechen",
+     ""
+    ],
+    [
+     "H4",
+     "nur schlichten",
+     ""
+    ],
+    [
+     "H14",
+     "vorstechen und schlichten",
+     ""
+    ]
+   ],
+   "m": "Das Einstechwerkzeug hat seinen Bezugspunkt an der linken Ecke (Seite zum Futter).",
+   "ex": "%1\nN1 G54 G90 G18\nN2 G92 S3000\nN3 G96 S180 F0.25 T1 TC1 M4 M8\nN4 G0 X52 Z0.5\nN5 G1 X-1.6\nN6 G0 X40 Z2\nN7 G1 Z-40\nN8 G0 X52 Z2\nN9 G14 H0\nN10 G96 S120 F0.08 T3 TC1\nN11 G0 X44 Z-15\nN12 G86 XA40 ZA-15 ET4 EB8 EP1 D2 RO-0.5 LO-0.5 H14\nN13 G0 X52\nG14 H0\nM30"
+  },
+  {
+   "id": "g88",
+   "g": "Zyklen",
+   "k": "G88",
+   "t": "G88 – Axialer Einstich",
+   "s": "Sticht eine Nut in die Planfläche (Planeinstich) mit einem axialen Einstechmeißel.",
+   "p": [
+    [
+     "XA / ZA",
+     "Lage des Bezugspunkts",
+     "Pflicht"
+    ],
+    [
+     "ET",
+     "Einstichtiefe in −Z ab der Öffnung",
+     "Pflicht"
+    ],
+    [
+     "EB / EO",
+     "Breite am Grund / an der Öffnung (radial)",
+     "eine davon"
+    ],
+    [
+     "EP",
+     "Bezugspunkt 1–6 wie bei G86, +X statt +Z",
+     "optional"
+    ],
+    [
+     "D",
+     "Zustellung je Schnitt",
+     "optional"
+    ],
+    [
+     "AS / AE",
+     "Flankenwinkel +X / −X",
+     "optional"
+    ],
+    [
+     "RO / LO",
+     "Rundung (+) / Fase (−) an der Öffnung",
+     "optional"
+    ],
+    [
+     "RG / LG",
+     "Rundung / Fase am Grund",
+     "optional"
+    ],
+    [
+     "AK",
+     "Aufmaß, das beim Vorstechen stehen bleibt",
+     "optional"
+    ],
+    [
+     "V",
+     "Sicherheitsabstand vor der Öffnung",
+     "optional"
+    ],
+    [
+     "H1 / H4 / H14",
+     "vorstechen / schlichten / beides",
+     ""
+    ]
+   ],
+   "ex": "%1\nN1 G54 G90 G18\nN2 G92 S3000\nN3 G96 S180 F0.25 T1 TC1 M4 M8\nN4 G0 X52 Z0.5\nN5 G1 X-1.6\nN6 G14 H0\nN7 G96 S100 F0.05 T7 TC1\nN8 G0 X30 Z3\nN9 G88 XA30 ZA0 ET3 EB4 EP1 D1\nN10 G0 Z5\nG14 H0\nM30"
+  },
+  {
+   "id": "g31",
+   "g": "Zyklen",
+   "k": "G31",
+   "t": "G31 – Gewindezyklus",
+   "s": "Schneidet ein Gewinde in mehreren Schnitten mit abnehmender Zustellung.",
+   "p": [
+    [
+     "XA / ZA",
+     "Endpunkt des Gewindes (Nenndurchmesser, Z)",
+     "Pflicht"
+    ],
+    [
+     "XS / ZS",
+     "Startpunkt des Gewindes (mit Anlaufweg)",
+     "Pflicht"
+    ],
+    [
+     "F",
+     "Gewindesteigung in mm",
+     "Pflicht"
+    ],
+    [
+     "D",
+     "Gewindetiefe",
+     "Pflicht"
+    ],
+    [
+     "Q",
+     "Anzahl der Schnitte",
+     "optional"
+    ],
+    [
+     "O",
+     "Leerschnitte am Ende",
+     "optional"
+    ],
+    [
+     "H14",
+     "Zustellung abwechselnd an beiden Flanken",
+     "optional"
+    ]
+   ],
+   "m": "Metrisches Regelgewinde: Gewindetiefe außen ≈ 0,61 · Steigung. ZS mit 2–3 Steigungen Anlauf wählen.",
+   "ex": "%1\nN1 G54 G90 G18\nN2 G92 S3000\nN3 G96 S180 F0.25 T1 TC1 M4 M8\nN4 G0 X52 Z0.5\nN5 G1 X-1.6\nN6 G0 X52 Z2\nN7 G81 D3 H24\nN8 G0 X20 Z2\nN9 G1 Z0\nN10 G1 X24 Z-2\nN11 G1 Z-22\nN12 G1 X52\nN13 G80\nN14 G14 H0\nN15 G97 S600 T4 TC1 M3\nN16 G0 X26 Z5\nN17 G31 XA24 ZA-18 XS24 ZS4 D0.92 F1.5 Q6 O1\nG14 H0\nM30"
+  },
+  {
+   "id": "g33",
+   "g": "Zyklen",
+   "k": "G33",
+   "t": "G33 – Gewindestrehlgang",
+   "s": "Ein einzelner Gewindeschnitt vom aktuellen Punkt zum Endpunkt mit der Steigung F.",
+   "p": [
+    [
+     "X / Z",
+     "Endpunkt",
+     "Pflicht"
+    ],
+    [
+     "F",
+     "Gewindesteigung",
+     "Pflicht"
+    ]
+   ],
+   "ex": "%1\nN1 G54 G90 G18\nN2 G92 S3000\nN3 G96 S180 F0.25 T1 TC1 M4 M8\nN4 G0 X52 Z0.5\nN5 G1 X-1.6\nN6 G0 X52 Z2\nN7 G81 D3 H24\nN8 G0 X20 Z2\nN9 G1 Z0\nN10 G1 X24 Z-2\nN11 G1 Z-22\nN12 G1 X52\nN13 G80\nN14 G14 H0\nN15 G97 S600 T4 TC1 M3\nN16 G0 X23.4 Z5\nN17 G33 Z-18 F1.5\nN18 G0 X26\nN19 Z5\nG14 H0\nM30"
+  },
+  {
+   "id": "g22",
+   "g": "Programmtechnik",
+   "k": "G22 M17",
+   "t": "G22 – Unterprogramm",
+   "s": "Ruft ein Unterprogramm auf, das unter dem Hauptprogramm mit %L… beginnt und mit M17 endet.",
+   "p": [
+    [
+     "L",
+     "Nummer des Unterprogramms",
+     "Pflicht"
+    ],
+    [
+     "H",
+     "Anzahl der Aufrufe",
+     "optional"
+    ]
+   ],
+   "ex": "%1\nN1 G54 G90 G18\nN2 G92 S3000\nN3 G96 S180 F0.25 T1 TC1 M4 M8\nN4 G0 X52 Z2\nN5 G22 L10 H3\nN6 G14 H0\nN7 M30\n%L10\nN1 G91 G0 XI-2\nN2 G1 ZI-22\nN3 G0 XI1 ZI22\nN4 G90\nN5 M17"
+  },
+  {
+   "id": "g23",
+   "g": "Programmtechnik",
+   "k": "G23",
+   "t": "G23 – Programmteil wiederholen",
+   "s": "Wiederholt die Sätze zwischen zwei Satznummern.",
+   "p": [
+    [
+     "N … N …",
+     "Start- und Endsatznummer",
+     "Pflicht"
+    ],
+    [
+     "H",
+     "Anzahl der Wiederholungen",
+     "optional"
+    ]
+   ],
+   "ex": "%1\nN1 G54 G90 G18\nN2 G92 S3000\nN3 G96 S180 F0.25 T1 TC1 M4 M8\nN4 G0 X50 Z2\nN5 G91 G0 XI-1.5\nN6 G90 G1 Z-25\nN7 G91 G0 XI1 ZI27\nN8 XI-1\nN9 G90\nN10 G23 N5 N9 H3\nG14 H0\nM30"
+  }
+ ]
+}

@@ -3,11 +3,11 @@
    dieselbe Nummer ergibt überall dieselbe Aufgabe (z. B. für die ganze Klasse). */
 const UEB = (() => {
   const $ = id => document.getElementById(id);
-  const { esc } = LERN;
+  const { esc } = LEHR;
   const KEY = 'pal-gen-uebungen';
-  const S = Object.assign({ cat: 'g1', level: 1, seed: 0, ans: '', seen: false, solved: {}, done: {} }, LERN.store.get(KEY, {}));
+  const S = Object.assign({ cat: 'g1', level: 1, seed: 0, ans: '', seen: false, solved: {}, done: {} }, LEHR.store.get(KEY, {}));
   let task = null, started = false;
-  const save = () => LERN.store.set(KEY, S);
+  const save = () => LEHR.store.set(KEY, S);
   const preview = LERN.makePreview($('uPrev'), code => SIMAPP.open(code, `Übung ${task.code}`, 'uebungen'));
   const catOf = id => GEN.CATS.find(c => c.id === id);
   const lvName = l => GEN.LEVELS[l - 1].t;
@@ -39,7 +39,7 @@ const UEB = (() => {
   const ctxLines = t => (ctxOf(t) ? ctxOf(t).split('\n').length : 0);
   function renderPost() {
     const n = Math.max(1, $('uAns').value.split('\n').length);
-    $('uCtxB').innerHTML = task.post ? LERN.linesHtml(LCHECK.trimNl(task.post), ctxLines(task) + n) : '';
+    $('uCtxB').innerHTML = task.post ? LEHR.linesHtml(LCHECK.trimNl(task.post), ctxLines(task) + n) : '';
   }
   function open() {
     started = true;
@@ -55,7 +55,7 @@ const UEB = (() => {
     const tab = ZEICH.table(task);
     $('uDraw').innerHTML = `<div class="gwrap${tab ? ' wtab' : ''}">${ZEICH.svg(task)}${tab}</div>`;
     $('uProgH').textContent = task.check === 'cut' ? 'Programm – schreibe die Bearbeitung' : 'Programm – ergänze die markierte Stelle';
-    $('uCtxA').innerHTML = ctxOf(task) ? LERN.linesHtml(ctxOf(task)) : '';
+    $('uCtxA').innerHTML = ctxOf(task) ? LEHR.linesHtml(ctxOf(task)) : '';
     $('uAns').value = S.ans || '';
     $('uAns').rows = Math.max(3, task.sol.split('\n').length + 1);
     renderPost();

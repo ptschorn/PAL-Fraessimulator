@@ -68,7 +68,7 @@ const ZEICH = (() => {
         const small = d * SC < 26; alt = small ? alt + 1 : 0;
         if (horiz) {
           out += dimLine(X(prev), base, X(v), base);
-          const lx = (X(prev) + X(v)) / 2 + (small ? (alt % 2 ? -1 : 1) * 0 : 0), ly = small && alt % 2 ? base + 20 : base - 6;
+          const lx = (X(prev) + X(v)) / 2, ly = small && alt % 2 ? base + 20 : base - 6;
           out += txt(lx, ly, nd(d), { size: 13, halo: true });
         } else {
           out += dimLine(base, Y(prev), base, Y(v));
@@ -196,7 +196,7 @@ const ZEICH = (() => {
           const am = an * Math.PI / 180;
           ann += txt(X(c[0] + Math.cos(am) * rr * 0.55) - Math.sin(am) * 12, Y(c[1] + Math.sin(am) * rr * 0.55) - Math.cos(am) * 12 + 5, 'R' + nd(rr), { size: 13, halo: true });
           if (an) ann += angArc(c, 0, an, 30, `${nd(an)}°`);
-          ann += txt(X(c[0]), Y(c[1] - rr) + 28 + (an ? 0 : 0), `${o}× gleich verteilt`, { size: 12.5, halo: true, mono: false, c: C.note, w: 600 });
+          ann += txt(X(c[0]), Y(c[1] - rr) + 28, `${o}× gleich verteilt`, { size: 12.5, halo: true, mono: false, c: C.note, w: 600 });
         }
         if (r.kind === 'G78') {
           const { c, rp, ap } = r.polar; refs.push({ x: c[0], y: c[1] });

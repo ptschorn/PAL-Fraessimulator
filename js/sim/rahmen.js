@@ -2,10 +2,10 @@
    Syntaxfarben, Meldungen mit Filter, Programmliste der Simulation, Reiterwechsel, Dialoge (Über, Einstellungen,
    nicht übernommene Änderungen), Vollbild, Übernehmen/Abbrechen. Maschinenabhängiges kommt über UI:
    UI.MACH.kern (Interpreter: ADDR, tokenize, stripComment), UI.seekLine(l) (Simulation auf Satz l stellen),
-   UI.TOOLED / UI.STOCKED (Werkzeuge, Rohteil), UI.show, UI.screen, UI.isDirty, UI.STORE_KEY, UI.stopSave … */
+   UI.TOOLED / UI.STOCKED (Werkzeuge, Rohteil), UI.show, UI.screen, UI.isDirty, UI.saveNow, UI.stopSave … */
 (globalThis.PALUI = globalThis.PALUI || {}).rahmen = UI => {
   const { $, $$, S, SIM, esc, saveState } = UI;
-  const KERN = () => (UI.MACH && UI.MACH.kern) || PAL;
+  const KERN = UI.MACH.kern;
   const dirty = () => { if (UI.GFX) UI.GFX.dirty = true; };
   /* ---------------- Syntaxfarben ---------------- */
   const ADDR_CLASS = a => {
@@ -14,7 +14,7 @@
     if (a === 'N') return 'syn-n';
     if (a === 'T' || a === 'TC' || a === 'TR' || a === 'TL') return 'syn-t';
     if (a === 'F' || a === 'S') return 'syn-fs';
-    if (KERN().ADDR.has(a)) return 'syn-ax';
+    if (KERN.ADDR.has(a)) return 'syn-ax';
     return 'syn-bad';
   };
   function hlCode(seg) {
@@ -152,7 +152,7 @@
   // Wechsel mit nicht übernommenen Änderungen: Rückfrage
   function askLeave(name, after) {
     pendingGo = [name, after];
-    $('dlgTxt').textContent = UI.screen === 'tools' ? 'Die Werkzeugtabelle wurde geändert. Sollen die Änderungen übernommen werden?' : (UI.MACH && UI.MACH.stockDirtyText) || 'Rohteil, Nullpunkte oder Maschinenwerte wurden geändert. Sollen die Änderungen übernommen werden?';
+    $('dlgTxt').textContent = UI.screen === 'tools' ? 'Die Werkzeugtabelle wurde geändert. Sollen die Änderungen übernommen werden?' : UI.MACH.stockDirtyText;
     $('dlgBack').hidden = false; $('dlgApply').focus();
   }
   /* Übergänge (View Transitions) – ohne Unterstützung oder bei „weniger Bewegung“ geht alles ohne Animation */
@@ -319,7 +319,7 @@
     const ownKeys = () => { const k = []; try { for (let i = 0; i < localStorage.length; i++) { const n = localStorage.key(i); if (OWN.test(n)) k.push(n); } } catch (e) { /* ohne Speicher */ } return k; };
     const msg = t => { $('setMsg').textContent = t; };
     $('setExport').addEventListener('click', () => {
-      try { localStorage.setItem(UI.STORE_KEY, JSON.stringify(S)); } catch (e) { /* ohne Speicher */ }
+      UI.saveNow();
       const data = {}; for (const k of ownKeys()) data[k] = localStorage.getItem(k);
       const ver = (document.querySelector('.about dd') || {}).textContent || '';
       const blob = new Blob([JSON.stringify({ app: 'CNC-Lab', version: ver, date: new Date().toISOString(), data }, null, 1)], { type: 'application/json' });

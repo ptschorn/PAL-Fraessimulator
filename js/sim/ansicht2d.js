@@ -394,7 +394,7 @@
         }
         paths(q => P(o.pick(q), q.z));
         if (tool) {
-          const r = tool.D / 2, x = o.pa, z = Math.min(p.z, o.zMax), lc = tool.lc || 20, Lk = Math.max(tool.L || 50, lc + 5);
+          const x = o.pa, z = Math.min(p.z, o.zMax), lc = tool.lc || 20, Lk = Math.max(tool.L || 50, lc + 5);
           // Umriss des Schneidteils aus der Werkzeugkontur (gilt für alle Werkzeugarten)
           const OL = PAL.toolOutline(tool), cutP = OL.filter(q => q.part === 'cut'), zc = cutP[cutP.length - 1].z;
           const pts = [...cutP.map(q => [x + q.r, z + q.z]), ...cutP.slice().reverse().map(q => [x - q.r, z + q.z])];

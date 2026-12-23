@@ -628,7 +628,7 @@
     else if (b.id === 'efDimAdd') { s.zeichnung.dims.push([0, 0, 100, 0, -8]); changed({ noTree: true }); renderForm(); }
     else if (b.dataset.dimRm !== undefined) { s.zeichnung.dims.splice(+b.dataset.dimRm, 1); changed({ noTree: true }); renderForm(); }
     else if (b.dataset.wys) {
-      const bk = b.closest('.bk'), box = bk.querySelector('[data-wys-f]'), ta = bk.querySelector('.ef-srcarea');
+      const bk = b.closest('.bk'), box = bk.querySelector('[data-wys-f]');
       if (b.dataset.wys === 'src') {
         const on = b.getAttribute('aria-pressed') !== 'true';
         b.setAttribute('aria-pressed', String(on)); bk.classList.toggle('src-on', on);
@@ -717,18 +717,6 @@
   // zuletzt angeklickter Bild-Block nimmt Strg+V entgegen
   let focusPasteBild = null;
   $('edForm').addEventListener('pointerdown', e => { const z = e.target.closest('.bk-img'); focusPasteBild = z ? +z.closest('.bk').dataset.bi : null; });
-  function wrap(k, ta) {
-    const a = ta.selectionStart, z = ta.selectionEnd, t = ta.value.slice(a, z) || 'Text';
-    const W = {
-      p: `<p>${t}</p>`, b: `<b>${t}</b>`, i: `<i>${t}</i>`, code: `<code>${t}</code>`,
-      ul: `<ul>\n<li>${t}</li>\n<li>…</li>\n</ul>`,
-      tab: `<table class="lpar"><tr><td>G1</td><td>${t}</td></tr>\n<tr><td>G2</td><td>…</td></tr></table>`,
-      merke: `<div class="lmerk"><b>Merke:</b> ${t}</div>`,
-      formel: `<p class="kform">${t}</p>`
-    }[k];
-    ta.focus(); ta.setRangeText(W, a, z, 'end'); ta.dispatchEvent(new Event('input', { bubbles: true }));
-  }
-
   /* ---------- Prüfen ---------- */
   function checkStep(s) {
     const errs = [];
@@ -906,14 +894,15 @@
     dlg('Einstellungen', body(), [{ t: 'Schließen', v: true, cls: 'go' }]).then(() => B.removeEventListener('click', onClick));
   });
 
-  window.addEventListener('beforeunload', e => { if (dirty || (typeof BEDIT !== 'undefined' && BEDIT.dirty())) { e.preventDefault(); e.returnValue = ''; } });
+  window.addEventListener('beforeunload', e => { if (dirty || (typeof BEDIT !== 'undefined' && BEDIT.dirty()) || (typeof GKED !== 'undefined' && GKED.dirty())) { e.preventDefault(); e.returnValue = ''; } });
 
   /* ---------- Ansichten: Start, Tutorials, Befehle (Baukasten ist eine eigene Seite) ---------- */
-  const VIEWS = { start: ['edStartWrap', 'stKeys'], tutorial: ['edMain', 'edKeys'], baukasten: ['bkMain', 'bkKeys'], befehle: ['beMain', 'beKeys'] };
+  const VIEWS = { start: ['edStartWrap', 'stKeys'], tutorial: ['edMain', 'edKeys'], baukasten: ['bkMain', 'bkKeys'], befehle: ['beMain', 'beKeys'], grafik: ['gkMain', 'gkKeys'] };
   function startInfo() {
     $('stEdTut').textContent = `Zuletzt: ${K.titel || 'Tutorial'}${dirty ? ' · nicht gespeichert' : ''}`;
     if (typeof BEDIT !== 'undefined') $('stEdCmd').textContent = BEDIT.summary();
     if (typeof BKED !== 'undefined') $('stEdBk').textContent = BKED.summary();
+    if (typeof GKED !== 'undefined') $('stEdGk').textContent = GKED.summary();
   }
   function showView(v, push = true) {
     if (!VIEWS[v]) v = 'start';
@@ -921,11 +910,12 @@
     $(VIEWS[v][1]).appendChild(document.querySelector('.rbtns'));     // Einstellungen, Hilfe, Vollbild in die sichtbare Leiste
     document.body.dataset.view = v;
     for (const b of document.querySelectorAll('.softkeys [data-view]')) { if (b.dataset.view === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }
-    document.title = v === 'start' ? 'CNC-Lab-Editor' : { tutorial: 'Tutorials', baukasten: 'Aufgaben-Baukasten', befehle: 'Befehle' }[v] + ' – CNC-Lab-Editor';
+    document.title = v === 'start' ? 'CNC-Lab-Editor' : { tutorial: 'Tutorials', baukasten: 'Aufgaben-Baukasten', befehle: 'Befehle', grafik: 'Grafiken' }[v] + ' – CNC-Lab-Editor';
     if (push && location.hash.slice(1) !== (v === 'start' ? '' : v)) history.pushState(null, '', v === 'start' ? location.pathname + location.search : '#' + v);
     if (v === 'start') startInfo();
     if (v === 'befehle' && typeof BEDIT !== 'undefined') BEDIT.enter();
     if (v === 'baukasten' && typeof BKED !== 'undefined') BKED.enter();
+    if (v === 'grafik' && typeof GKED !== 'undefined') GKED.enter();
     if (v === 'tutorial') schedulePreview(true);
   }
   document.addEventListener('click', e => {
@@ -941,7 +931,7 @@
   renderTree(); renderForm();
   if (dirty) setDirtyUI();
   svInit().then(() => { if (sel.kind === 'step') renderForm(); });
-  document.addEventListener('DOMContentLoaded', () => {
+  document.addEventListener('pal-geladen', () => {   // nach allen Skripten (js/sim/befehle-laden.js)
     const nr = new URLSearchParams(location.search).get('nummer');      // Aufruf mit editor.html?nummer=… öffnet die Aufgabe im Baukasten
     if (nr && typeof BKED !== 'undefined') BKED.load(nr);
     showView(location.hash.slice(1) || (nr ? 'baukasten' : 'start'), false);

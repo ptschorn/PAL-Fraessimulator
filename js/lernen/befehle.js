@@ -1,9 +1,5 @@
-/* ===== Befehlsübersicht: Erklärung, Adressen und Beispiel je Befehl ===== */
+/* ===== Befehlsübersicht Fräsen: Übersicht nach dem Tabellenbuch; Seite und Steuerung: js/lernen/befehlsseite.js ===== */
 const BEF = (() => {
-  const $ = id => document.getElementById(id);
-  const { esc } = LERN;
-  let cur = LERN.store.get('pal-befehl-letzter', -1), started = false;
-  if (typeof cur !== 'number' || cur < -1 || cur >= LESSONS.length) cur = -1;
   /* Übersicht aller Befehle (Aufbau wie im Tabellenbuch), jede Zeile führt zur Erklärung */
   const OV = [
     ['Interpolationsarten', [['G0', 'Eilgang', 'g0'], ['G1', 'Gerade mit Vorschub', 'g1'], ['G1 D AS', 'Gerade über Länge und Winkel', 'g1das'], ['G2', 'Kreis im Uhrzeigersinn', 'g2'], ['G3', 'Kreis gegen den Uhrzeigersinn', 'g3'],
@@ -24,71 +20,18 @@ const BEF = (() => {
       ['M13 M14 M15', 'Spindel und Kühlmittel zusammen', 'm89'], ['M17', 'Unterprogrammende', 'm1730'], ['M30', 'Programmende mit Rücksprung', 'm1730'], ['M60', 'konstanter Vorschub', 'm60']]],
     ['T-Adresse', [['T', 'Werkzeugnummer im Magazin', 'tm6'], ['TC', 'Korrekturspeicher-Nummer', 'tm6'], ['TR TL', 'Korrektur Radius / Länge', 'tm6']]]
   ];
-  function openOverview() {
-    started = true; cur = -1; LERN.store.set('pal-befehl-letzter', -1);
-    $('bHead').textContent = 'Übersicht'; $('bNum').textContent = `${LESSONS.length} Befehle`;
-    const idx = id => LESSONS.findIndex(l => l.id === id);
-    $('bBody').innerHTML = `<h2>PAL-Befehle für das Fräsen</h2><p class="lkurz">Alle Befehle auf einen Blick. Ein Klick auf eine Zeile öffnet die Erklärung mit Grafik und Beispiel.</p>
-      <div class="ovgrid">${OV.map(([h, rows]) => `<section class="ovcard"><h3>${esc(h)}</h3>${rows.map(([k, t, id]) => { const i = idx(id); return i < 0 ? `<div class="ovrow off" title="Ohne eigene Erklärung in der Befehlsübersicht"><span class="ovk">${esc(k)}</span><span>${esc(t)}</span></div>` : `<button class="ovrow" type="button" data-go-l="${i}"><span class="ovk">${esc(k)}</span><span>${esc(t)}</span></button>`; }).join('')}</section>`).join('')}</div>`;
+  const idx = id => LESSONS.findIndex(l => l.id === id);
+  function gruppen() {
+    const G = OV.map(([h, rows]) => [h, rows.map(([k, t, id]) => [k, t, idx(id)])]);
     // Befehle, die in der festen Übersicht nicht vorkommen (z. B. neu im Editor angelegt)
-    const known = new Set([...OV.flatMap(([, rows]) => rows.map(r => r[2])), 'rnm']), extra = LESSONS.map((l, i) => [l, i]).filter(([l]) => !known.has(l.id));
-    if (extra.length) $('bBody').querySelector('.ovgrid').insertAdjacentHTML('beforeend', `<section class="ovcard"><h3>Weitere Befehle</h3>${extra.map(([l, i]) => `<button class="ovrow" type="button" data-go-l="${i}"><span class="ovk">${esc(l.k)}</span><span>${esc(l.t.includes(' – ') ? l.t.split(' – ').slice(1).join(' – ') : l.t)}</span></button>`).join('')}</section>`);
-    $('bScroll').scrollTop = 0;
-    for (const b of $('bBody').querySelectorAll('[data-go-l]')) b.addEventListener('click', () => open(+b.dataset.goL));
-    $('scr-befehle').classList.add('ov');
-    renderList();
+    const bekannt = new Set([...OV.flatMap(([, rows]) => rows.map(r => r[2])), 'rnm']), weitere = LESSONS.filter(l => !bekannt.has(l.id));
+    if (weitere.length) G.push(['Weitere Befehle', weitere.map(l => [l.k, LEHR.short(l), LESSONS.indexOf(l)])]);
+    return G;
   }
-  const preview = LERN.makePreview($('bPrev'), code => SIMAPP.open(code, `Befehl ${LESSONS[cur].k} – Beispiel`, 'befehle'));
-
-  const hay = l => [l.k, l.t, l.g, ...l.p.flat()].join(' ').toUpperCase();
-  function renderList() {
-    const q = $('bSearch').value.trim().toUpperCase();
-    const items = LESSONS.map((l, i) => i).filter(i => !q || q.split(/\s+/).every(w => hay(LESSONS[i]).includes(w)));
-    $('bList').innerHTML = (q ? '' : `<button class="ls ovls" type="button" data-i="-1" aria-current="${cur === -1}"><span class="lk">☰</span><span class="lt">Übersicht aller Befehle</span><span class="ld"></span></button>`) + (items.length ? LERN.listHtml(items, cur, false) : '<div class="lempty">Kein Befehl gefunden.</div>');
-    $('bCount').textContent = q ? `${items.length} von ${LESSONS.length}` : `${LESSONS.length}`;
-  }
-  $('bSearch').addEventListener('input', renderList);
-  $('bSearch').addEventListener('keydown', e => { if (e.key === 'Enter') { const b = $('bList').querySelector('.ls'); if (b) open(+b.dataset.i); } });
-  $('bList').addEventListener('click', e => { const b = e.target.closest('.ls'); if (b) open(+b.dataset.i); });
-  $('bSearch').addEventListener('keydown', e => { if (e.key === 'Escape') { $('bSearch').value = ''; renderList(); } });
-
-  function open(i, o = {}) {
-    if (i === -1) return openOverview();
-    const keep = o.keepScroll && i === cur ? $('bScroll').scrollTop : null;
-    $('scr-befehle').classList.remove('ov');
-    started = true;
-    cur = Math.max(0, Math.min(LESSONS.length - 1, i));
-    LERN.store.set('pal-befehl-letzter', cur);
-    const l = LESSONS[cur], prev = LESSONS[cur - 1], next = LESSONS[cur + 1];
-    const toOv = `<button class="btn" type="button" data-go-l="-1">☰ Übersicht</button>`;
-    $('bHead').textContent = l.k;
-    $('bNum').textContent = `${cur + 1} / ${LESSONS.length}`;
-    $('bBody').innerHTML = LERN.lessonHtml(l) + `
-      <div class="lfoot">${prev ? `<button class="btn" type="button" data-go-l="${cur - 1}">← ${esc(prev.k)}</button>` : toOv}${next ? `<button class="btn go" type="button" data-go-l="${cur + 1}">${esc(next.k)} →</button>` : '<span></span>'}</div>`;
-    $('bScroll').scrollTop = keep ?? 0;
-    const B = $('bBody');
-    exSt = LERN.lessonWire(B, l, showEx);
-    for (const b of B.querySelectorAll('[data-go-l]')) b.addEventListener('click', () => open(+b.dataset.goL));
-    renderList();
-    const act = $('bList').querySelector('[aria-current="true"]'); if (act) act.scrollIntoView({ block: 'nearest' });
-    showEx();
-  }
-  let exSt = null;
-  function showEx() {
-    if (!exSt) return;
-    const code = exSt.code();
-    preview.set({ code, res: LERN.run(code), title: exSt.title(), play: true, hlBox: exSt.box });
-  }
-  /* Rücksprung, wenn aus Befehlsübungen oder Tutorial nachgeschlagen wurde */
-  let back = null;
-  function setBack(b) {
-    back = b;
-    $('bBack').hidden = !b;
-    if (b) { $('bBackBtn').textContent = b.label; $('bBackTxt').textContent = b.note || ''; }
-  }
-  $('bBackBtn').addEventListener('click', () => { const b = back; setBack(null); if (b) b.go(); });
-  function lookup(i, b) { setBack(b); open(i); }
-  function enter() { if (!started) open(cur); preview.redraw(); }
-  if (!$('scr-befehle').hidden) enter();
-  return { enter, open, lookup, clearBack: () => setBack(null) };
+  const { store } = LEHR, KEY = 'pal-befehl-letzter';
+  return LEHR.befehlsseite({
+    liste: LESSONS, bereich: 'fraesen', merker: KEY, titel: 'PAL-Befehle für das Fräsen', gruppen, lauf: LERN.run,
+    vorschau: LERN.makePreview(document.getElementById('bPrev'), code => SIMAPP.open(code, `Befehl ${(LESSONS[store.get(KEY, 0)] || LESSONS[0]).k} – Beispiel`, 'befehle')),
+    zeigen: () => SIMAPP.show('befehle')
+  });
 })();

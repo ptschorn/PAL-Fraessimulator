@@ -2,7 +2,7 @@
    Teil der Simulator-Oberfläche (oberflaeche.js). Gemeinsame Werte und Funktionen kommen über UI;
    „UI.name“ wird erst beim Zugriff gelesen (Werte, die sich ändern oder später entstehen). */
 (globalThis.PALUI = globalThis.PALUI || {}).rohteil = UI => {
-  const { $, $$, MATS, S, VISE_H, CHUCK_H, zBase, zeroSvg, clone, fmt, hex, interpret, num, saveState, setMO, shiftZero,
+  const { $, $$, MATS, S, VISE_H, zBase, zeroSvg, clone, hex, interpret, kurz, saveState, setMO, shiftZero,
     updateSetupKeys } = UI;
   const clampOf = m => (m.chuck ? 'chuck' : m.vise ? 'vise' : 'tisch');
   const formOf = st => (st.form === 'rund' || st.form === 'eck' ? st.form : 'quader');
@@ -42,11 +42,11 @@
       $('stClamp').querySelector('[value="vise"]').disabled = form === 'rund';   // Zylinder: Futter statt Schraubstock
       $('overFld').hidden = cl === 'tisch';
       const zb = zBase(D.machine);
-      const how = cl === 'chuck' ? `Das Rohteil ist im Dreibackenfutter gespannt und steht ${num(overOf(st, D.machine))} mm über den Backen`
-        : cl === 'vise' ? `Das Rohteil ist im Schraubstock (${VISE_H} mm hoch) auf 12 mm Parallelunterlagen gespannt und steht ${num(overOf(st, D.machine))} mm über den Backen`
+      const how = cl === 'chuck' ? `Das Rohteil ist im Dreibackenfutter gespannt und steht ${kurz(overOf(st, D.machine))} mm über den Backen`
+        : cl === 'vise' ? `Das Rohteil ist im Schraubstock (${VISE_H} mm hoch) auf 12 mm Parallelunterlagen gespannt und steht ${kurz(overOf(st, D.machine))} mm über den Backen`
         : 'Das Rohteil liegt auf 12 mm hohen Parallelunterlagen auf dem Tisch';
       const lage = form === 'quader' ? 'Lage = linke vordere untere Ecke' : 'Lage = linke vordere untere Ecke des umschließenden Rechtecks';
-      $('stockNote').textContent = how + `, seine Unterseite also bei Z ${num(zb)}. ${lage} in Maschinenkoordinaten. M liegt links vorne auf der Tischoberfläche.`;
+      $('stockNote').textContent = how + `, seine Unterseite also bei Z ${kurz(zb)}. ${lage} in Maschinenkoordinaten. M liegt links vorne auf der Tischoberfläche.`;
       this.table(); this.svg(); updateSetupKeys();
     },
     table() {
@@ -59,7 +59,7 @@
         for (const el of tr.querySelectorAll('input')) if (document.activeElement !== el) el.value = +(+D.zero[el.dataset.g][el.dataset.a]).toFixed(4);
       }
       const z = D.zero[this.target];
-      const dir = (v, neg, pos) => (Math.abs(v) < 1e-9 ? null : `${num(Math.abs(v))} mm ${v < 0 ? neg : pos}`);
+      const dir = (v, neg, pos) => (Math.abs(v) < 1e-9 ? null : `${kurz(Math.abs(v))} mm ${v < 0 ? neg : pos}`);
       const parts = [dir(z.x, 'links', 'rechts'), dir(z.y, 'vor', 'hinter'), dir(z.z, 'unter', 'über')].filter(Boolean);
       $('zpNote').textContent = `Werte in Maschinenkoordinaten. M liegt links vorne auf der Tischoberfläche. ` +
         (parts.length ? `W von ${this.target} liegt ${parts.join(', ').replace(/, ([^,]*)$/, ' und $1')} M.` : `${this.target} liegt genau auf M.`);
@@ -88,7 +88,7 @@
       const lighten = h => `rgb(${hex(h).map(x => Math.round((x * 0.7 + 0.3) * 255)).join(',')})`;
       const ang = (a, b) => (Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI).toFixed(1);
       const lbl = (t, p, a, col) => `<text x="${p[0]}" y="${p[1] + 5}" text-anchor="middle" font-family="IBM Plex Mono" font-size="15" fill="${col}"${a !== null ? ` transform="rotate(${a} ${p[0]} ${p[1]})"` : ''}>${t}</text>`;
-      const f1 = v => fmt(v, 1).replace(',0', '');
+      const f1 = v => kurz(v, 1);
       let g = '';
       if (!dm.sh) {
         const top = [P(0, 0, s.H), P(L, 0, s.H), P(L, B, s.H), P(0, B, s.H)];

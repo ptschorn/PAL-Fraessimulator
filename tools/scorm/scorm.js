@@ -1,12 +1,13 @@
 /* ===== SCORM-2004-Anbindung =====
    Läuft das Tool als Lernpaket in Moodle, wird der Zwischenstand nicht im Browser,
    sondern pro Schülerin/Schüler auf dem Moodle-Server gespeichert (cmi.suspend_data).
-   Gespeichert werden alle Einträge, die das Tool sonst in localStorage ablegt (Schlüssel „pal-…“).
+   Gespeichert werden alle Einträge, die das Tool sonst in localStorage ablegt (Schlüssel „pal-…“ und „cnclab-…“).
+   index.html und drehen.html gehören zum selben Lernpaket: Beim Wechsel dazwischen bleibt die Moodle-Sitzung offen.
    Zusätzlich meldet das Tool den Fortschritt: Tutorial als Fortschritt, Befehlsübungen als Punkte (0–12: Bereiche × Stufen mit mindestens einer gelösten Aufgabe).
    Ohne Moodle (kein SCORM-API gefunden) verhält sich das Tool wie die normale Version. */
 (() => {
   'use strict';
-  const PREFIX = 'pal-';
+  const EIGEN = k => /^(pal-|cnclab-)/.test(k);
   const MAX = 64000;          // SCORM 2004: suspend_data bis 64 000 Zeichen
 
   function findAPI(w) {
@@ -27,7 +28,8 @@
   const set = (k, v) => { try { return api.SetValue(k, String(v)) === 'true'; } catch (e) { return false; } };
   const err = () => { try { const c = api.GetLastError(); return c && c !== '0' ? `${c}: ${api.GetErrorString(c)}` : ''; } catch (e) { return ''; } };
 
-  try { if (String(api.Initialize('')) !== 'true') { info.error = 'Initialize: ' + err(); return; } } catch (e) { info.error = String(e); return; }
+  // 103 = Sitzung läuft schon (Wechsel zwischen index.html und drehen.html)
+  try { if (String(api.Initialize('')) !== 'true' && String(api.GetLastError()) !== '103') { info.error = 'Initialize: ' + err(); return; } } catch (e) { info.error = String(e); return; }
   info.mode = 'moodle';
 
   /* Moodle-Player: Rahmen des Lernpakets auf die volle Fenstergröße ziehen (ohne Rand oben, rechts, unten).
@@ -81,7 +83,7 @@
     // Ausweichweg: echten Speicher nutzen, aber vorher fremde Stände entfernen und dann den eigenen Stand einspielen
     const ls = window.localStorage;
     try {
-      for (let i = ls.length - 1; i >= 0; i--) { const k = ls.key(i); if (k && k.startsWith(PREFIX)) ls.removeItem(k); }
+      for (let i = ls.length - 1; i >= 0; i--) { const k = ls.key(i); if (k && EIGEN(k)) ls.removeItem(k); }
       for (const [k, v] of mem) ls.setItem(k, v);
       const orig = Storage.prototype.setItem;
       Storage.prototype.setItem = function (k, v) { orig.call(this, k, v); if (this === ls) { mem.set(String(k), String(v)); schedule(); } };
@@ -107,7 +109,7 @@
   function save() {
     clearTimeout(timer);
     const obj = {};
-    for (const [k, v] of mem) if (k.startsWith(PREFIX)) obj[k] = v;
+    for (const [k, v] of mem) if (EIGEN(k)) obj[k] = v;
     let s = 'J:' + JSON.stringify(obj);
     if (s.length > MAX) s = 'Z:' + LZString.compressToBase64(s.slice(2));
     if (s.length > MAX) { info.error = 'Zwischenstand zu groß für Moodle (' + s.length + ' Zeichen)'; return false; }
@@ -122,8 +124,9 @@
   }
   info.save = save;
 
-  let ended = false;
-  const finish = () => { if (ended) return; ended = true; save(); try { api.Terminate(''); } catch (e) { /* schon beendet */ } };
+  let ended = false, intern = false;
+  document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href]'); intern = !!a && /^(index|drehen)\.html/.test(a.getAttribute('href')); }, true);
+  const finish = () => { if (ended) return; ended = true; save(); if (intern) return; try { api.Terminate(''); } catch (e) { /* schon beendet */ } };
   window.addEventListener('pagehide', finish);
   window.addEventListener('beforeunload', finish);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') save(); });

@@ -110,7 +110,7 @@ select { border: 1px solid var(--line-2); }
 .tslot span { color: var(--accent-2); }
 textarea.ans { border: 1px solid var(--line-2); }
 textarea.ans:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(var(--acc-rgb), .2); }
-.lbody code, .ltask code, .hbody code { background: rgba(127, 182, 242, .1); color: var(--blue); }
+.lbody code { background: rgba(127, 182, 242, .1); color: var(--blue); }
 
 /* Listen und Tabellen */
 .ls { color: var(--ink-2); }
@@ -200,26 +200,22 @@ textarea.ans:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(var
 
 /* Befehlskarten im Tutorial */
 .kcmd { background: var(--win-2); border-color: var(--line); border-radius: 10px; }
-.kcmd-h { background: rgba(127, 182, 242, .06); border-bottom-color: var(--line); }
-.kcmd-h .lk { color: var(--blue); }
 .extabs .pill { color: var(--ink-2); }
 .exnote { color: var(--muted); }
 
 /* Zeichenblatt: Skizzen und Zeichnungen hell, wie auf Papier */
-.ch-b > svg, .kcmd-sk, #tdSketch svg, .cornerSvg, .kdraw canvas { background: var(--paper); border-radius: 8px; }
+.ch-b > svg, #tdSketch svg, .cornerSvg, .kdraw canvas { background: var(--paper); border-radius: 8px; }
 .ch-b > svg { padding: 4px; }
-.kcmd-sk { padding: 6px; }
 .cornerSvg { padding: 8px; }
 .kdraw canvas { border-color: transparent; }
 .helpdock { background: transparent; }
 .helpdock .ch-h { background: transparent; color: var(--blue); border-bottom-color: var(--line); }
 .helpdock .ch-empty { color: var(--muted); }
 .helpdock .ch-empty b { color: var(--ink); }
-.cmdhelp { background: var(--win-2); border: 1px solid var(--blue-line); }
 .ch-h { background: rgba(127, 182, 242, .1); color: var(--blue); }
 .ch-p .a { color: var(--blue); }
 .ch-p .a.have { color: var(--ok); }
-.ch-p .a.req, .cmdhelp .a.req { border-color: var(--ink-2); }
+.ch-p .a.req { border-color: var(--ink-2); }
 .ch-note { color: var(--muted); }
 .ch-f { background: var(--accent-soft); border-top-color: var(--accent-line); }
 .ch-f.ok { background: rgba(70, 184, 98, .1); border-top-color: rgba(70, 184, 98, .3); }
@@ -227,14 +223,9 @@ textarea.ans:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(var
 
 /* Dialoge und Hilfe */
 .dlg-back { background: var(--scrim); backdrop-filter: blur(3px); }
-.dlg, .about, .helpdlg { box-shadow: 0 24px 60px rgba(0, 0, 0, .5); }
+.dlg, .about { box-shadow: 0 24px 60px rgba(0, 0, 0, .5); }
 .about-meta { background: var(--win-2); border-top-color: var(--line); }
 .about-meta dt { color: var(--faint); }
-.hsec h3 { color: #fff; border-bottom: 1px solid var(--accent); }
-.hbody p, .hbody td { color: var(--ink-2); }
-.hbody td { border-bottom-color: var(--line); }
-.hbody td:first-child { color: var(--ink) !important; }
-.mode { background: var(--w08); }
 #tdSketch svg { display: block; width: 100%; height: auto; }
 :root { --paper: #e3e7eb; }
 input[type="range"] { accent-color: var(--accent); }
@@ -306,9 +297,8 @@ html[data-theme="light"] {
 }
 html[data-theme="light"] .key.kdel { color: var(--err); }
 html[data-theme="light"] .softkeys .sk.sk-warn { color: var(--err); }
-html[data-theme="light"] .dlg, html[data-theme="light"] .about, html[data-theme="light"] .helpdlg, html[data-theme="light"] .setdlg { box-shadow: 0 20px 50px rgba(20, 30, 40, .18); }
-html[data-theme="light"] .ch-b > svg, html[data-theme="light"] .kcmd-sk, html[data-theme="light"] #tdSketch svg, html[data-theme="light"] .cornerSvg, html[data-theme="light"] .kdraw canvas { border: 1px solid var(--line); }
-html[data-theme="light"] .hsec h3 { color: var(--ink); }
+html[data-theme="light"] .dlg, html[data-theme="light"] .about, html[data-theme="light"] .setdlg { box-shadow: 0 20px 50px rgba(20, 30, 40, .18); }
+html[data-theme="light"] .ch-b > svg, html[data-theme="light"] #tdSketch svg, html[data-theme="light"] .cornerSvg, html[data-theme="light"] .kdraw canvas { border: 1px solid var(--line); }
 html[data-theme="light"] .ls[aria-current="true"] { color: var(--ink); }
 html[data-theme="light"] select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23697482' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
 /* Startseite hell */
@@ -330,11 +320,6 @@ html[data-theme="light"] .hero-art .ax { fill: #3a4551; } html[data-theme="light
 .setgrp + .setrow { padding-top: 10px; }
 .setrow .seg-multi button[aria-pressed="false"] { background: transparent; color: var(--muted); }
 .setrow input[type="range"] { flex: none; width: 190px; accent-color: var(--accent); }
-.setrow.setmach { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; align-items: end; }
-.setrow.setmach.c3 { grid-template-columns: 1fr 1fr 1fr; }
-.setmach .full { grid-column: 1 / -1; }
-.setmach .field { height: 38px; }
-.setmach .field input { font-size: 16px; }
 .setbtns { display: flex; gap: 8px; flex: none; }
 .setmsg { margin: 10px 0 0; min-height: 1.2em; font-size: 13px; color: var(--ink-2); }
 .btn.btn-warn { border-color: var(--err, #c0262d); color: var(--err, #c0262d); }
@@ -346,7 +331,7 @@ html[data-theme="light"] .hero-art .ax { fill: #3a4551; } html[data-theme="light
 .setrow .seg { flex: none; display: flex; border: 1px solid var(--line-2); border-radius: 8px; overflow: hidden; }
 .setrow .seg button { padding: 7px 14px; font: 600 13.5px var(--f-ui); border: 0; }
 .setrow select { flex: none; min-width: 190px; }
-@media (max-width: 520px) { .setmach { display: grid; } .setrow:not(.setmach) { flex-direction: column; align-items: stretch; gap: 10px; } .setrow select { min-width: 0; width: 100%; } .setrow .seg { align-self: flex-start; } }
+@media (max-width: 520px) { .setrow { flex-direction: column; align-items: stretch; gap: 10px; } .setrow select { min-width: 0; width: 100%; } .setrow .seg { align-self: flex-start; } }
 /* Startkacheln: Bilder im Hellmodus */
 html[data-theme="light"] .st-pic { background: #f4f6f8; border-bottom-color: var(--line); }
 html[data-theme="light"] .st-pic .pl, html[data-theme="light"] .st-pic .pm { fill: #697482; }

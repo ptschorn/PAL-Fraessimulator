@@ -1,26 +1,53 @@
-/* ===== Befehle bearbeiten (Editor, Ansicht „Befehle“) =====
-   Quelle ist befehle/befehle.json; der Simulator nutzt die daraus erzeugte Kopie js/lernen/lektionen.js.
-   Gespeichert wird beides: über Lokal-starten (lokaler Server schreibt und erzeugt lektionen.js),
-   in den verbundenen Projektordner oder als zwei heruntergeladene Dateien.
-   Die Vorschau rechts ist die echte Befehlsübersicht (index.html?vorschau#befehle). */
+/* ===== Befehle bearbeiten (Editor, Ansicht „Befehle“) – Fräsen und Drehen =====
+   Die Befehle stehen in befehle/fraesen.json und befehle/drehen.json. Simulator und Editor lesen sie direkt
+   (js/sim/befehle-laden.js). Gespeichert wird nur über den lokalen Server (Lokal starten) – läuft er nicht,
+   zeigt der Editor einen Hinweis und speichert nicht.
+   Oben links wird zwischen Fräsen und Drehen umgeschaltet; beide nutzen dieselbe Bearbeitung.
+   Die Vorschau rechts ist die echte Befehlsübersicht (index.html bzw. drehen.html ?vorschau#befehle). */
 const BEDIT = (() => {
   'use strict';
   const $ = id => document.getElementById(id);
   const { esc, clone, run, check, STATES, dlg, msgDlg, confirmDlg, download, tbar, wys, cleanHtml, wysCmd } = window.EDAPI;
-  const DRAFT = 'pal-befehle-entwurf', JFILE = 'befehle/befehle.json', JSFILE = 'js/lernen/lektionen.js';
   const KOPF_T1 = '%1 (UEBUNG)\nG17 G54 G90 G94\nT1 M6 (SCHAFTFRAESER D10)\nS3000 F300 M3\n';
+  const KOPF_D = '%1\nN1 G54 G90 G18\nN2 G92 S3000\nN3 G96 S180 F0.25 T1 TC1 M4 M8\n';
+  const DSTOCK = { D: 50, L: 100, di: 0, E: 30, planz: 1 };   // Standard-Rohteil der Befehlsübersicht Drehen
+  /* Bereiche: was sich zwischen Fräsen und Drehen unterscheidet */
+  const AREAS = {
+    fraesen: { name: 'Fräsen', file: 'befehle/fraesen.json', list: () => LESSONS, draft: 'pal-befehle-entwurf', page: 'index.html', tasks: true,
+      run: c => run(c), newEx: KOPF_T1 + 'G0 X20 Y20 Z2\nG1 Z-2 F150\nG1 X80\nG0 Z50\nM30' },
+    drehen: { name: 'Drehen', file: 'befehle/drehen.json', list: () => DBEF, draft: 'pal-befehle-entwurf-drehen', page: 'drehen.html', tasks: false,
+      run: c => DREH.run(c, { stock: DSTOCK }), newEx: KOPF_D + 'N4 G0 X52 Z0.5\nN5 G1 X-1.6\nN6 G0 X52 Z2\nG14 H0\nM30' }
+  };
+  let bereich = 'fraesen';
+  const A = () => AREAS[bereich];
   const ANG = ['', 'Pflicht', 'optional', 'eine davon'];
   const OK_WARN = [/Keine Nullpunktverschiebung aktiv/, /wird auf die Höchstdrehzahl .* begrenzt/];
 
   /* ---------- Zustand ---------- */
   const strip = l => { const o = clone(l); if (o.exs && o.exs.length) delete o.ex; return o; };
-  let B = LESSONS.map(strip), sel = 0, dirty = false, results = {}, q = '', frameOn = false, tPrev = 0;
-  try {
-    const d = JSON.parse(localStorage.getItem(DRAFT) || 'null');
-    if (d && d.dirty && Array.isArray(d.befehle) && d.befehle.length) { B = d.befehle; dirty = true; sel = Math.min(d.sel || 0, B.length - 1); }
-  } catch (e) { /* ohne Speicher */ }
+  let B = [], sel = 0, dirty = false, results = {}, q = '', frameOn = false, tPrev = 0;
+  const ST = {};   // Stand je Bereich beim Umschalten
+  function initArea() {
+    B = A().list().map(strip); sel = 0; dirty = false; results = {};
+    try {
+      const d = JSON.parse(localStorage.getItem(A().draft) || 'null');
+      if (d && d.dirty && Array.isArray(d.befehle) && d.befehle.length) { B = d.befehle; dirty = true; sel = Math.min(d.sel || 0, B.length - 1); }
+    } catch (e) { /* ohne Speicher */ }
+  }
+  initArea();
+  function setArea(a) {
+    if (a === bereich || !AREAS[a]) return;
+    ST[bereich] = { B, sel, dirty, results };
+    bereich = a;
+    if (ST[a]) ({ B, sel, dirty, results } = ST[a]); else initArea();
+    q = ''; $('beSearch').value = '';
+    for (const b of $('beArea').querySelectorAll('[data-area]')) b.setAttribute('aria-pressed', String(b.dataset.area === a));
+    renderTree(); renderForm(); dirtyUI();
+    if (frameOn) $('beFrame').src = PREVURL();
+  }
+  $('beArea').addEventListener('click', e => { const b = e.target.closest('[data-area]'); if (b) setArea(b.dataset.area); });
   const cur = () => B[sel];
-  function saveDraft() { try { if (dirty) localStorage.setItem(DRAFT, JSON.stringify({ befehle: B, sel, dirty })); else localStorage.removeItem(DRAFT); } catch (e) { /* voll */ } }
+  function saveDraft() { try { if (dirty) localStorage.setItem(A().draft, JSON.stringify({ befehle: B, sel, dirty })); else localStorage.removeItem(A().draft); } catch (e) { /* voll */ } }
   function changed(o = {}) {
     dirty = true; delete results[cur().id]; saveDraft(); dirtyUI();
     if (!o.noTree) renderTree();
@@ -36,7 +63,7 @@ const BEDIT = (() => {
     if (list.length > 1) { l.exs = list; delete l.ex; }
     else { l.ex = list[0] ? list[0].code : ''; delete l.exs; }
   }
-  const usage = id => { const m = JSON.stringify(typeof KURS !== 'undefined' ? KURS : []).match(new RegExp(`"${id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"`, 'g')); return m ? m.length : 0; };
+  const usage = id => { if (bereich !== 'fraesen') return 0; const m = JSON.stringify(typeof KURS !== 'undefined' ? KURS : []).match(new RegExp(`"${id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"`, 'g')); return m ? m.length : 0; };
   const shortT = l => (l.t.includes(' – ') ? l.t.split(' – ').slice(1).join(' – ') : l.t);
 
   /* ---------- Liste links ---------- */
@@ -70,21 +97,22 @@ const BEDIT = (() => {
 
   function renderForm() {
     const l = cur(); if (!l) { $('beForm').innerHTML = ''; return; }
-    const t = l.task || (l.task = { q: '', ctx: KOPF_T1, sol: '', post: 'G0 Z50\nM30', hint: '' });
+    const t = A().tasks ? (l.task || (l.task = { q: '', ctx: KOPF_T1, sol: '', post: 'G0 Z50\nM30', hint: '' })) : {};
     $('beFormH').textContent = l.k || 'Befehl';
     $('beFormInfo').textContent = `${sel + 1} von ${B.length}`;
     const n = usage(l.id);
     let h = '';
     const r = results[l.id];
     if (r && !r.ok) h += `<div class="ef-bad be-res"><b>Probleme:</b><ul>${r.errs.map(e => `<li>${esc(e)}</li>`).join('')}</ul></div>`;
-    else if (r) h += '<div class="ef-ok be-res">✓ Beispiele laufen, die Musterlösung der Übung wird angenommen.</div>';
+    else if (r) h += `<div class="ef-ok be-res">✓ ${A().tasks ? 'Beispiele laufen, die Musterlösung der Übung wird angenommen.' : 'Beispiele laufen ohne Fehler.'}</div>`;
 
     h += '<h3 class="ef-sec be-sec1">Allgemein</h3>';
     h += `<div class="be-grid2">${field('Kurzzeichen', inp('k', l.k, 'ef-mono'), 'Steht in der Liste, z. B. <code>G72</code> oder <code>G41 G42</code>.')}
       ${field('Gruppe', `<input class="ef-i" data-f="g" value="${esc(l.g)}" list="beGroups"><datalist id="beGroups">${groups().map(g => `<option value="${esc(g)}">`).join('')}</datalist>`, 'Vorhandene wählen oder neuen Namen eintippen.')}</div>`;
+    h += `<div class="ef"><button type="button" class="btn" id="beGraf" title="Die Zeichnung zu diesem Befehl im Grafik-Editor bearbeiten">Grafik bearbeiten →</button> <span class="ef-h">befehle/bilder/${bereich}/${esc(l.id)}.svg</span></div>`;
     h += field('Titel', inp('t', l.t), 'Überschrift in der Befehlsübersicht, z. B. „G72 – Rechtecktasche“.');
     h += field('Kurzbeschreibung', area('data-f="s"', l.s, 2), 'Ein Satz unter der Überschrift.');
-    h += field('Kennung', inp('id', l.id, 'ef-mono'), `Interner Name. Daran hängen die Skizze (Grafik) und Verweise aus Tutorials${n ? ` – im Grundkurs <b>${n}×</b> verwendet` : ''}. Nur ändern, wenn nötig.`);
+    h += field('Kennung', inp('id', l.id, 'ef-mono'), `Interner Name. Daran hängen die Grafik (<code>befehle/bilder/${bereich}/${esc(l.id)}.svg</code> – beim Ändern die Datei umbenennen)${A().tasks ? ' und Verweise aus Tutorials' : ' und die Befehlshilfe'}${n ? ` – im Grundkurs <b>${n}×</b> verwendet` : ''}. Nur ändern, wenn nötig.`);
 
     h += '<h3 class="ef-sec">Adressen</h3>';
     h += `<table class="be-par"><thead><tr><th>Adresse</th><th>Bedeutung</th><th>Angabe</th><th></th></tr></thead><tbody>${(l.p || []).map((p, i) => `<tr>
@@ -103,7 +131,8 @@ const BEDIT = (() => {
         <button type="button" class="btn" data-exmv="${i}" title="nach vorn" ${i ? '' : 'disabled'}>↑</button><button type="button" class="btn" data-exrm="${i}" title="Beispiel entfernen">✕</button></div>
         ${inp('', e.note, '', 'Hinweis unter dem Reiter (optional)').replace('data-f=""', `data-ex="${i}" data-exk="note"`)}` : ''}
       ${area(`data-ex="${i}" data-exk="code"`, e.code, rowsOf(e.code, 6, 22), 'ef-code')}</div>`).join('');
-    h += `<button type="button" class="btn ef-add" id="beExAdd">+ Weiteres Beispiel</button><div class="ef-h">Bei mehreren Beispielen erscheinen Reiter. Jedes Beispiel muss im Simulator ohne Fehler laufen.</div>`;
+    h += `<button type="button" class="btn ef-add" id="beExAdd">+ Weiteres Beispiel</button><div class="ef-h">Bei mehreren Beispielen erscheinen Reiter. Jedes Beispiel muss im Simulator ohne Fehler laufen${bereich === 'drehen' ? ' (Rohteil Ø50 × 100, Standardwerkzeuge)' : ''}.</div>`;
+    if (!A().tasks) { $('beForm').innerHTML = h; return; }   // Drehen: keine ausführliche Erklärung und keine Übung
 
     h += '<h3 class="ef-sec">Ausführliche Erklärung</h3>';
     h += `<div class="ef-h ef-h2">Erscheint in Tutorials im Block „Ausführliche Erklärung“, wenn dieser Befehl gewählt wird. Kästen mit gemeinsamen Zyklus-Adressen (Klasse <code>zk</code>) werden dort weggelassen.</div>
@@ -177,6 +206,7 @@ const BEDIT = (() => {
   });
   $('beForm').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
+    if (b.id === 'beGraf') { window.EDAPI.showView('grafik'); if (typeof GKED !== 'undefined') GKED.open(bereich, cur().id); return; }
     const l = cur(), t = l.task;
     if (b.dataset.wys) {
       const box = $('beForm').querySelector('.be-wysbox'), w = box.querySelector('[data-wys-f]');
@@ -192,7 +222,7 @@ const BEDIT = (() => {
     if (b.id === 'bePAdd') { (l.p = l.p || []).push(['', '', '']); }
     else if (b.dataset.prm !== undefined) l.p.splice(+b.dataset.prm, 1);
     else if (b.dataset.pmv !== undefined) { const i = +b.dataset.pmv; [l.p[i - 1], l.p[i]] = [l.p[i], l.p[i - 1]]; }
-    else if (b.id === 'beExAdd') { const list = exList(l).map(x => ({ ...x })); if (list.length === 1 && !list[0].t) list[0].t = 'Beispiel 1'; list.push({ t: `Beispiel ${list.length + 1}`, note: '', code: KOPF_T1 + 'G0 X20 Y20 Z2\nG1 Z-2 F150\nG1 X80\nG0 Z50\nM30' }); setEx(l, list); }
+    else if (b.id === 'beExAdd') { const list = exList(l).map(x => ({ ...x })); if (list.length === 1 && !list[0].t) list[0].t = 'Beispiel 1'; list.push({ t: `Beispiel ${list.length + 1}`, note: '', code: A().newEx }); setEx(l, list); }
     else if (b.dataset.exrm !== undefined) { const list = exList(l).map(x => ({ ...x })); list.splice(+b.dataset.exrm, 1); setEx(l, list); }
     else if (b.dataset.exmv !== undefined) { const list = exList(l).map(x => ({ ...x })), i = +b.dataset.exmv; [list[i - 1], list[i]] = [list[i], list[i - 1]]; setEx(l, list); }
     else if (b.id === 'beNeedAdd') (t.need = t.need || []).push([`\\b${(l.k.split(/\s+/)[0] || 'G1').toUpperCase()}\\b`, `Benutze ${l.k.split(/\s+/)[0] || 'G1'}.`]);
@@ -206,8 +236,9 @@ const BEDIT = (() => {
   const freeId = base => { let i = 1, id = base; while (B.some(l => l.id === id)) id = `${base}${++i}`; return id; };
   $('beAdd').addEventListener('click', () => {
     const g = cur() ? cur().g : 'Grundlagen';
-    const l = { g, id: freeId('neu'), k: 'G?', t: 'G? – Neuer Befehl', d: '', p: [['', '', '']], ex: KOPF_T1 + 'G0 X20 Y20 Z2\nG1 Z-2 F150\nG1 X80\nG0 Z50\nM30',
-      task: { q: '', ctx: KOPF_T1 + 'G0 X20 Y20 Z2', post: 'G0 Z50\nM30', sol: '', hint: '' }, s: '' };
+    const l = A().tasks ? { g, id: freeId('neu'), k: 'G?', t: 'G? – Neuer Befehl', d: '', p: [['', '', '']], ex: A().newEx,
+      task: { q: '', ctx: KOPF_T1 + 'G0 X20 Y20 Z2', post: 'G0 Z50\nM30', sol: '', hint: '' }, s: '' }
+      : { id: freeId('neu'), g, k: 'G?', t: 'G? – Neuer Befehl', s: '', p: [['', '', '']], ex: A().newEx };
     B.splice(sel + 1, 0, l); sel++; q = ''; $('beSearch').value = '';
     changed({ now: true }); renderForm();
     const k = $('beForm').querySelector('[data-f="k"]'); if (k) { k.focus(); k.select(); }
@@ -241,11 +272,12 @@ const BEDIT = (() => {
     exList(l).forEach((e, i) => {
       const nm = exList(l).length > 1 ? `Beispiel „${e.t || i + 1}“` : 'Beispiel';
       if (!String(e.code || '').trim()) { errs.push(`${nm}: Das Programm ist leer.`); return; }
-      const r = run(e.code), bad = r.msgs.filter(m => m.lvl !== 'info' && !OK_WARN.some(re => re.test(m.text)));
+      const r = A().run(e.code), bad = r.msgs.filter(m => m.lvl !== 'info' && !OK_WARN.some(re => re.test(m.text)));
       for (const m of bad.slice(0, 3)) errs.push(`${nm}, Zeile ${m.line + 1}: ${m.text}`);
       if (!r.moves.length) errs.push(`${nm}: Das Programm bewegt nichts.`);
     });
     const t = l.task || {};
+    if (!A().tasks) return { ok: !errs.length, errs };
     if (!String(t.sol || '').trim()) errs.push('Übung: Die Musterlösung fehlt.');
     else {
       for (const [re] of t.need || []) { try { new RegExp(re); } catch (e) { errs.push(`Übung: Pflichtbefehl ist kein gültiges Muster: ${re}`); } }
@@ -258,11 +290,11 @@ const BEDIT = (() => {
   $('beCheck').addEventListener('click', () => { results[cur().id] = checkCmd(cur()); renderTree(); renderForm(); $('beFormScroll').scrollTop = 0; });
   $('beCheckAll').addEventListener('click', () => {
     const bad = checkAll();
-    msgDlg('Alle Befehle prüfen', bad ? `<p>${bad} von ${B.length} Befehlen haben Probleme. Sie sind links mit <b class="et-r bad">!</b> markiert.</p>` : `<p>Alle ${B.length} Befehle sind in Ordnung: Beispiele laufen ohne Fehler, die Musterlösungen werden angenommen.</p>`);
+    msgDlg('Alle Befehle prüfen', bad ? `<p>${bad} von ${B.length} Befehlen (${A().name}) haben Probleme. Sie sind links mit <b class="et-r bad">!</b> markiert.</p>` : `<p>Alle ${B.length} Befehle (${A().name}) sind in Ordnung: Beispiele laufen ohne Fehler${A().tasks ? ', die Musterlösungen werden angenommen' : ''}.</p>`);
   });
 
   /* ---------- Vorschau ---------- */
-  const PREVURL = () => 'index.html?vorschau&t=' + Date.now() + '#befehle';
+  const PREVURL = () => A().page + '?vorschau&t=' + Date.now() + '#befehle';
   function schedulePreview(now) { clearTimeout(tPrev); tPrev = setTimeout(() => sendPreview(true), now ? 0 : 400); }
   function sendPreview(keepScroll) {
     if (!frameOn) return;
@@ -271,86 +303,37 @@ const BEDIT = (() => {
   window.addEventListener('message', e => { if (e.data && e.data.type === 'pal-vorschau-bereit' && frameOn && e.source === $('beFrame').contentWindow) sendPreview(false); });
   $('beReload').addEventListener('click', () => { $('beFrame').src = PREVURL(); });
 
-  /* ---------- Speichern ---------- */
-  const HEAD = `/* ===== Befehle: Erklärung, Adressen, Beispiele und Übung je Befehl – AUTOMATISCH ERZEUGT, nicht von Hand bearbeiten =====
-   Quelle: befehle/befehle.json (bearbeiten im Editor unter „Befehle“), erzeugt mit: python tools/befehle.py
-   Aufbau eines Befehls:
-     { id, g: Gruppe, k: Kurzzeichen, t: Titel, s: Kurzbeschreibung, d: ausführliche Erklärung (HTML),
-       p: [[Adresse, Bedeutung, 'Pflicht' | 'optional' | 'eine davon' | ''], …], m?: Merke,
-       ex: Beispielprogramm  oder  exs: [{ t, note, code }, …] (mehrere Beispiele),
-       task: { q, ctx, sol, post, hint, need?: [[Muster, Meldung], …], state?: [...] } } */
-`;
-  const FOOT = "for (const l of LESSONS) if (l.exs && l.exs.length) l.ex = l.exs[0].code;\nif (typeof module !== 'undefined') module.exports = LESSONS;\n";
-  const jsonText = () => JSON.stringify({ format: 'pal-befehle', version: 1, befehle: B }, null, 1) + '\n';
-  const jsText = () => HEAD + 'const LESSONS = ' + JSON.stringify(B, null, 1) + ';\n' + FOOT;
-  // Projektordner (Wurzel mit index.html) im Browser merken – gleiche Datenbank wie die gespeicherten Blöcke
-  const idb = (mode, fn) => new Promise((res, rej) => {
-    const o = indexedDB.open('pal-editor', 1);
-    o.onupgradeneeded = () => o.result.createObjectStore('kv');
-    o.onsuccess = () => { const tx = o.result.transaction('kv', mode), r = fn(tx.objectStore('kv')); tx.oncomplete = () => res(r && r.result); tx.onerror = () => rej(tx.error); };
-    o.onerror = () => rej(o.error);
-  });
-  let serverOk = null, root = null;
-  async function hasServer() {
-    if (serverOk !== null) return serverOk;
+  /* ---------- Speichern (nur über den lokalen Server) ---------- */
+  const jsonText = () => JSON.stringify({ format: 'pal-befehle', version: 1, bereich, befehle: B }, null, 1) + '\n';
+  let serverOk = null;
+  async function hasServer(fresh) {
+    if (serverOk && !fresh) return true;
     serverOk = false;
     if (/^https?:$/.test(location.protocol)) try { const r = await fetch('__pal/ping', { cache: 'no-store' }); serverOk = r.ok && !!(await r.json()).pal; } catch (e) { /* kein lokaler Server */ }
+    serverWarn();
     return serverOk;
   }
-  async function writeFile(dir, path, text) {
-    const parts = path.split('/'); let d = dir;
-    for (const p of parts.slice(0, -1)) d = await d.getDirectoryHandle(p, { create: true });
-    const w = await (await d.getFileHandle(parts[parts.length - 1], { create: true })).createWritable(); await w.write(text); await w.close();
-  }
-  async function pickRoot() {
-    const d = await window.showDirectoryPicker({ id: 'pal-projekt', mode: 'readwrite' });
-    try { await d.getFileHandle('index.html'); await d.getDirectoryHandle('js'); } catch (e) {
-      msgDlg('Falscher Ordner', `<p>Im Ordner „${esc(d.name)}“ liegen kein <code>index.html</code> und kein Ordner <code>js</code>. Wähle den Projektordner <b>PAL-Fraessimulator</b> selbst.</p>`); return null;
-    }
-    try { await idb('readwrite', st => st.put(d, 'projektordner')); } catch (e) { /* ohne Speicher */ }
-    return d;
-  }
-  async function getRoot(ask) {
-    if (!root) try { root = await idb('readonly', st => st.get('projektordner')); } catch (e) { root = null; }
-    if (root) {
-      let p = await root.queryPermission({ mode: 'readwrite' });
-      if (p !== 'granted' && ask) p = await root.requestPermission({ mode: 'readwrite' });
-      if (p === 'granted') return root;
-      if (!ask) return null;
-    }
-    return ask ? (root = await pickRoot()) : null;
-  }
+  function serverWarn() { $('beWarn').hidden = serverOk !== false; }
+  const NOSERVER = `<p>Der lokale Server läuft nicht. Die Befehle können nur gespeichert werden, wenn der Editor über <b>Lokal starten</b> geöffnet wurde (Lokal-starten.command bzw. Lokal-starten.bat).</p>
+    <p>Deine Änderungen bleiben im Browser erhalten. Starte den Server, öffne den Editor über die angezeigte Adresse und speichere dann.</p>`;
   async function save() {
+    if (!await hasServer(true)) return msgDlg('Speichern nicht möglich', NOSERVER);
     const bad = checkAll();
     if (bad && !await dlg('Probleme gefunden', `<p>${bad} Befehle haben Probleme (links mit <b class="et-r bad">!</b> markiert). Trotzdem speichern?</p>`, [{ t: 'Abbrechen', v: false }, { t: 'Trotzdem speichern', v: true, cls: 'stop' }])) return;
     try {
-      if (await hasServer()) {
-        const r = await fetch(JFILE, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: jsonText() });
-        if (!r.ok) throw new Error(`Der lokale Server antwortet ${r.status} ${r.statusText}`);
-        return done(`<p>Gespeichert in <code>${JFILE}</code>, <code>${JSFILE}</code> wurde neu erzeugt.</p>`);
-      }
-      if ('showDirectoryPicker' in window) {
-        const v = root || await getRoot(false) ? 'ordner' : await dlg('Befehle speichern', `<p>Gespeichert werden zwei Dateien im Projektordner: <code>${JFILE}</code> (Quelle) und <code>${JSFILE}</code> (vom Simulator genutzt).</p>
-          <p><b>Projektordner verbinden:</b> Den Ordner <b>PAL-Fraessimulator</b> einmal auswählen – danach speichert der Editor direkt dorthin.</p><p>Oder beide Dateien herunterladen und selbst in die Ordner legen.</p>`,
-          [{ t: 'Abbrechen', v: null }, { t: 'Herunterladen', v: 'dl' }, { t: 'Ordner verbinden …', v: 'ordner', cls: 'go' }]);
-        if (!v) return;
-        if (v === 'ordner') {
-          const d = await getRoot(true); if (!d) return;
-          await writeFile(d, JFILE, jsonText()); await writeFile(d, JSFILE, jsText());
-          return done(`<p>Gespeichert im Ordner „${esc(d.name)}“: <code>${JFILE}</code> und <code>${JSFILE}</code>.</p>`);
-        }
-      }
-      download('befehle.json', jsonText()); setTimeout(() => download('lektionen.js', jsText()), 400);
-      return done(`<p>Zwei Dateien wurden heruntergeladen. Lege sie in den Projektordner:</p><ul><li><code>befehle.json</code> → Ordner <code>befehle</code></li><li><code>lektionen.js</code> → Ordner <code>js/lernen</code> (vorhandene Datei ersetzen)</li></ul>`);
+      const r = await fetch(A().file, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: jsonText() });
+      if (!r.ok) throw new Error(`Der lokale Server antwortet ${r.status} ${r.statusText}`);
+      done(`<p>Gespeichert in <code>${A().file}</code>.</p>`);
     } catch (e) {
-      if (e.name === 'AbortError') return;
-      msgDlg('Speichern nicht möglich', `<p>${esc(e.message || e)}</p>`);
+      serverOk = null;
+      msgDlg('Speichern nicht möglich', `<p>${esc(e.message || e)}</p>` + (/fetch|network|Load failed/i.test(String(e.message)) ? NOSERVER : ''));
     }
   }
   function done(html) {
-    LESSONS.splice(0, LESSONS.length, ...clone(B).map(l => { if (l.exs && l.exs.length) l.ex = l.exs[0].code; return l; }));   // auch für den Tutorial-Editor
+    const L = A().list();
+    L.splice(0, L.length, ...clone(B).map(l => { if (l.exs && l.exs.length) l.ex = l.exs[0].code; l.p = l.p || []; return l; }));   // auch für den Tutorial-Editor
     dirty = false; saveDraft(); dirtyUI();
-    msgDlg('Gespeichert', html + '<p>Der Simulator zeigt die Änderungen nach dem Neuladen der Seite.</p>');
+    msgDlg('Gespeichert', html + `<p>Die Befehlsübersicht ${bereich === 'drehen' ? 'Drehen' : 'Fräsen'} zeigt die Änderungen nach dem Neuladen der Seite.</p>`);
   }
   $('beSave').addEventListener('click', save);
   document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && document.body.dataset.view === 'befehle') { e.preventDefault(); save(); } });
@@ -358,15 +341,16 @@ const BEDIT = (() => {
   /* ---------- Verwerfen, Export, Import ---------- */
   $('beRevert').addEventListener('click', async () => {
     if (dirty && !await confirmDlg('Änderungen verwerfen', 'Alle nicht gespeicherten Änderungen an den Befehlen gehen verloren. Es wird der gespeicherte Stand geladen.', 'Verwerfen')) return;
-    B = LESSONS.map(strip); results = {}; dirty = false; sel = Math.min(sel, B.length - 1); saveDraft(); dirtyUI(); renderTree(); renderForm(); schedulePreview(true);
+    B = A().list().map(strip); results = {}; dirty = false; sel = Math.min(sel, B.length - 1); saveDraft(); dirtyUI(); renderTree(); renderForm(); schedulePreview(true);
   });
-  $('beExport').addEventListener('click', () => download('befehle.json', jsonText()));
+  $('beExport').addEventListener('click', () => download(A().file.split('/').pop(), jsonText()));
   $('beImport').addEventListener('click', () => $('beFileIn').click());
   $('beFileIn').addEventListener('change', async e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
     try {
       const d = JSON.parse(await f.text());
       if (d.format !== 'pal-befehle' || !Array.isArray(d.befehle) || !d.befehle.length) throw new Error('keine Befehlsdatei');
+      if (d.bereich && d.bereich !== bereich) throw new Error(`die Datei enthält Befehle für ${AREAS[d.bereich] ? AREAS[d.bereich].name : d.bereich} – oben links umschalten`);
       if (dirty && !await confirmDlg('Ungespeicherte Änderungen', 'Die aktuellen Änderungen werden durch die Datei ersetzt.', 'Ersetzen')) return;
       B = d.befehle; sel = 0; results = {}; changed({ now: true }); renderForm();
     } catch (er) { msgDlg('Importieren nicht möglich', `<p>„${esc(f.name)}“ ist keine gültige Befehlsdatei (${esc(er.message)}).</p>`); }
@@ -377,11 +361,12 @@ const BEDIT = (() => {
     if (document.body.dataset.view === 'start') msgDlg('CNC-Lab-Editor', `<p>Auf der Startseite wählst du, was du bearbeiten willst:</p><ul><li><b>Tutorials</b> – Kurse mit Kapiteln, Info-Seiten, Aufgaben und Projekten.</li><li><b>Aufgaben-Baukasten</b> – Projektaufgaben mit Zeichnung und Musterlösung erzeugen; die Nummer trägst du im Tutorial bei einem Projekt ein.</li><li><b>Befehle</b> – alle Inhalte der Befehlsübersicht.</li></ul><p>„Start“ unten links führt jeweils zurück.</p>`);
     if (document.body.dataset.view !== 'befehle') return;
     msgDlg('Befehle bearbeiten – so funktioniert es', `
+      <p><b>Oben links</b> schaltest du zwischen den Befehlen für Fräsen und für Drehen um.</p>
       <p><b>Links</b> stehen alle Befehle nach Gruppen. „+ Befehl“ legt einen neuen nach dem gewählten an, ↑ ↓ verschieben innerhalb der Gruppe. Die Gruppe änderst du im Formular.</p>
-      <p><b>In der Mitte</b> bearbeitest du alles, was zu einem Befehl gehört: Kurzzeichen, Titel, Kurzbeschreibung, Adressen mit Angabe (Pflicht/optional), Merksatz, ein oder mehrere Beispiele, die ausführliche Erklärung für die Tutorials und eine kurze Übung.</p>
+      <p><b>In der Mitte</b> bearbeitest du alles, was zu einem Befehl gehört: Kurzzeichen, Titel, Kurzbeschreibung, Adressen mit Angabe (Pflicht/optional), Merksatz, ein oder mehrere Beispiele, die ausführliche Erklärung für die Tutorials und eine kurze Übung (Erklärung und Übung nur beim Fräsen).</p>
       <p><b>Rechts</b> läuft die echte Befehlsübersicht des Simulators mit deinem Stand – Beispiele lassen sich dort abspielen.</p>
-      <p><b>Skizzen:</b> Die Grafik zu einem Befehl hängt an seiner Kennung und ist fest im Programm hinterlegt (<code>js/lernen/grafiken.js</code>).</p>
-      <p><b>Speichern</b> schreibt <code>${JFILE}</code> und erzeugt daraus <code>${JSFILE}</code>, die der Simulator verwendet – direkt, wenn der Editor über <i>Lokal-starten</i> läuft oder der Projektordner verbunden ist, sonst als Download.</p>
+      <p><b>Grafiken:</b> Die Grafik zu einem Befehl ist eine SVG-Datei mit der Kennung als Namen: <code>befehle/bilder/fraesen/&lt;kennung&gt;.svg</code> bzw. <code>befehle/bilder/drehen/&lt;kennung&gt;.svg</code>. Beschriftungen mit <code>class="gp" data-p="ZI"</code> leuchten auf, wenn man in der Übersicht über die Adresse fährt. Wer die Kennung ändert, muss die Datei mit umbenennen.</p>
+      <p><b>Speichern</b> schreibt <code>befehle/fraesen.json</code> bzw. <code>befehle/drehen.json</code>. Simulator und Befehlsübersicht lesen diese Dateien direkt – nach dem Neuladen ist alles übernommen. Speichern geht nur, wenn der Editor über <i>Lokal starten</i> läuft.</p>
       <p><b>Zwischenstand:</b> Ungespeicherte Änderungen merkt sich der Browser. „Verwerfen …“ lädt den gespeicherten Stand.</p>`);
   });
 
@@ -389,7 +374,14 @@ const BEDIT = (() => {
   function enter() {
     if (!frameOn) { frameOn = true; $('beFrame').src = PREVURL(); }
     renderTree(); renderForm(); dirtyUI();
+    hasServer(true);   // Hinweis oben, wenn der Server nicht läuft
   }
-  const summary = () => `${B.length} Befehle in ${groups().length} Gruppen${dirty ? ' · nicht gespeichert' : ''}`;
-  return { enter, summary, dirty: () => dirty };
+  const summary = () => `${LESSONS.length} Befehle Fräsen, ${DBEF.length} Befehle Drehen${dirty || Object.values(ST).some(x => x.dirty) ? ' · nicht gespeichert' : ''}`;
+  /* vom Grafik-Editor: Befehl öffnen */
+  function show(a, id) {
+    window.EDAPI.showView('befehle');
+    setArea(a);
+    const i = B.findIndex(l => l.id === id); if (i >= 0) select(i);
+  }
+  return { enter, show, summary, dirty: () => dirty || Object.entries(ST).some(([k, x]) => k !== bereich && x.dirty) };
 })();

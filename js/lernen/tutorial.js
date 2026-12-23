@@ -1,7 +1,7 @@
 /* ===== Tutorial: geführter Kurs – Erklärungen, Aufgaben, Projekte nach Zeichnung ===== */
 const TUT = (() => {
   const $ = id => document.getElementById(id);
-  const { esc } = LERN;
+  const { esc } = LEHR;
   /* Der Kurs kann gewechselt werden (Tutorialdateien im Ordner „tutorials“, siehe tutorials.js).
      Fortschritt und Eingaben werden je Tutorial getrennt gespeichert; der eingebaute Grundkurs
      behält die bisherigen Schlüssel. Im Vorschaumodus des Editors wird nichts gespeichert. */
@@ -10,20 +10,20 @@ const TUT = (() => {
   const TYPE = { info: 'Info', aufgabe: 'Aufgabe', projekt: 'Projekt' };
   const key = k => (KID === 'grundkurs' ? k : `${k}:${KID}`);
   let done = {}, answers = {};
-  let free = !!LERN.store.get('pal-kurs-frei', false);
-  const save = () => { if (PREVIEW) return; LERN.store.set(key('pal-kurs-fortschritt'), done); LERN.store.set(key('pal-kurs-eingaben'), answers); };
+  let free = !!LEHR.store.get('pal-kurs-frei', false);
+  const save = () => { if (PREVIEW) return; LEHR.store.set(key('pal-kurs-fortschritt'), done); LEHR.store.set(key('pal-kurs-eingaben'), answers); };
   let cur = 0, started = false;
   function build(kap, id, meta) {
     KAP = kap; KID = id; META = meta || {};
     STEPS.length = 0;
     KAP.forEach((ch, ci) => (ch.steps || []).forEach(s => STEPS.push({ ...s, ch, ci })));
-    done = PREVIEW ? {} : LERN.store.get(key('pal-kurs-fortschritt'), {});
-    answers = PREVIEW ? {} : LERN.store.get(key('pal-kurs-eingaben'), {});
+    done = PREVIEW ? {} : LEHR.store.get(key('pal-kurs-fortschritt'), {});
+    answers = PREVIEW ? {} : LEHR.store.get(key('pal-kurs-eingaben'), {});
     // Info-Seiten, die nachträglich vor bereits erledigten Schritten eingefügt wurden, sperren nichts:
     // sie gelten als gelesen, sobald ein späterer Schritt erledigt ist.
     let later = false;
     for (let i = STEPS.length - 1; i >= 0; i--) { const s = STEPS[i]; if (done[s.id]) later = true; else if (later && s.type === 'info') done[s.id] = true; }
-    cur = PREVIEW ? 0 : (LERN.store.get(key('pal-kurs-letzter'), 0) || 0);
+    cur = PREVIEW ? 0 : (LEHR.store.get(key('pal-kurs-letzter'), 0) || 0);
     if (!(cur < STEPS.length)) cur = 0;
     for (const k of Object.keys(mapCache)) delete mapCache[k];
     for (const k of Object.keys(drawCache)) delete drawCache[k];
@@ -36,7 +36,7 @@ const TUT = (() => {
   build(KURS, 'grundkurs', { titel: 'Grundkurs' });
   const preview = LERN.makePreview($('kPrev'), code => SIMAPP.open(code, `Tutorial – ${STEPS[cur].t}`, 'tutorial'));
   $('kFree').checked = free;
-  $('kFree').addEventListener('change', () => { free = $('kFree').checked; LERN.store.set('pal-kurs-frei', free); renderList(); if (started) updKeys(); });
+  $('kFree').addEventListener('change', () => { free = $('kFree').checked; LEHR.store.set('pal-kurs-frei', free); renderList(); if (started) updKeys(); });
 
   /* ---------- Liste ---------- */
   function renderList() {
@@ -69,7 +69,7 @@ const TUT = (() => {
       });
     }
     for (const sec of $('kText').querySelectorAll('.kcmd[data-lj]')) {
-      const st = LERN.lessonWire(sec, LESSONS[+sec.dataset.lj]);
+      const st = LEHR.lessonWire(sec, LESSONS[+sec.dataset.lj]);
       sec.querySelector('[data-explay]').addEventListener('click', () => {
         for (const c of $('kText').querySelectorAll('.lexcode .cl.act')) c.classList.remove('act');
         const code = st.code();
@@ -84,14 +84,14 @@ const TUT = (() => {
   function renderPost() {
     const t = STEPS[cur].task; if (!t) return;
     const n = Math.max(1, $('kAns').value.split('\n').length);
-    $('kCtxB').innerHTML = t.post ? LERN.linesHtml(LCHECK.trimNl(t.post), ctxLines(t) + n) : '';
+    $('kCtxB').innerHTML = t.post ? LEHR.linesHtml(LCHECK.trimNl(t.post), ctxLines(t) + n) : '';
   }
   function open(i) {
     if (!STEPS.length) { renderEmpty(); return; }
     started = true;
     cur = Math.max(0, Math.min(STEPS.length - 1, i));
     if (!open_(cur)) cur = firstOpen();
-    if (!PREVIEW) LERN.store.set(key('pal-kurs-letzter'), cur);
+    if (!PREVIEW) LEHR.store.set(key('pal-kurs-letzter'), cur);
     const s = STEPS[cur], t = s.task;
     $('kHead').textContent = `${s.ci + 1}. ${s.ch.t}`;
     $('kNum').textContent = done[s.id] ? (s.type === 'info' ? 'gelesen ✓' : 'gelöst ✓') : `Schritt ${cur + 1} von ${STEPS.length}`;
@@ -105,7 +105,7 @@ const TUT = (() => {
     $('kDrawBox').hidden = !s.zeichnung;
     if (t) {
       $('kQ').textContent = t.q;
-      $('kCtxA').innerHTML = ctxOf(t) ? LERN.linesHtml(ctxOf(t)) : '';
+      $('kCtxA').innerHTML = ctxOf(t) ? LEHR.linesHtml(ctxOf(t)) : '';
       $('kProgH').textContent = !ctxOf(t) ? 'Programm – schreibe das komplette Programm' : s.type === 'projekt' ? 'Programm – ergänze das Bearbeitungsprogramm' : 'Programm – ergänze die markierte Stelle';
       $('kSlotT').textContent = s.type === 'projekt' ? 'Dein Programm' : 'Deine Sätze';
       $('kAns').value = answers[s.id] || '';
@@ -147,7 +147,7 @@ const TUT = (() => {
     const s = STEPS[cur];
     const ap = s.type === 'info' ? BLOCKS.autoProg(s) : null;
     if (ap) preview.set({ code: ap.code, res: LERN.run(ap.code), title: ap.titel || 'Programmbeispiel', play: true, hlBox: $('kText').querySelector(`.kprog[data-bi="${BLOCKS.of(s).indexOf(ap)}"] .lcode`) || undefined });
-    else if (s.type === 'projekt') preview.set({ ghost: solRun(s), ghostCut: true, title: 'Ziel: fertiges Werkstück', emptyText: 'Orange: so soll das Werkstück nach deinem Programm aussehen.' });
+    else if (s.type === 'projekt') preview.set({ ghost: solRun(s), ghostCut: true, title: 'Ziel: fertiges Werkstück', emptyText: 'Eingefärbt: so soll das Werkstück nach deinem Programm aussehen.' });
     else if (s.task) preview.set({ ghost: solRun(s), title: 'Ziel (gestrichelt)', emptyText: 'Gib deine Sätze ein und prüfe sie – das Ziel ist gestrichelt eingezeichnet.' });
     else preview.set({ title: 'Vorschau' });
   }
@@ -182,18 +182,16 @@ const TUT = (() => {
     } else {
       fb('err', `<b>Noch nicht richtig.</b><ul>${r.errs.map(e => `<li>${esc(e)}</li>`).join('')}</ul>`);
     }
-    if (r.res) preview.set({ code: LCHECK.assemble(t, ans), res: r.res, ghost: r.solRes, ghostCut: proj, title: proj ? 'Dein Programm (Ziel türkis)' : 'Dein Programm (Ziel gestrichelt)', play: true });
+    if (r.res) preview.set({ code: LCHECK.assemble(t, ans), res: r.res, ghost: r.solRes, ghostCut: proj, title: proj ? 'Dein Programm (Ziel eingefärbt)' : 'Dein Programm (Ziel gestrichelt)', play: true });
   }
   // nach dem Lösen Liste und Weiter-Knopf aktualisieren, ohne die Eingabe neu zu laden
   function open_keep() {
-    const s = STEPS[cur];
     $('kNum').textContent = 'gelöst ✓';
     renderList();
     updKeys();
     const nb = $('kFoot').querySelector('[data-go-k="next"]');
     if (nb) { nb.disabled = false; nb.removeAttribute('title'); nb.classList.add('go'); }
     else if (!STEPS[cur + 1]) $('kFoot').innerHTML = '<span></span><span class="kfin">Tutorial abgeschlossen – weiter geht es in den Befehlsübungen oder im freien Fräsen.</span>';
-    void s;
   }
   // Shift + Prüfen zeigt die Lösung (für Lehrkräfte, kein eigener Knopf)
   $('kCheck').addEventListener('click', e => { if (e.shiftKey) showSol(); else check(); });
@@ -204,7 +202,6 @@ const TUT = (() => {
     preview.set({ code, res: LERN.run(code), ghost: t.mode === 'cut' ? LERN.run(code) : null, ghostCut: t.mode === 'cut', title: 'Lösungsvorschlag', play: true });
   }
 
-  /* ---------- Zeichnung (Draufsicht des fertigen Werkstücks mit Maßen) ---------- */
   /* ---------- Zeichnung: Draufsicht des fertigen Werkstücks mit klaren Kanten ----------
      Die Flächen kommen aus der Tiefenkarte der Musterlösung (fein aufgelöst, geglättet), die Kanten als
      Höhenlinien (Marching Squares). Dazu Maße, Mittellinien, Teilkreise, Beschriftungen und – je nach Aufgabe –
@@ -378,7 +375,7 @@ const TUT = (() => {
   $('kResetYes').addEventListener('click', () => {
     for (const k of Object.keys(done)) delete done[k];
     for (const k of Object.keys(answers)) delete answers[k];
-    save(); if (!PREVIEW) LERN.store.set(key('pal-kurs-letzter'), 0);
+    save(); if (!PREVIEW) LEHR.store.set(key('pal-kurs-letzter'), 0);
     rb.hidden = true; open(0);
   });
 
@@ -388,6 +385,7 @@ const TUT = (() => {
     $('kChap').textContent = ''; $('kTitle').textContent = 'Dieses Tutorial ist noch leer';
     $('kText').innerHTML = '<p>Lege im Tutorial-Editor ein Kapitel und einen Schritt an.</p>';
     $('kTask').hidden = true; $('kDrawBox').hidden = true; $('kRefs').innerHTML = ''; $('kFoot').innerHTML = ''; $('kFb').hidden = true;
+    for (const id of ['kkPrev', 'kkNext', 'kkOpen', 'kkClear']) $(id).disabled = true;
   }
   function enter() {
     BEF.clearBack();
@@ -405,12 +403,10 @@ const TUT = (() => {
   /* Vorschau im Editor: alles frei, nichts speichern, Schritt i zeigen */
   function previewKurs(kurs, i) {
     PREVIEW = true; free = true; $('kFree').checked = true;
-    const same = KID === '__vorschau';
     build(kurs.kapitel || [], '__vorschau', kurs);
     $('kName').textContent = kurs.titel || 'Tutorial';
     if (!STEPS.length) { renderEmpty(); return; }
     open(Math.max(0, Math.min(STEPS.length - 1, i || 0)));
-    void same;
   }
   if (!$('scr-tutorial').hidden) enter();
   return {
@@ -419,7 +415,7 @@ const TUT = (() => {
     get progress() { return { n: STEPS.filter(s => done[s.id]).length, total: STEPS.length }; },
     /* Fortschritt eines (nicht aktiven) Tutorials für die Auswahl */
     progressOf(k) {
-      const kk = n => (k.id === 'grundkurs' ? n : `${n}:${k.id}`), d = LERN.store.get(kk('pal-kurs-fortschritt'), {});
+      const kk = n => (k.id === 'grundkurs' ? n : `${n}:${k.id}`), d = LEHR.store.get(kk('pal-kurs-fortschritt'), {});
       const ids = []; (k.kapitel || []).forEach(c => (c.steps || []).forEach(s => ids.push(s.id)));
       return { n: ids.filter(id => d[id]).length, total: ids.length };
     },

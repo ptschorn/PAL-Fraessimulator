@@ -4,8 +4,8 @@
    – grundkurs.json enthält nur gültige Blöcke */
 const path = require('path');
 const js = f => path.join(__dirname, '..', 'js', f);
-const LESSONS = global.LESSONS = require(js('lernen/lektionen.js'));
-global.LERN = { lessonHtml: l => `<LEKTION ${l.id}>`, linesHtml: c => `<CODE ${c.split('\n').length}>` };
+const LESSONS = global.LESSONS = require('./befehle')('fraesen');
+global.LEHR = { lessonHtml: l => `<LEKTION ${l.id}>`, linesHtml: c => `<CODE ${c.split('\n').length}>` };
 const BLOCKS = require(js('lernen/bloecke.js'));
 const ALT = require('./beispiele/altes-format.json');
 const GK = require('../tutorials/grundkurs.json');

@@ -5,7 +5,6 @@
 const DVIEW = (() => {
   'use strict';
   const COL = { G0: '#e6474d', G1: '#12b887', G2: '#4dabf7', G3: '#8c80fa', G33: '#f08c3a', contour: '#f5b700' };
-  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   const scene = {
     grid: null, stock: null, tools: {}, tool: 0, P: { z: 0, r: 0 }, moves: [], upto: 0, contours: [], wz: 0, spin: 0,
     opt: { path: true, contour: true, mirror: true, chuck: true, holder: true, cut: false, part: false, measure: false }
@@ -14,6 +13,7 @@ const DVIEW = (() => {
   const v2 = { s: 4, ox: 100, oy: 200, fitted: false };
 
   /* =================== 2D =================== */
+  let masse = '';
   let img = null, imgCtx = null, imgData = null, imgVer = -1, imgGrid = null;
   function buildImg() {
     const g = scene.grid;
@@ -88,22 +88,20 @@ const DVIEW = (() => {
     const zx = X(g.z0), zw = g.nz * g.h * v2.s, hh = g.nr * g.h * v2.s;
     ctx.drawImage(img, zx, Y(g.nr * g.h), zw, hh);
     if (scene.opt.mirror) { ctx.save(); ctx.translate(0, Ym(0) * 2); ctx.scale(1, -1); ctx.drawImage(img, zx, Y(g.nr * g.h), zw, hh); ctx.restore(); }
-    // Schraffur-Andeutung der Schnittfläche
     // Drehachse
     ctx.strokeStyle = ink + '.45)'; ctx.lineWidth = 1; ctx.setLineDash([14, 4, 3, 4]);
     ctx.beginPath(); ctx.moveTo(0, Y(0)); ctx.lineTo(W, Y(0)); ctx.stroke(); ctx.setLineDash([]);
     // Kontur der Zyklen
     if (scene.opt.contour) {
       ctx.strokeStyle = COL.contour; ctx.lineWidth = 2;
-      for (const c of scene.contours) { ctx.beginPath(); c.pts.forEach((p, k) => { if (k) ctx.lineTo(X(p.z), Y(p.r)); else ctx.moveTo(X(p.z), Y(p.r)); }); ctx.stroke(); }
+      for (const c of scene.contours) for (const el of c.els) { ctx.beginPath(); el.pts.forEach((p, k) => { if (k) ctx.lineTo(X(p.z), Y(p.r)); else ctx.moveTo(X(p.z), Y(p.r)); }); ctx.stroke(); }
     }
     // Werkzeugbahn
     if (scene.opt.path && scene.moves.length) {
       ctx.lineWidth = 1.4;
       const N = scene.moves.length;
-      for (const kind of ['G0', 'G1', 'G2', 'G3', 'G33']) {
+      for (const kind of BAHNEN) {
         ctx.strokeStyle = COL[kind]; ctx.setLineDash(kind === 'G0' ? [5, 4] : []);
-        ctx.globalAlpha = 1;
         ctx.beginPath();
         for (let i = 0; i < N; i++) {
           const m = scene.moves[i];
@@ -123,12 +121,11 @@ const DVIEW = (() => {
     if (t && !scene.opt.part) {
       const P = scene.P;
       if (scene.opt.holder) { ctx.fillStyle = light ? 'rgba(60,68,77,.85)' : 'rgba(70,78,88,.92)'; for (const hp of holderOf(t)) { poly2(ctx, hp.poly, P); ctx.fill(); } }
-      ctx.fillStyle = toolColor(t); poly2(ctx, DREH.toolShape(t), P); ctx.fill();
+      ctx.fillStyle = toolColor(t); poly2(ctx, formOf(t), P); ctx.fill();
       ctx.strokeStyle = ink + '.7)'; ctx.lineWidth = 1; ctx.stroke();
       // Bezugspunkt P
       ctx.fillStyle = '#e6474d'; ctx.beginPath(); ctx.arc(X(P.z), Y(P.r), 3, 0, Math.PI * 2); ctx.fill();
     }
-    // Messen
   }
   function toolColor(t) {
     if (t.color) return t.color;
@@ -150,8 +147,7 @@ const DVIEW = (() => {
     ctx.restore();
   }
 
-  /* ---------- Messen und Anzeige unter dem Zeiger ---------- */
-  const meas = { hover: null, a: null, b: null };
+  /* ---------- Messen ---------- */
   function snap(z, r) {
     // auf den Rand des Werkstoffs ziehen (nächste Kante in r-Richtung, sonst in z-Richtung)
     const g = scene.grid; if (!g) return null;
@@ -171,12 +167,13 @@ const DVIEW = (() => {
   }
 
   /* =================== 3D (WebGL2) =================== */
-  let gl = null, prog = null, progL = null;
+  let gl = null, prog = null, progL = null, uf = null, ul = null;
   const cam = { yaw: -0.45, pitch: 0.32, dist: 300, tx: 0, ty: 0, tz: 0 };
   const buf = {};
   let chunkGrid = null, chunkOpt = '', nChunks = 0, spinA = 0;
   const toolMeshes = new Map();
   const holderCache = new Map();
+  const formOf = (() => { let k = '', f = null; return t => { const n = JSON.stringify(t); if (n !== k) { k = n; f = DREH.toolShape(t); } return f; }; })();
   function holderOf(t) { const k = JSON.stringify(t); let h = holderCache.get(k); if (!h) { h = DREH.holderParts(t); holderCache.set(k, h); } return h; }
   function initGL() {
     gl = c3.getContext('webgl2', { antialias: true, alpha: false });
@@ -201,7 +198,8 @@ const DVIEW = (() => {
       for (const [t, src] of [[gl.VERTEX_SHADER, a], [gl.FRAGMENT_SHADER, b]]) { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); gl.attachShader(P, s); }
       gl.linkProgram(P); return P;
     };
-    try { prog = mk(vs, fs); progL = mk(vsl, fsl); } catch (e) { console.error(e); gl = null; return false; }
+    const orte = (P, ...n) => Object.fromEntries(n.map(x => [x, gl.getUniformLocation(P, x)]));
+    try { prog = mk(vs, fs); progL = mk(vsl, fsl); uf = orte(prog, 'uP', 'uV', 'uM', 'uC', 'uEye', 'uSpec'); ul = orte(progL, 'uP', 'uV', 'uC'); } catch (e) { console.error(e); gl = null; return false; }
     return true;
   }
   function mkBuf(name, pos, nor) {
@@ -292,7 +290,8 @@ const DVIEW = (() => {
     mkBuf('chuck', new Float32Array(pos), new Float32Array(nor));
     mkBuf('jaws', new Float32Array(J.pos), new Float32Array(J.nor));
   }
-  let chuckFor = null;
+  let chuckFor = null, linienFuer = null;
+  const BAHNEN = ['G0', 'G1', 'G2', 'G3', 'G33'], bahn = { moves: null, upto: -2, contours: null };
   // Werkstück in Abschnitten: neu gerechnet werden nur Abschnitte, in denen sich der Werkstoff geändert hat
   function updPart() {
     const g = scene.grid; if (!g) return;
@@ -359,10 +358,9 @@ const DVIEW = (() => {
     const P = persp(0.6, W / H, Math.max(1, cam.dist * 0.02), cam.dist * 6 + 1000);
     const E = eye(), V = lookAt(E, [cam.tx, cam.ty, cam.tz], [0, 1, 0]);
     gl.useProgram(prog);
-    const u = n => gl.getUniformLocation(prog, n);
-    gl.uniformMatrix4fv(u('uP'), false, P); gl.uniformMatrix4fv(u('uV'), false, V); gl.uniform3fv(u('uEye'), E);
+    gl.uniformMatrix4fv(uf.uP, false, P); gl.uniformMatrix4fv(uf.uV, false, V); gl.uniform3fv(uf.uEye, E);
     if (scene.spin && !scene.opt.part) spinA += Math.min(0.08, (dt || 16) / 1000 * Math.min(scene.spinN || 300, 900) / 60 * 2 * Math.PI * 0.08);
-    const draw = (b, col, M, spec = 0.35) => { if (!b || !b.count) return; gl.uniformMatrix4fv(u('uM'), false, M || I4); gl.uniform3fv(u('uC'), col); gl.uniform1f(u('uSpec'), spec); gl.bindVertexArray(b.vao); gl.drawArrays(gl.TRIANGLES, 0, b.count); };
+    const draw = (b, col, M, spec = 0.35) => { if (!b || !b.count) return; gl.uniformMatrix4fv(uf.uM, false, M || I4); gl.uniform3fv(uf.uC, col); gl.uniform1f(uf.uSpec, spec); gl.bindVertexArray(b.vao); gl.drawArrays(gl.TRIANGLES, 0, b.count); };
     const R = RX(spinA);
     if (!scene.opt.part && scene.opt.chuck) { draw(buf.chuck, [0.33, 0.36, 0.4], R, 0.2); draw(buf.jaws, [0.45, 0.49, 0.53], R, 0.3); }
     for (let c = 0; c < g.nc; c++) draw(buf['part' + c], light ? [0.66, 0.7, 0.75] : [0.72, 0.76, 0.8], scene.opt.cut ? I4 : R, 0.45);
@@ -374,17 +372,26 @@ const DVIEW = (() => {
     }
     // Achse und Bahn als Linien
     gl.useProgram(progL);
-    const ul = n => gl.getUniformLocation(progL, n);
-    gl.uniformMatrix4fv(ul('uP'), false, P); gl.uniformMatrix4fv(ul('uV'), false, V);
-    const lines = [];
-    lines.push(g.z0 - 20, 0, 0, g.z0 + g.L + 30, 0, 0);
-    gl.uniform3fv(ul('uC'), light ? [0.4, 0.45, 0.5] : [0.55, 0.6, 0.65]);
-    const lb = mkBuf('axis', new Float32Array(lines));
-    gl.bindVertexArray(lb.vao); gl.drawArrays(gl.LINES, 0, lb.count);
-    if (scene.opt.path && !scene.opt.part && scene.moves.length) {
-      const by = {};
-      for (let i = 0; i <= Math.min(scene.upto, scene.moves.length - 1); i++) { const m = scene.moves[i]; const k = m.kind === 'G4' ? 'G1' : m.kind; (by[k] = by[k] || []).push(m.a.z, m.a.r, 0.05, m.b.z, m.b.r, 0.05); }
-      for (const k in by) { gl.uniform3fv(ul('uC'), hexRgb(COL[k] || COL.G1)); const b = mkBuf('path' + k, new Float32Array(by[k])); gl.bindVertexArray(b.vao); gl.drawArrays(gl.LINES, 0, b.count); }
+    gl.uniformMatrix4fv(ul.uP, false, P); gl.uniformMatrix4fv(ul.uV, false, V);
+    const linien = (name, col) => { const b = buf[name]; if (!b || !b.count) return; gl.uniform3fv(ul.uC, col); gl.bindVertexArray(b.vao); gl.drawArrays(gl.LINES, 0, b.count); };
+    if (linienFuer !== g) { mkBuf('axis', new Float32Array([g.z0 - 20, 0, 0, g.z0 + g.L + 30, 0, 0])); linienFuer = g; }
+    linien('axis', light ? [0.4, 0.45, 0.5] : [0.55, 0.6, 0.65]);
+    if (scene.opt.path && !scene.opt.part) {
+      if (bahn.moves !== scene.moves || bahn.upto !== scene.upto) {
+        bahn.moves = scene.moves; bahn.upto = scene.upto;
+        const by = Object.fromEntries(BAHNEN.map(k => [k, []]));
+        for (let i = 0; i <= Math.min(scene.upto, scene.moves.length - 1); i++) { const m = scene.moves[i]; (by[m.kind] || by.G1).push(m.a.z, m.a.r, 0.05, m.b.z, m.b.r, 0.05); }
+        for (const k of BAHNEN) mkBuf('path' + k, new Float32Array(by[k]));
+      }
+      for (const k of BAHNEN) linien('path' + k, hexRgb(COL[k]));
+    }
+    if (scene.opt.contour && !scene.opt.part) {
+      if (bahn.contours !== scene.contours) {
+        bahn.contours = scene.contours; const q = [];
+        for (const c of scene.contours) for (const el of c.els) for (let i = 1; i < el.pts.length; i++) q.push(el.pts[i - 1].z, el.pts[i - 1].r, 0.1, el.pts[i].z, el.pts[i].r, 0.1);
+        mkBuf('kontur', new Float32Array(q));
+      }
+      linien('kontur', hexRgb(COL.contour));
     }
     gl.bindVertexArray(null);
   }
@@ -435,13 +442,13 @@ const DVIEW = (() => {
       if (c.width !== w || c.height !== h) { c.width = w; c.height = h; if (c === c2) v2.fitted = false; }
     }
   }
-  let onHover = null, onPick = null;
+  let onPick = null;
   function bind(c, is3d) {
     const ptrs = new Map();
     let last = null, moved = 0, pinch = 0;
     c.addEventListener('pointerdown', e => { c.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); last = { x: e.clientX, y: e.clientY, b: e.button }; moved = 0; if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = Math.hypot(a.x - b.x, a.y - b.y); } });
     c.addEventListener('pointermove', e => {
-      const rc = c.getBoundingClientRect(), px = e.clientX - rc.left, py = e.clientY - rc.top;
+      const rc = c.getBoundingClientRect();
       if (ptrs.has(e.pointerId)) {
         ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
         if (ptrs.size === 2) {
@@ -462,7 +469,6 @@ const DVIEW = (() => {
           DVIEW.dirty = true;
         }
       }
-      if (onHover) onHover(is3d ? pick3D(px, py) : toWorld(px, py), px, py);
     });
     const up = e => {
       ptrs.delete(e.pointerId);
@@ -471,7 +477,6 @@ const DVIEW = (() => {
       last = null;
     };
     c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
-    c.addEventListener('pointerleave', () => { if (onHover) onHover(null); });
     c.addEventListener('wheel', e => { e.preventDefault(); const rc = c.getBoundingClientRect(); zoom(Math.exp(-e.deltaY * 0.0015), e.clientX - rc.left, e.clientY - rc.top, is3d); DVIEW.dirty = true; }, { passive: false });
     c.addEventListener('dblclick', () => { DVIEW.fit(); });
     c.addEventListener('contextmenu', e => e.preventDefault());
@@ -490,7 +495,7 @@ const DVIEW = (() => {
   }
 
   return {
-    scene, meas, COL, toolColor,
+    scene, COL, toolColor,
     dirty: true, has3D: false,
     init(canvas2d, canvas3d) {
       c2 = canvas2d; c3 = canvas3d;
@@ -503,9 +508,15 @@ const DVIEW = (() => {
     get mode() { return mode; },
     fit() { if (mode === '2d') fit2D(); else fit3D(); this.dirty = true; },
     front() { cam.yaw = 0; cam.pitch = 0; this.dirty = true; },
-    resetGrid() { img = null; chunkGrid = null; chuckFor = null; v2.fitted = false; fit3D(); this.dirty = true; },
+    // neues Werkstück (scene.grid): eingepasst wird nur bei geänderten Rohteilmaßen, sonst bleibt der Ausschnitt stehen
+    resetGrid() {
+      const g = scene.grid, k = [g.R, g.L, g.E].join();
+      img = null; chunkGrid = null; chuckFor = null;
+      if (k !== masse) { masse = k; v2.fitted = false; fit3D(); }
+      this.dirty = true;
+    },
     draw(dt) { resize(); if (mode === '2d') draw2D(); else draw3D(dt); this.dirty = false; },
-    onHover(f) { onHover = f; }, onPick(f) { onPick = f; },
+    onPick(f) { onPick = f; },
     // Bildschirmlage eines Messpunkts (CSS-Pixel)
     project(p) {
       if (mode === '2d' || !p.w) return [X(p.z), Y(p.r)];

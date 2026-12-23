@@ -1,6 +1,11 @@
 /* ===== PAL-Kern: Parser, Interpreter, Rohteil-Modell ===== */
-// Als Funktion abgelegt, damit die Hintergrund-Threads (volumen.js) denselben Kern laden können
+// Als Funktion abgelegt, damit die Hintergrund-Threads (volumen.js) denselben Kern laden können.
+// Zerlegen der Sätze, Programmablauf und Kontur-Geometrie kommen aus js/nc-basis.js (gemeinsam mit dem Drehen).
+if (typeof NC === 'undefined' && typeof module !== 'undefined') globalThis.NC = require('./nc-basis.js');
 const PAL_FACTORY = () => {
+  const { RAD, ABORT, fmt, stripComment, satz, MFUNK } = NC;
+  const G2D = NC.geo('x', 'y', 'z');
+  const { arcSteps, arcSweep, geoPts } = G2D;
   const ADDR = new Set([
     'N', 'G', 'M', 'X', 'Y', 'Z', 'XA', 'YA', 'ZA', 'XI', 'YI', 'ZI', 'I', 'J', 'K', 'IA', 'JA', 'KA', 'R', 'F', 'S', 'T', 'TC', 'TR', 'TL',
     'D', 'DL', 'AS', 'AO', 'O', 'RN', 'RP', 'AP', 'AI', 'L', 'H', 'U', 'WV', 'RR', 'WA', 'WI', 'AR', 'V', 'W', 'LP', 'BP', 'E',
@@ -16,53 +21,7 @@ const PAL_FACTORY = () => {
   const BASE = { slotdrill: 'flat', bore: 'torus', csink: 'center', engrave: 'chamfer', disc: 'tslot' };
   const baseType = tl => BASE[tl.type] || tl.type;
   const HOLE = ['drill', 'tap', 'reamer', 'bore', 'cbore', 'cdrill', 'sdrill'];   // Bohrwerkzeuge ohne seitliche Schneide
-  const fmt = (v, d = 3) => (Math.round(v * 10 ** d) / 10 ** d).toString().replace('.', (typeof globalThis !== 'undefined' && globalThis.PAL_DEC) || ',');
-  const RAD = Math.PI / 180;
-  const ABORT = { abort: true };
-
-  /* ---------- 2D-Vektoren ---------- */
-  const sub = (a, b) => ({ x: a.x - b.x, y: a.y - b.y });
-  const add = (a, b) => ({ x: a.x + b.x, y: a.y + b.y });
-  const mul = (a, k) => ({ x: a.x * k, y: a.y * k });
-  const len = a => Math.hypot(a.x, a.y);
-  const unit = a => { const l = Math.hypot(a.x, a.y) || 1; return { x: a.x / l, y: a.y / l }; };
-  const cross = (a, b) => a.x * b.y - a.y * b.x;
-  const dot = (a, b) => a.x * b.x + a.y * b.y;
-  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-  const p3 = (x, y, z) => ({ x, y, z });
-
-  function stripComment(line) {
-    let out = '', depth = 0;
-    for (const ch of line) {
-      if (ch === '(') { depth++; continue; }
-      if (ch === ')') { if (depth > 0) depth--; continue; }
-      if (depth === 0) { if (ch === ';') break; out += ch; }
-    }
-    return { code: out, unclosed: depth > 0 };
-  }
-
-  function tokenize(code) {
-    const s = code.toUpperCase().replace(/[–−]/g, '-');
-    const words = [];
-    const re = /([A-Z]{1,2})\s*=?\s*([+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+))?/y;
-    let i = 0;
-    while (i < s.length) {
-      while (i < s.length && /\s/.test(s[i])) i++;
-      if (i >= s.length) break;
-      re.lastIndex = i;
-      const m = re.exec(s);
-      if (!m) {
-        const bad = s.slice(i).trim().split(/\s+/)[0];
-        return { error: `Unverständliches Wort „${bad}“ – erwartet wird Adressbuchstabe + Zahl, z. B. X10.` };
-      }
-      if (!ADDR.has(m[1])) {
-        return { error: `Unbekannte Adresse „${m[1]}“ – wird in dieser Version nicht unterstützt.` };
-      }
-      words.push({ a: m[1], v: m[2] === undefined ? NaN : parseFloat(m[2].replace(',', '.')), bare: m[2] === undefined });
-      i = re.lastIndex;
-    }
-    return { words };
-  }
+  const tokenize = NC.zerleger({ addr: ADDR });
 
   const PLANES = {
     17: { ax: ['x', 'y', 'z'], ic: ['I', 'J'], name: 'XY' },
@@ -71,59 +30,12 @@ const PAL_FACTORY = () => {
   };
 
   /* Kreisgeometrie im WKS: liefert Mittelpunkt (in Ebenenachsen), Radius, Endpunkt */
-  function arcGeom(s, e, plane, dir, W, endGiven) {
-    const P = PLANES[plane];
-    const [A, B] = P.ax;
-    const sa = s[A], sb = s[B];
-    let ea = e[A], eb = e[B];
-    const icA = P.ic[0], icB = P.ic[1];
-    const hasR = W.R !== undefined;
-    const hasIJ = [icA, icB, icA + 'A', icB + 'A'].some(k => W[k] !== undefined);
-    let ca, cb;
-    if (hasR && hasIJ) throw `R und ${icA}/${icB} dürfen nicht gemeinsam programmiert werden.`;
-    if (W.AO !== undefined) {
-      if (!hasIJ) throw 'AO (Öffnungswinkel) ist hier nur zusammen mit dem Mittelpunkt ' + icA + '/' + icB + ' bzw. ' + icA + 'A/' + icB + 'A möglich.';
-      if (endGiven) throw 'AO und Endpunkt dürfen nicht gemeinsam programmiert werden.';
-    }
-    if (hasR) {
-      let R = W.R;
-      if (W.O === 2) R = -Math.abs(R);
-      const chord = Math.hypot(ea - sa, eb - sb);
-      if (Math.abs(R) < 1e-9) throw 'Radius R0 ist nicht zulässig.';
-      if (chord < 1e-6) throw 'Vollkreis mit R ist nicht eindeutig – programmiere den Mittelpunkt mit ' + icA + '/' + icB + '.';
-      if (chord > 2 * Math.abs(R) + 1e-4) throw `Radius R${fmt(Math.abs(R))} ist zu klein: Der Abstand Start–Endpunkt beträgt ${fmt(chord)} mm (mindestens R${fmt(chord / 2)} nötig).`;
-      const h = Math.sqrt(Math.max(0, R * R - chord * chord / 4));
-      const mx = (sa + ea) / 2, my = (sb + eb) / 2;
-      const rx = (eb - sb) / chord, ry = -(ea - sa) / chord;
-      const side = (dir === 2 ? 1 : -1) * (R > 0 ? 1 : -1);
-      ca = mx + side * h * rx; cb = my + side * h * ry;
-    } else if (hasIJ) {
-      ca = W[icA + 'A'] !== undefined ? W[icA + 'A'] : sa + (W[icA] || 0);
-      cb = W[icB + 'A'] !== undefined ? W[icB + 'A'] : sb + (W[icB] || 0);
-    } else {
-      throw `Kreismittelpunkt fehlt: ${icA}/${icB} (inkremental vom Startpunkt), ${icA}A/${icB}A (absolut) oder R programmieren.`;
-    }
-    const r0 = Math.hypot(sa - ca, sb - cb);
-    if (r0 < 1e-6) throw 'Kreisradius ist 0 – Mittelpunkt liegt auf dem Startpunkt.';
-    if (W.AO !== undefined) {
-      const a0 = Math.atan2(sb - cb, sa - ca), a1 = a0 + (dir === 2 ? -1 : 1) * W.AO * RAD;
-      ea = ca + r0 * Math.cos(a1); eb = cb + r0 * Math.sin(a1);
-    }
-    const r1 = Math.hypot(ea - ca, eb - cb);
-    if (Math.abs(r0 - r1) > 0.01) throw `Endpunkt liegt nicht auf dem Kreis: Radius am Start ${fmt(r0)} mm, am Ende ${fmt(r1)} mm. ${icA}/${icB} prüfen (inkremental vom Startpunkt).`;
-    return { ca, cb, r: r0, ea, eb, full: Math.hypot(ea - sa, eb - sb) < 1e-6 && W.AO === undefined };
-  }
-
-  function arcSweep(a0, a1, dir) {
-    let sw = dir === 2 ? a0 - a1 : a1 - a0;
-    while (sw <= 1e-9) sw += 2 * Math.PI;
-    while (sw > 2 * Math.PI + 1e-9) sw -= 2 * Math.PI;
-    return sw;
-  }
-  function arcSteps(r, sweep) {
-    const tol = 0.004;
-    const step = Math.min(Math.PI / 36, r > tol ? 2 * Math.acos(1 - tol / r) : Math.PI / 36);
-    return Math.min(3000, Math.max(2, Math.ceil(sweep / step)));
+  function arcGeom(s, e, plane, dir, W) {
+    const { ax: [A, B], ic } = PLANES[plane], da = k => W[k] !== undefined;
+    const mitte = (k, v) => (da(k + 'A') ? W[k + 'A'] : v + (W[k] || 0));
+    const c = ic.some(k => da(k) || da(k + 'A')) ? [mitte(ic[0], s[A]), mitte(ic[1], s[B])] : null;
+    const geg = [A, B].map(a => ['', 'A', 'I'].some(x => da(a.toUpperCase() + x)));
+    return G2D.kreis([s[A], s[B]], [e[A], e[B]], dir, { c, R: W.R, O: W.O, AO: W.AO, AS: W.AS }, geg, ic);
   }
 
   /* Bogen in beliebiger Ebene (WKS) als Punktliste */
@@ -140,118 +52,17 @@ const PAL_FACTORY = () => {
     return pts;
   }
 
-  /* Bogen in XY (Maschinenkoordinaten) aus Geometrieelement */
-  function geoSweep(g) {
-    const a0 = Math.atan2(g.s.y - g.c.y, g.s.x - g.c.x), a1 = Math.atan2(g.e.y - g.c.y, g.e.x - g.c.x);
-    let sw = arcSweep(a0, a1, g.dir);
-    if (g.full && sw > 2 * Math.PI - 1e-6) sw = 2 * Math.PI;
-    return { a0, sw };
-  }
-  function geoPts(g) {
-    if (g.type === 'line') return [{ ...g.s }, { ...g.e }];
-    const { a0, sw } = geoSweep(g);
-    const R = g.R, n = arcSteps(R, sw), sg = g.dir === 2 ? -1 : 1, pts = [];
-    for (let k = 0; k <= n; k++) {
-      const f = k / n, a = a0 + sg * sw * f;
-      pts.push({ x: g.c.x + R * Math.cos(a), y: g.c.y + R * Math.sin(a), z: g.s.z + (g.e.z - g.s.z) * f });
-    }
-    pts[n] = { ...g.e };
-    return pts;
-  }
-  function tanAt(g, atEnd) {
-    if (g.type === 'line') return unit(sub(g.e, g.s));
-    const u = unit(sub(atEnd ? g.e : g.s, g.c));
-    return g.dir === 3 ? { x: -u.y, y: u.x } : { x: u.y, y: -u.x };
-  }
-  const sideN = (t, side) => (side === 41 ? { x: -t.y, y: t.x } : { x: t.y, y: -t.x });
-  const xyLen = g => (g.type === 'line' ? dist(g.s, g.e) : g.R * geoSweep(g).sw);
-
-  /* Äquidistante (Versatz) eines Elements */
-  function offsetGeo(g, r, side, what) {
-    if (g.type === 'line') {
-      const n = sideN(tanAt(g), side);
-      return { ...g, s: { ...g.s, ...add(g.s, mul(n, r)) }, e: { ...g.e, ...add(g.e, mul(n, r)) }, src: g };
-    }
-    const k = ((side === 41) === (g.dir === 3)) ? -1 : 1;
-    const R2 = g.R + k * r;
-    if (R2 <= 1e-6) throw `${what}: Der Radius ${fmt(r)} mm ist größer als der Innenradius R${fmt(g.R)} des Kreisbogens.`;
-    const us = unit(sub(g.s, g.c)), ue = unit(sub(g.e, g.c));
-    return { ...g, R: R2, s: { ...g.s, ...add(g.c, mul(us, R2)) }, e: { ...g.e, ...add(g.c, mul(ue, R2)) }, src: g };
-  }
-  function intersect(o1, o2, P) {
-    const cands = [];
-    const L = o => ({ p: o.s, d: unit(sub(o.e, o.s)) });
-    const lineCircle = (l, c, R) => {
-      const f = sub(l.p, c), b = dot(f, l.d), cc = dot(f, f) - R * R, disc = b * b - cc;
-      if (disc < -1e-9) return [];
-      const sq = Math.sqrt(Math.max(0, disc));
-      return [add(l.p, mul(l.d, -b - sq)), add(l.p, mul(l.d, -b + sq))];
-    };
-    if (o1.type === 'line' && o2.type === 'line') {
-      const a = L(o1), b = L(o2), den = cross(a.d, b.d);
-      if (Math.abs(den) < 1e-12) return null;
-      const t = cross(sub(b.p, a.p), b.d) / den;
-      cands.push(add(a.p, mul(a.d, t)));
-    } else if (o1.type === 'line' || o2.type === 'line') {
-      const l = o1.type === 'line' ? o1 : o2, c = o1.type === 'line' ? o2 : o1;
-      cands.push(...lineCircle(L(l), c.c, c.R));
-    } else {
-      const d = dist(o1.c, o2.c);
-      if (d < 1e-9 || d > o1.R + o2.R + 1e-9 || d < Math.abs(o1.R - o2.R) - 1e-9) return null;
-      const a = (o1.R * o1.R - o2.R * o2.R + d * d) / (2 * d), h = Math.sqrt(Math.max(0, o1.R * o1.R - a * a));
-      const u = unit(sub(o2.c, o1.c)), m = add(o1.c, mul(u, a)), pn = { x: -u.y, y: u.x };
-      cands.push(add(m, mul(pn, h)), add(m, mul(pn, -h)));
-    }
-    if (!cands.length) return null;
-    cands.sort((p, q) => dist(p, P) - dist(q, P));
-    return cands[0];
-  }
-  function footOn(g, X) {
-    if (g.type === 'line') { const t = tanAt(g); return add(g.s, mul(t, dot(sub(X, g.s), t))); }
-    return add(g.c, mul(unit(sub(X, g.c)), g.R));
-  }
-  function pointAlong(g, fromEnd, w) {
-    if (g.type === 'line') { const t = tanAt(g); return fromEnd ? sub(g.e, mul(t, w)) : add(g.s, mul(t, w)); }
-    const base = fromEnd ? g.e : g.s;
-    const a = Math.atan2(base.y - g.c.y, base.x - g.c.x), sg = g.dir === 3 ? 1 : -1;
-    const da = (fromEnd ? -1 : 1) * sg * w / g.R;
-    return { x: g.c.x + g.R * Math.cos(a + da), y: g.c.y + g.R * Math.sin(a + da) };
-  }
-  function checkTrim(g, orig, what) {
-    if (g.type === 'line') {
-      if (dot(sub(g.e, g.s), sub(orig.e, orig.s)) <= 1e-9) throw what;
-    } else {
-      const s1 = geoSweep(g).sw, s0 = geoSweep(orig).sw;
-      if (s1 > s0 + 1e-6) throw what;
-    }
-  }
-
   /* ============ Interpreter ============ */
   function run(program, cfg) {
     const lines = program.split(/\r?\n/);
-    const msgs = [], moves = [], stops = [], contours = [];   // contours: programmierte Kontur bei G41/G42 (vor dem Versatz)
-    const seen = new Set();
-    const msg = (lvl, line, text, key) => {
-      const k = key || (lvl + '|' + line + '|' + text);
-      if (seen.has(k)) return; seen.add(k);
-      msgs.push({ lvl, line, text });
-    };
-    const fail = (ln, text) => { msg('err', ln, text); throw ABORT; };
-
-    // Abschnitte: Hauptprogramm und Unterprogramme %L…
-    const subs = {}, headers = [];
-    lines.forEach((l, i) => {
-      const m = /^\s*%?\s*L\s*(\d+)\s*(\(.*)?$/i.exec(l);
-      if (m) { subs[+m[1]] = i + 1; headers.push(i); }
-    });
-    const sectionEnd = from => { const h = headers.find(x => x >= from); return h === undefined ? lines.length : h; };
-    const sectionStart = ln => { let s = 0; for (const h of headers) if (h < ln) s = h + 1; return s; };
-    const nOf = ln => { const m = /^\s*N\s*(\d+)/i.exec(lines[ln] || ''); return m ? +m[1] : null; };
+    const { msgs, msg, fail } = NC.meldungen();
+    const moves = [], stops = [], contours = [];   // contours: programmierte Kontur bei G41/G42 (vor dem Versatz)
+    const prog = NC.ablauf(lines, { satz: block, msg, fail });
 
     const st = {
       pos: { ...cfg.tcp }, motion: 1, implicitG1: true, plane: 17, abs: true, zp: 'G53',
       sh: { x: 0, y: 0, z: 0 }, phi: 0, mx: 1, my: 1, R: null, sw: null,
-      feedMode: 94, spMode: 97, F: 0, S: 0, spindle: 'M5', coolant: false, tool: -1, preT: null,
+      feedMode: 94, spMode: 97, F: 0, S: 0, spindle: 'M5', coolant: false, tool: -1, preT: null, preTR: undefined, preTL: undefined,
       TR: 0, TL: 0, comp: 40, N: null, pole: null, cycle: null, maxRpm: cfg.maxRpm,
       inch: false, ktz: null, cap: null
     };
@@ -294,7 +105,8 @@ const PAL_FACTORY = () => {
       }
       return st.S;
     };
-    const feedRate = () => (st.feedMode === 94 ? st.F : st.F * rpm());
+    const vorschub = F => (st.feedMode === 94 ? F : F * rpm());      // mm/min aus F (G94: mm/min, G95: mm/U)
+    const feedRate = () => vorschub(st.F);
     const snap = () => ({
       tool: st.tool, spindle: st.spindle, coolant: st.coolant, n: rpm(), F: st.F, S: st.S, feedMode: st.feedMode, spMode: st.spMode,
       plane: st.plane, abs: st.abs, zp: st.zp, frame: frameReal(), comp: st.comp, N: st.N, gmot: st.motion, TR: st.TR, TL: st.TL
@@ -325,194 +137,26 @@ const PAL_FACTORY = () => {
       t += dur;
     }
 
-    /* ---- Konturpuffer (RN, Radiuskorrektur) ---- */
-    let buf = [];
-    const pushEl = el => { buf.push(el); if (st.comp === 40 && !el.rn) flush(); };
-    const forceFlush = (ln, what) => {
-      if (st.comp !== 40) fail(ln, `${what} ist bei aktiver Fräserradiuskorrektur nicht erlaubt – vorher G40 programmieren.`);
-      flush();
-    };
-    function emitGeo(g) {
-      const kind = g.type === 'arc' ? 'G' + g.dir : g.kind;
-      addMove(kind, geoPts(g), kind === 'G0' ? cfg.rapid : g.feed, g.line, {}, g.snap);
-      for (const s of g.stops || []) stops.push({ t, line: s });
-      if (g.dwell) addMove(kind, [{ ...g.e }, { ...g.e }], 0, g.line, { dwell: g.dwell, label: 'Verweilzeit' }, g.snap);
-    }
-    function flush() {
-      if (!buf.length) return;
-      const list = buf; buf = [];
-      // 1) Fasen und Rundungen
-      const out = [];
-      for (let i = 0; i < list.length; i++) {
-        const e1 = list[i];
-        out.push(e1);
-        if (!e1.rn) continue;
-        const e2 = list[i + 1];
-        if (!e2 || xyLen(e2) < 1e-9 || xyLen(e1) < 1e-9 || e1.kind === 'G0' || e2.kind === 'G0') { msg('warn', e1.line, 'RN wird ignoriert: Es folgt kein passendes Konturelement in der XY-Ebene.'); continue; }
-        if (e1.approach || (e1.comp !== 40 && i > 0 && list[i - 1].comp === 40) || (e1.comp !== 40 && i === 0 && !e1.contour)) { msg('warn', e1.line, 'RN im Anfahrsatz wird ignoriert.'); continue; }
-        const t1 = tanAt(e1, true), t2 = tanAt(e2, false), cr = cross(t1, t2);
-        if (Math.abs(cr) < 1e-7) { msg('warn', e1.line, 'RN wird ignoriert: Die Elemente gehen tangential ineinander über.'); continue; }
-        try {
-          if (e1.rn > 0) {
-            const side = cr > 0 ? 41 : 42, rn = e1.rn;
-            const o1 = offsetGeo(e1, rn, side, 'RN'), o2 = offsetGeo(e2, rn, side, 'RN');
-            const X = intersect(o1, o2, e1.e);
-            if (!X) throw 'Verrundung RN' + fmt(rn) + ' ist nicht möglich.';
-            const T1 = footOn(e1, X), T2 = footOn(e2, X);
-            const n1 = { ...e1, e: { ...T1, z: e1.e.z } }, n2s = { ...T2, z: e1.e.z };
-            checkTrim(n1, e1, `Verrundung RN${fmt(rn)} ist zu groß für das Element.`);
-            checkTrim({ ...e2, s: n2s }, e2, `Verrundung RN${fmt(rn)} ist zu groß für das folgende Element.`);
-            e1.e = n1.e; e2.s = n2s;
-            out.push({ ...e1, type: 'arc', kind: 'G' + (cr > 0 ? 3 : 2), s: { ...e1.e }, e: { ...n2s }, c: X, R: rn, dir: cr > 0 ? 3 : 2, full: false, rn: 0, stops: [], dwell: 0 });
-          } else {
-            const w = Math.abs(e1.rn);
-            if (w >= xyLen(e1) - 1e-6 || w >= xyLen(e2) - 1e-6) throw `Fase RN-${fmt(w)} ist länger als ein angrenzendes Element.`;
-            const T1 = pointAlong(e1, true, w), T2 = pointAlong(e2, false, w);
-            e1.e = { ...T1, z: e1.e.z }; e2.s = { ...T2, z: e1.e.z };
-            out.push({ ...e1, type: 'line', kind: 'G1', s: { ...e1.e }, e: { ...e2.s }, rn: 0, stops: [], dwell: 0 });
-          }
-        } catch (er) { if (er === ABORT) throw er; fail(e1.line, String(er)); }
+    /* ---- Kontur: Übergänge RN, Radiuskorrektur, An- und Abfahren (js/nc-basis.js) ---- */
+    const kontur = G2D.kontur({
+      msg, fail, name: 'Fräserradiuskorrektur', radiusName: 'Fräserradius',
+      radius: act => {
+        const tool = cfg.tools[act.snap.tool];
+        if (!tool) msg('warn', act.line, 'Radiuskorrektur ohne Werkzeug – Radius 0.');
+        return Math.max(0, (tool ? tool.D / 2 : 0) + (act.snap.TR || 0));
+      },
+      pruefe: e => { if (e.plane !== 17) fail(e.line, 'Die Fräserradiuskorrektur wird nur in der Ebene G17 unterstützt.'); },
+      kontur: k => contours.push(k),
+      setPos: p => { st.pos = p; },
+      halt: ln => stops.push({ t, line: ln }),
+      emit: g => {
+        const kind = g.type === 'arc' ? 'G' + g.dir : g.kind;
+        addMove(kind, geoPts(g), kind === 'G0' ? cfg.rapid : g.uebergang && g.E > 0 ? g.E : g.feed, g.line, {}, g.snap);
+        for (const ln of g.stops || []) stops.push({ t, line: ln });
+        if (g.dwell) addMove(kind, [{ ...g.e }, { ...g.e }], 0, g.line, { dwell: g.dwell, label: 'Verweilzeit' }, g.snap);
       }
-      // 2) Radiuskorrektur
-      let i = 0;
-      while (i < out.length) {
-        if (out[i].comp === 40) { emitGeo(out[i]); i++; continue; }
-        let j = i; while (j < out.length && out[j].comp !== 40) j++;
-        compRegion(out.slice(i, j), j < out.length ? out[j] : null);
-        i = j < out.length ? j + 1 : j;
-      }
-    }
-
-    function compRegion(reg, dep) {
-      const act = reg[0], side = act.comp;
-      const tool = act.snap.tool >= 0 ? cfg.tools[act.snap.tool] : null;
-      const r = Math.max(0, (tool ? tool.D / 2 : 0) + (act.snap.TR || 0));
-      if (!tool) msg('warn', act.line, 'Radiuskorrektur ohne Werkzeug – Radius 0.');
-      for (const e of reg) {
-        if (e.comp !== side) fail(e.line, 'Wechsel zwischen G41 und G42 ist nur über G40 möglich.');
-        if (e.plane !== 17) fail(e.line, 'Die Fräserradiuskorrektur wird nur in der Ebene G17 unterstützt.');
-      }
-      const contour = reg.slice(1);
-      const xyEl = contour.filter(e => xyLen(e) > 1e-9);
-      contours.push({ side, r, els: xyEl.map(e => ({ line: e.line, pts: geoPts(e) })) });
-      // Versatz
-      const offs = new Map();
-      for (const e of xyEl) {
-        try { offs.set(e, offsetGeo(e, r, side, 'Radiuskorrektur')); } catch (er) { fail(e.line, String(er)); }
-      }
-      // Übergänge
-      const corners = new Map();
-      for (let k = 0; k < xyEl.length - 1; k++) {
-        const e1 = xyEl[k], e2 = xyEl[k + 1], o1 = offs.get(e1), o2 = offs.get(e2);
-        if (dist(o1.e, o2.s) < 1e-6) continue;
-        const t1 = tanAt(e1, true), t2 = tanAt(e2, false), cr = cross(t1, t2);
-        const outer = (side === 41 && cr < 1e-9) || (side === 42 && cr > -1e-9);
-        if (outer) {
-          corners.set(e1, { type: 'arc', kind: 'G' + (side === 41 ? 2 : 3), s: { ...o1.e }, e: { ...o2.s, z: o1.e.z }, c: { x: e1.e.x, y: e1.e.y }, R: r, dir: side === 41 ? 2 : 3, full: false, feed: e2.feed, line: e2.line, snap: e2.snap, stops: [] });
-        } else {
-          const X = intersect(o1, o2, e1.e);
-          if (!X) fail(e2.line, `Konturverletzung: Der Fräserradius ${fmt(r)} mm passt nicht in den Übergang (Zeile ${e1.line + 1} → ${e2.line + 1}).`);
-          o1.e = { ...o1.e, x: X.x, y: X.y }; o2.s = { ...o2.s, x: X.x, y: X.y };
-        }
-      }
-      for (const e of xyEl) {
-        try { checkTrim(offs.get(e), offs.get(e).src, `Konturverletzung: Element ist für den Fräserradius ${fmt(r)} mm zu kurz – das Werkzeug würde die Kontur beschädigen.`); } catch (er) { fail(e.line, String(er)); }
-      }
-      const tanDir = (g, end) => tanAt(g, end);
-      // Anfahren
-      const first = xyEl[0];
-      const actP0 = { ...act.s }, actZ = act.e.z;
-      if (first) {
-        const Q = offs.get(first).s, tq = tanDir(first, false), nq = sideN(tq, side);
-        if (act.approach) approachPath(act, Q, tq, nq, side, actP0, actZ, first.s.z);
-        else emitGeo({ ...act, type: 'line', s: actP0, e: { x: Q.x, y: Q.y, z: actZ } });
-      } else {
-        // keine Kontur: senkrecht zur Anfahrrichtung versetzen
-        if (xyLen(act) > 1e-9) {
-          const n = sideN(tanAt(act), side);
-          emitGeo({ ...act, type: 'line', s: actP0, e: { x: act.e.x + n.x * r, y: act.e.y + n.y * r, z: actZ } });
-        } else emitGeo({ ...act, type: 'line' });
-      }
-      // Kontur
-      let curOff = first ? { ...offs.get(first).s, z: actZ } : null;
-      for (const e of contour) {
-        if (xyLen(e) <= 1e-9) {
-          if (curOff) { emitGeo({ ...e, type: 'line', s: { ...curOff }, e: { x: curOff.x, y: curOff.y, z: e.e.z } }); curOff = { ...curOff, z: e.e.z }; }
-          continue;
-        }
-        const o = offs.get(e);
-        const g = { ...o, s: { ...o.s, z: e.s.z }, e: { ...o.e, z: e.e.z } };
-        if (curOff && dist(curOff, g.s) > 1e-6) emitGeo({ ...e, type: 'line', kind: 'G1', s: { ...curOff }, e: { ...g.s } });
-        emitGeo(g);
-        curOff = { ...g.e };
-        const c = corners.get(e);
-        if (c) { c.s = { ...curOff }; c.e = { ...c.e, z: curOff.z }; emitGeo(c); curOff = { ...c.e }; }
-      }
-      // Abfahren
-      if (!dep) { if (reg.length) msg('warn', reg[reg.length - 1].line, 'Radiuskorrektur wird nicht mit G40 abgewählt.', 'noG40'); st.pos = curOff ? { ...curOff } : st.pos; return; }
-      const last = xyEl[xyEl.length - 1];
-      const E = curOff || { ...dep.s };
-      if (dep.depart && last) {
-        departPath(dep, E, tanDir(last, true), sideN(tanDir(last, true), side), side);
-      } else {
-        emitGeo({ ...dep, type: 'line', s: { ...E }, e: { ...dep.e } });
-        st.pos = { ...dep.e };
-      }
-    }
-
-    function approachPath(act, Q, t, n, side, p0, zT, zContour) {
-      const a = act.approach, feed = act.feed, sn = act.snap, ln = act.line, dirA = side === 41 ? 3 : 2;
-      let S, geo;
-      if (a.g === 45) {
-        if (!(a.DL > 0)) fail(ln, 'G45: Länge DL der Anfahrbewegung fehlt.');
-        S = sub(Q, mul(t, a.DL)); geo = { type: 'line', kind: 'G1' };
-      } else {
-        if (!(a.RR > 0)) fail(ln, `G${a.g}: Radius RR fehlt.`);
-        const C = add(Q, mul(n, a.RR));
-        S = a.g === 46 ? sub(C, mul(t, a.RR)) : add(Q, mul(n, 2 * a.RR));
-        geo = { type: 'arc', c: C, R: a.RR, dir: dirA, full: false };
-      }
-      const base = { line: ln, snap: sn, feed, comp: act.comp, stops: [] };
-      const zWV = a.WV !== undefined ? a.WV : null;
-      const zTravel = zWV !== null ? Math.max(p0.z, zWV) : p0.z;
-      let cur = { ...p0 };
-      const go = (kind, to, f) => { emitGeo({ ...base, type: 'line', kind, s: { ...cur }, e: { ...to }, feed: f }); cur = { ...to }; };
-      if (cur.z < zTravel - 1e-9) go('G0', { ...cur, z: zTravel });
-      go('G0', { x: S.x, y: S.y, z: zTravel });
-      if (zWV !== null && zTravel > zWV + 1e-9) go('G0', { x: S.x, y: S.y, z: zWV });
-      if (a.O === 2) {
-        emitGeo({ ...base, ...geo, s: { ...cur }, e: { x: Q.x, y: Q.y, z: zT } });
-      } else {
-        if (Math.abs(cur.z - zT) > 1e-9) go('G1', { x: S.x, y: S.y, z: zT }, act.E || feed);
-        emitGeo({ ...base, ...geo, s: { ...cur }, e: { x: Q.x, y: Q.y, z: zT } });
-      }
-      for (const s of act.stops || []) stops.push({ t, line: s });
-    }
-    function departPath(dep, E, t, n, side) {
-      const a = dep.depart, ln = dep.line, sn = dep.snap, feed = dep.feed || act0Feed(dep), dirA = side === 41 ? 3 : 2;
-      let F, geo;
-      if (a.g === 45) {
-        if (!(a.DL > 0)) fail(ln, 'G45: Länge DL der Abfahrbewegung fehlt.');
-        F = add(E, mul(t, a.DL)); geo = { type: 'line', kind: 'G1' };
-      } else {
-        if (!(a.RR > 0)) fail(ln, `G${a.g}: Radius RR fehlt.`);
-        const C = add(E, mul(n, a.RR));
-        F = a.g === 46 ? add(C, mul(t, a.RR)) : add(E, mul(n, 2 * a.RR));
-        geo = { type: 'arc', c: C, R: a.RR, dir: dirA, full: false };
-      }
-      const base = { line: ln, snap: sn, feed, comp: 40, stops: [] };
-      const zUp = a.WV !== undefined ? a.WV : (dep.zGiven ? dep.e.z : null);
-      if (a.O === 2 && zUp !== null) {
-        emitGeo({ ...base, ...geo, s: { ...E }, e: { x: F.x, y: F.y, z: zUp } });
-        st.pos = { x: F.x, y: F.y, z: zUp };
-      } else {
-        emitGeo({ ...base, ...geo, s: { ...E }, e: { x: F.x, y: F.y, z: E.z } });
-        st.pos = { x: F.x, y: F.y, z: E.z };
-        if (zUp !== null && zUp > E.z + 1e-9) { emitGeo({ ...base, type: 'line', kind: 'G0', s: { ...st.pos }, e: { ...st.pos, z: zUp } }); st.pos = { ...st.pos, z: zUp }; }
-      }
-      for (const s of dep.stops || []) stops.push({ t, line: s });
-    }
-    const act0Feed = () => feedRate();
+    });
+    const forceFlush = (ln, what) => kontur.abschliessen(st.comp, ln, what);
 
     /* ---- Zyklen ---- */
     function cycleRun(ln, calls) {
@@ -554,7 +198,7 @@ const PAL_FACTORY = () => {
         if (cur2.z < zTravel - 1e-9) go('G0', { ...cur2, z: zTravel });
         go('G0', { x: p.x, y: p.y, z: zTravel });
         if (zTravel > zSafe + 1e-9) go('G0', { x: p.x, y: p.y, z: zSafe });
-        const ctx = { p, ar: p.ar || 0, zS, zSafe, zBot, vf, tl, ln, cl, go };
+        const ctx = { p, ar: p.ar || 0, zS, zSafe, zBot, vf, ve: W.E > 0 ? vorschub(W.E) : vf, tl, ln, cl, go };
         cycleBody(c.g, W, ctx);
         const lastCall = idx === calls.length - 1;
         const up = lastCall || p.betweenRet ? zRet : zSafe;
@@ -571,7 +215,7 @@ const PAL_FACTORY = () => {
         case 82: case 83: {
           const D = W.D;
           if (!(D > 0)) fail(cl, `G${g}: Zustelltiefe D fehlt.`);
-          const E = W.E > 0 ? W.E : vf, DR = W.DR || 0, DM = W.DM > 0 ? W.DM : 0.1 * D, VB = W.VB > 0 ? W.VB : 1;
+          const E = cx.ve, DR = W.DR || 0, DM = W.DM > 0 ? W.DM : 0.1 * D, VB = W.VB > 0 ? W.VB : 1;
           let z = Math.min(zS, zSafe), step = D, first = true;
           // G82: nach jeder Zustellung Verweilzeit (Voreinstellung 1 Umdrehung); U mit O1 in Sekunden, sonst in Umdrehungen
           const n82 = rpm(), dw = g !== 82 ? 0 : (W.U > 0 ? (W.O === 1 ? W.U : (n82 > 0 ? W.U * 60 / n82 : 0)) : (n82 > 0 ? 60 / n82 : 0));
@@ -605,7 +249,7 @@ const PAL_FACTORY = () => {
           st.spindle = sp0;
           break;
         }
-        case 85: go('G1', at(zBot), vf); go('G1', at(zSafe), W.E > 0 ? W.E : vf); break;
+        case 85: go('G1', at(zBot), vf); go('G1', at(zSafe), cx.ve); break;
         case 86: {
           go('G1', at(zBot), vf);
           const sp0 = st.spindle; st.spindle = 'M5';
@@ -692,7 +336,7 @@ const PAL_FACTORY = () => {
       const rtT = tl.D / 2, rt = Math.max(0.05, rtT + (st.TR || 0)), step = Math.max(0.2, 0.7 * tl.D);   // TR: Radiuswert der Steuerung (Aufmaß bzw. Passmaß)
       if (HOLE.includes(tl.type) || ((baseType(tl) === 'chamfer' || baseType(tl) === 'center') && W.QM !== -1))   // Fasen (QM−1) auch mit NC-Anbohrer
         msg('warn', cx.ln, `T${tl.nr} ist ein ${TOOLNAME[tl.type]} – Taschen und Nuten fräst man mit einem Schaftfräser. Wegen der Werkzeugspitze bleibt der Boden uneben und wirkt weniger tief.`, 'pkt' + cx.ln + '_' + tl.nr);
-      const AK = W.AK || 0, AL = W.AL || 0, E = W.E > 0 ? W.E : vf;
+      const AK = W.AK || 0, AL = W.AL || 0, E = cx.ve;
       const H = W.H === undefined ? 1 : W.H;
       if (![1, 4, 14].includes(H)) fail(cl, `H${H} ist hier nicht zulässig (H1 Schruppen, H4 Schlichten, H14 beides).`);
       const D = W.D > 0 ? W.D : (zS - zBot);
@@ -946,14 +590,12 @@ const PAL_FACTORY = () => {
       }
     }
 
-    /* ---- Satzverarbeitung ---- */
-
     /* ================= Konturtaschenzyklus G34 … G39 ================= */
     function rectPts(cx, cy, L, B, rn, ar) {
-      const a = L / 2, b = B / 2, r = Math.max(0, Math.min(rn, a, b)), pts = [];
-      const corner = (ox, oy, a0) => { const n = r > 0 ? Math.max(6, Math.ceil(r * 2)) : 0; if (!n) { pts.push({ x: ox + Math.sign(Math.cos(a0 + Math.PI / 4)) * 0, y: 0, c: [ox, oy] }); return; } for (let k = 0; k <= n; k++) { const t = a0 + k / n * Math.PI / 2; pts.push({ x: ox + r * Math.cos(t), y: oy + r * Math.sin(t) }); } };
-      if (r > 0) { corner(a - r, b - r, 0); corner(-a + r, b - r, Math.PI / 2); corner(-a + r, -b + r, Math.PI); corner(a - r, -b + r, 1.5 * Math.PI); }
-      else { pts.length = 0; pts.push({ x: a, y: b }, { x: -a, y: b }, { x: -a, y: -b }, { x: a, y: -b }); }
+      const a = L / 2, b = B / 2, r = Math.max(0, Math.min(rn, a, b)), n = r > 0 ? Math.max(6, Math.ceil(r * 2)) : 0, pts = [];
+      [[1, 1], [-1, 1], [-1, -1], [1, -1]].forEach(([sx, sy], q) => {
+        for (let k = 0; k <= n; k++) { const w = (q + (n ? k / n : 0)) * Math.PI / 2; pts.push(n ? { x: sx * (a - r) + r * Math.cos(w), y: sy * (b - r) + r * Math.sin(w) } : { x: sx * a, y: sy * b }); }
+      });
       const c = Math.cos(ar * RAD), sn = Math.sin(ar * RAD);
       return pts.map(q => ({ x: cx + c * q.x - sn * q.y, y: cy + sn * q.x + c * q.y }));
     }
@@ -992,7 +634,7 @@ const PAL_FACTORY = () => {
       let el;
       if (cp.mot === 2 || cp.mot === 3) {
         let gg;
-        try { gg = arcGeom(s0, tgt, 17, cp.mot, W, any); } catch (e) { fail(ln, String(e)); }
+        try { gg = arcGeom(s0, tgt, 17, cp.mot, W); } catch (e) { fail(ln, String(e)); }
         el = { type: 'arc', kind: 'G' + cp.mot, s: s0, e: { x: gg.ea, y: gg.eb, z: 0 }, c: { x: gg.ca, y: gg.cb }, R: gg.r, dir: cp.mot, full: gg.full, line: ln };
       } else {
         if (Math.hypot(tgt.x - cur.x, tgt.y - cur.y) < 1e-9) return undefined;
@@ -1012,37 +654,9 @@ const PAL_FACTORY = () => {
       }
       if (cp.els.length === 1 && cp.els[0].type === 'line') fail(ln, 'G80: Eine geschlossene Kontur braucht mindestens drei Punkte bzw. einen Kreisbogen.');
       if (cp.rnStart) cp.els[cp.els.length - 1].rn = cp.rnStart;   // RN am Startpunkt: Ecke zwischen letztem und erstem Element
-      // RN: Rundung (+) bzw. Fase (−) zwischen zwei Elementen – auch über den Start-/Endpunkt hinweg (geschlossene Kontur)
-      const els = cp.els, n = els.length, out = [];
-      const ins = new Map();
-      for (let i = 0; i < n; i++) {
-        const e1 = els[i]; if (!e1.rn) continue;
-        const e2 = els[(i + 1) % n];
-        if (n < 2) { msg('warn', e1.line, 'RN wird ignoriert: Es folgt kein weiteres Konturelement.'); continue; }
-        const t1 = tanAt(e1, true), t2 = tanAt(e2, false), cr = cross(t1, t2);
-        if (Math.abs(cr) < 1e-7) { msg('warn', e1.line, 'RN wird ignoriert: Die Elemente gehen tangential ineinander über.'); continue; }
-        try {
-          if (e1.rn > 0) {
-            const side = cr > 0 ? 41 : 42, rn = e1.rn;
-            const X = intersect(offsetGeo(e1, rn, side, 'RN'), offsetGeo(e2, rn, side, 'RN'), e1.e);
-            if (!X) throw 'Verrundung RN' + fmt(rn) + ' ist nicht möglich.';
-            const T1 = footOn(e1, X), T2 = footOn(e2, X);
-            checkTrim({ ...e1, e: { ...T1, z: 0 } }, e1, `Verrundung RN${fmt(rn)} ist zu groß für das Element.`);
-            checkTrim({ ...e2, s: { ...T2, z: 0 } }, e2, `Verrundung RN${fmt(rn)} ist zu groß für das folgende Element.`);
-            e1.e = { ...T1, z: 0 }; e2.s = { ...T2, z: 0 };
-            ins.set(i, { type: 'arc', s: { ...e1.e }, e: { ...e2.s }, c: X, R: rn, dir: cr > 0 ? 3 : 2, full: false });
-          } else {
-            const w = Math.abs(e1.rn);
-            if (w >= xyLen(e1) - 1e-6 || w >= xyLen(e2) - 1e-6) throw `Fase RN-${fmt(w)} ist länger als ein angrenzendes Element.`;
-            const T1 = pointAlong(e1, true, w), T2 = pointAlong(e2, false, w);
-            e1.e = { ...T1, z: 0 }; e2.s = { ...T2, z: 0 };
-            ins.set(i, { type: 'line', s: { ...e1.e }, e: { ...e2.s } });
-          }
-        } catch (er) { if (er === ABORT) throw er; fail(e1.line, String(er)); }
-      }
-      for (let i = 0; i < n; i++) { out.push(els[i]); if (ins.has(i)) out.push(ins.get(i)); }
+      // RN auch über den Start-/Endpunkt hinweg (geschlossene Kontur)
       const pts = [];
-      for (const g of out) { const q = geoPts(g); for (let k = 0; k < q.length - 1; k++) pts.push({ x: q[k].x, y: q[k].y }); }
+      for (const g of G2D.uebergaenge(cp.els, { zu: true, msg, fail })) { const q = geoPts(g); for (let k = 0; k < q.length - 1; k++) pts.push({ x: q[k].x, y: q[k].y }); }
       st.ktz.cont.push({ H: cp.H, pts, line: cp.line, ZI: cp.ZI, ZA: cp.ZA });
       st.cap = null;
     }
@@ -1214,7 +828,7 @@ const PAL_FACTORY = () => {
         const r = tl.D / 2 + (st.TR || 0);   // TR: Korrektur des Radius → Bahn weiter innen/außen (Passmaßfräsen)
         if (tc.RM !== undefined) msg('info', tc.line, 'RM (Mindestradius der HSC-Bahnen) wirkt im Simulator nicht – trochoidales Fräsen ist nicht umgesetzt.', 'ktzrm');
         const rev = (tc.Q === 2) !== (st.spindle === 'M4');   // Q1 Gleichlauf, Q2 Gegenlauf; M4 kehrt die Richtung um
-        return { tl, r, vf, ve: tc.E > 0 ? tc.E : vf, O: tc.O === 2 ? 2 : 1, RH: tc.RH > 0 ? tc.RH : 0.75 * tl.D / 2, DH: tc.DH > 0 ? tc.DH : 0.5 * tl.D / 2, rev, tl0: st.TL || 0 };
+        return { tl, r, vf, ve: tc.E > 0 ? vorschub(tc.E) : vf, O: tc.O === 2 ? 2 : 1, RH: tc.RH > 0 ? tc.RH : 0.75 * tl.D / 2, DH: tc.DH > 0 ? tc.DH : 0.5 * tl.D / 2, rev, tl0: st.TL || 0 };
       };
       const segOk = (F, a, b, o) => { const L = Math.hypot(b.x - a.x, b.y - a.y), n = Math.max(2, Math.ceil(L / F.h)); for (let k = 0; k <= n; k++) if (F.at(a.x + (b.x - a.x) * k / n, a.y + (b.y - a.y) * k / n) < o - F.h) return false; return true; };
       let drilled = null, pinUsed = false;     // vorgebohrte Punkte (G34 T …), Eintauchpunkt genutzt
@@ -1385,6 +999,8 @@ const PAL_FACTORY = () => {
       if (pe.z < zRet - 1e-9) go('G0', { ...pe, z: zRet });
     }
 
+    /* ================= Satzverarbeitung ================= */
+    const schalten = o => { if (!o) return; if (o.spin !== undefined) st.spindle = o.spin ? 'M' + o.spin : 'M5'; if (o.cool !== undefined) st.coolant = o.cool; };
     function block(ln) {
       const raw = lines[ln];
       const trimmed = raw.trim();
@@ -1395,21 +1011,10 @@ const PAL_FACTORY = () => {
       const tk = tokenize(code);
       if (tk.error) fail(ln, tk.error);
       executed.add(ln); lastLine = ln;
-      const W = {}; const gs = [], ms = [], Ns = [];
-      let gIdx = -1;
-      tk.words.forEach((w, i) => {
-        if (w.a === 'G') { gs.push(w.v); if (gIdx < 0) gIdx = i; }
-        else if (w.a === 'M') ms.push(w.v);
-        else if (w.a === 'N') Ns.push({ v: w.v, i });
-        else if (W[w.a] !== undefined && !(w.a === 'H')) fail(ln, `Adresse ${w.a} ist im Satz doppelt programmiert.`);
-        else W[w.a] = w.v;
-      });
-      for (const w of tk.words) if (w.bare && !(gs.includes(66) && (w.a === 'X' || w.a === 'Y'))) fail(ln, `Bei Adresse ${w.a} fehlt der Zahlenwert.`);
-      const is23 = gs.includes(23);
-      if (Ns.length) {
-        if (!is23 && Ns.length > 1) fail(ln, 'Adresse N ist im Satz doppelt programmiert.');
-        if (!is23 || Ns[0].i < gIdx) st.N = Ns[0].v;
-      }
+      let S;
+      try { S = satz(tk.words, (g, a) => g.includes(66) && (a === 'X' || a === 'Y')); } catch (e) { fail(ln, String(e)); }
+      const { W, gs, ms, Ns } = S;
+      if (Ns.length && (!gs.includes(23) || Ns[0].i < S.gIdx)) st.N = Ns[0].v;
 
       // ---- G70 / G71: Maßeinheit Zoll / Millimeter (intern wird immer in mm gerechnet)
       if (gs.includes(70) && gs.includes(71)) fail(ln, 'G70 und G71 widersprechen sich.');
@@ -1423,7 +1028,6 @@ const PAL_FACTORY = () => {
       // ---- G-Funktionen
       let motion = null, zp = null, special = [];
       for (const g of gs) {
-        if (!Number.isInteger(g)) fail(ln, `G${fmt(g)} ist keine gültige G-Funktion.`);
         switch (g) {
           case 0: case 1: case 2: case 3: case 10: case 11: case 12: case 13:
             if (motion !== null) fail(ln, `Mehrere Wegbedingungen im Satz (G${motion} und G${g}).`);
@@ -1448,7 +1052,7 @@ const PAL_FACTORY = () => {
           case 87: case 88: special.push(g); break;
           case 89: fail(ln, 'G89 (Außengewindefräszyklus) wird in dieser Version noch nicht unterstützt.'); break;
           case 51: special.push(g); break;
-          case 61: case 62: case 63: fail(ln, `G${g} wird in dieser Version nicht unterstützt.`); break;
+          case 49: fail(ln, 'G49 (Konturfräsen, seit 2024 im PAL-Umfang) wird in dieser Version noch nicht unterstützt – Kontur mit G41/G42 programmieren.'); break;
           default: fail(ln, `G${g} wird in dieser Version nicht unterstützt.`);
         }
       }
@@ -1653,7 +1257,6 @@ const PAL_FACTORY = () => {
       if (W.S !== undefined) { if (W.S < 0) fail(ln, 'Negative Drehzahl S ist nicht zulässig.'); st.S = W.S; }
 
       // ---- M-Funktionen vor der Bewegung
-      for (const m of ms) if (!Number.isInteger(m) || ![0, 1, 2, 3, 4, 5, 6, 8, 9, 13, 14, 15, 17, 30, 60].includes(m)) fail(ln, `M${fmt(m)} wird in dieser Version nicht unterstützt.`);
       if (ms.includes(6)) {
         forceFlush(ln, 'Ein Werkzeugwechsel');
         if (st.preT === null) fail(ln, 'M6 ohne Werkzeugvorwahl – programmiere z. B. T1 M6.');
@@ -1672,20 +1275,15 @@ const PAL_FACTORY = () => {
         st.preTR = st.preTL = undefined;
       }
       if (ms.includes(60)) msg('info', ln, 'M60: konstanter Vorschub – das ist auch die Grundeinstellung des Simulators.', 'm60');
-      for (const m of ms) {
-        if (m === 3) st.spindle = 'M3';
-        if (m === 4 && cycDef !== 84) st.spindle = 'M4';
-        if (m === 13) { st.spindle = 'M3'; st.coolant = true; }
-        if (m === 14) { st.spindle = 'M4'; st.coolant = true; }
-        if (m === 8) st.coolant = true;
-      }
+      // G84: M3/M4 im Zyklussatz ist die Drehrichtung des Gewindes und schaltet die Spindel nicht ein
+      for (const m of ms) if (cycDef !== 84 || (m !== 3 && m !== 4)) schalten(MFUNK.vor[m]);
       if (st.spMode === 96 && rpm() >= st.maxRpm - 1e-6 && st.S > 0) msg('warn', ln, `G96: Die Drehzahl wird auf die Höchstdrehzahl ${st.maxRpm} 1/min begrenzt.`, 'maxrpm');
 
       // ---- Sonderfunktionen
       if (has(4)) {
-        if (!(W.U > 0)) fail(ln, 'G4: Verweilzeit U (in Sekunden) fehlt.');
-        if (buf.length) buf[buf.length - 1].dwell = (buf[buf.length - 1].dwell || 0) + W.U;
-        else addMove('G1', [{ ...st.pos }, { ...st.pos }], 0, ln, { dwell: W.U, label: 'Verweilzeit' });
+        let sek; try { sek = NC.verweilzeit(W, rpm()); } catch (e) { fail(ln, String(e)); }
+        const e = kontur.letztes();
+        if (e) e.dwell += sek; else addMove('G1', [{ ...st.pos }, { ...st.pos }], 0, ln, { dwell: sek, label: 'Verweilzeit' });
       }
       if (has(14)) {
         forceFlush(ln, 'G14');
@@ -1797,7 +1395,7 @@ const PAL_FACTORY = () => {
           else if (W[U] !== undefined) tgt[ax] = st.abs ? W[U] : cur[ax] + W[U];
         }
         const PL = PLANES[st.plane], [A, B] = PL.ax;
-        const endGiven = [A, B].some(ax => ['', 'A', 'I'].some(s => W[ax.toUpperCase() + s] !== undefined));
+        const geg = ax => ['', 'A', 'I'].some(s => W[ax.toUpperCase() + s] !== undefined), endGiven = geg(A) || geg(B);
         let mot = st.motion;
         // Polarkoordinaten
         if (mot >= 10) {
@@ -1823,14 +1421,8 @@ const PAL_FACTORY = () => {
           }
           mot = mot - 10;
         } else if (hasDAS && (mot === 0 || mot === 1)) {
-          // Länge D und Anstiegswinkel AS
-          const ca = W.AS !== undefined ? Math.cos(W.AS * RAD) : null, sa = W.AS !== undefined ? Math.sin(W.AS * RAD) : null;
-          const gx = ['X', 'XA', 'XI'].some(k => W[k] !== undefined), gy = ['Y', 'YA', 'YI'].some(k => W[k] !== undefined);
-          if (W.D !== undefined && W.AS !== undefined && !gx && !gy) { tgt[A] = cur[A] + W.D * ca; tgt[B] = cur[B] + W.D * sa; }
-          else if (W.AS !== undefined && gx && !gy) { if (Math.abs(ca) < 1e-9) fail(ln, 'AS 90° mit X-Angabe ist nicht eindeutig.'); tgt[B] = cur[B] + (tgt[A] - cur[A]) * sa / ca; }
-          else if (W.AS !== undefined && gy && !gx) { if (Math.abs(sa) < 1e-9) fail(ln, 'AS 0° mit Y-Angabe ist nicht eindeutig.'); tgt[A] = cur[A] + (tgt[B] - cur[B]) * ca / sa; }
-          else if (W.D !== undefined && W.AS === undefined) fail(ln, 'Länge D ist nur zusammen mit dem Anstiegswinkel AS eindeutig.');
-          else if (W.AS !== undefined && gx && gy) fail(ln, 'AS zusätzlich zu X und Y ist überbestimmt.');
+          // Länge D und/oder Anstiegswinkel AS
+          try { [tgt[A], tgt[B]] = G2D.strecke([cur[A], cur[B]], [tgt[A], tgt[B]], W.D, W.AS, [A, B].map(geg), [A.toUpperCase(), B.toUpperCase()]); } catch (e) { fail(ln, String(e)); }
         }
         // Element bauen
         const sn = snap();
@@ -1844,12 +1436,12 @@ const PAL_FACTORY = () => {
         const rn = W.RN;
         if (rn !== undefined && st.plane !== 17) msg('warn', ln, 'RN wird nur in der Ebene G17 ausgeführt.');
         const ap = apdep !== undefined ? { g: apdep, DL: W.DL, RR: W.RR, WV: W.WV !== undefined ? frame().oz + W.WV : undefined, O: W.O || 1 } : null;
-        if (ap && st.comp === 40 && buf.every(e => e.comp === 40)) fail(ln, `G${apdep} (tangentiales An-/Abfahren) braucht eine Radiuskorrektur: Anfahren mit G41/G42, Abfahren mit G40.`);
+        if (ap && st.comp === 40 && !kontur.korrigiert()) fail(ln, `G${apdep} (tangentiales An-/Abfahren) braucht eine Radiuskorrektur: Anfahren mit G41/G42, Abfahren mit G40.`);
         const s0 = toM(cur);
         let el;
         if (mot === 2 || mot === 3) {
           let gg;
-          try { gg = arcGeom(cur, tgt, st.plane, mot, W, endGiven); } catch (e) { fail(ln, String(e)); }
+          try { gg = arcGeom(cur, tgt, st.plane, mot, W); } catch (e) { fail(ln, String(e)); }
           if (W.__full) gg.full = true;
           const pc = {}; pc[A] = gg.ca; pc[B] = gg.cb; pc[PL.ax[2]] = 0;
           const endW = { ...tgt }; endW[A] = gg.ea; endW[B] = gg.eb;
@@ -1876,10 +1468,10 @@ const PAL_FACTORY = () => {
           }
         }
         if (el) {
-          Object.assign(el, { feed: vf, line: ln, snap: sn, comp: compSide, plane: st.plane, rn: rn || 0, stops: [], dwell: 0, E: W.E, zGiven: ['Z', 'ZA', 'ZI'].some(k => W[k] !== undefined) });
+          Object.assign(el, { feed: vf, line: ln, snap: sn, comp: compSide, plane: st.plane, rn: rn || 0, stops: [], dwell: 0, E: vorschub(W.E), zGiven: geg('z') });
           if (ap) { if (st.comp === 40) el.depart = ap; else el.approach = ap; }
           st.pos = el.e;
-          pushEl(el);
+          kontur.push(el, st.comp);
         }
       } else if (hasArcW) {
         msg('warn', ln, 'I/J/K/R ohne G2/G3 werden ignoriert.');
@@ -1887,65 +1479,29 @@ const PAL_FACTORY = () => {
 
       // ---- M-Funktionen nach der Bewegung
       for (const m of ms) {
-        if (m === 5) st.spindle = 'M5';
-        if (m === 9) st.coolant = false;
-        if (m === 15) { st.spindle = 'M5'; st.coolant = false; }
-        if (m === 0) { if (buf.length) buf[buf.length - 1].stops.push(ln); else stops.push({ t, line: ln }); }
+        schalten(MFUNK.nach[m]);
+        if (m === 0) { const e = kontur.letztes(); if (e) e.stops.push(ln); else stops.push({ t, line: ln }); }
         if (m === 1) msg('info', ln, 'M1 (wahlweiser Halt) wird im Simulator übergangen.', 'm1');
       }
 
       // ---- Programmsteuerung
-      if (has(22)) {
-        if (!(W.L >= 0)) fail(ln, 'G22: Unterprogrammnummer L fehlt.');
-        if (subs[W.L] === undefined) fail(ln, `Unterprogramm L${W.L} nicht gefunden. Lege es unterhalb des Hauptprogramms mit einer Kopfzeile %L${W.L} an und beende es mit M17.`);
-        const H = W.H > 0 ? W.H : 1;
-        for (let k = 0; k < H; k++) { const r = exec(subs[W.L], sectionEnd(subs[W.L]), 'sub', ln); if (r === 'end') return 'end'; }
-      }
-      if (has(23)) {
-        const rng = Ns.filter(n => n.i > gIdx).map(n => n.v);
-        if (rng.length !== 2) fail(ln, 'G23: Start- und Endsatznummer angeben, z. B. G23 N20 N50.');
-        const s0 = sectionStart(ln), s1 = sectionEnd(s0);
-        let la = -1, lb = -1;
-        for (let k = s0; k < s1; k++) { const n = nOf(k); if (n === rng[0] && la < 0) la = k; if (n === rng[1] && lb < 0) lb = k; }
-        if (la < 0 || lb < 0) fail(ln, `G23: Satznummer N${la < 0 ? rng[0] : rng[1]} nicht gefunden.`);
-        if (lb < la) fail(ln, 'G23: Die Endsatznummer liegt vor der Startsatznummer.');
-        if (ln >= la && ln <= lb) fail(ln, 'G23 darf sich nicht selbst wiederholen.');
-        const H = W.H > 0 ? W.H : 1;
-        for (let k = 0; k < H; k++) { const r = exec(la, lb + 1, 'rep', ln); if (r === 'end') return 'end'; }
-      }
+      if (has(22) && prog.unterprogramm(ln, W) === 'end') return 'end';
+      if (has(23) && prog.wiederholung(ln, S) === 'end') return 'end';
       if (ms.includes(17)) return 'ret';
       if (ms.includes(30) || ms.includes(2)) return 'end';
       return undefined;
     }
 
-    let depth = 0;
-    function exec(from, to, kind, callLn) {
-      if (++depth > 12) fail(callLn, 'Zu tiefe Verschachtelung von Unterprogrammen/Wiederholungen.');
-      try {
-        for (let ln = from; ln < to; ln++) {
-          const r = block(ln);
-          if (r === 'end') { ended = true; return 'end'; }
-          if (r === 'ret') {
-            if (kind === 'sub') return 'ret';
-            if (kind === 'main') { msg('warn', ln, 'M17 (Unterprogrammende) im Hauptprogramm.'); }
-          }
-        }
-        if (kind === 'sub') msg('warn', callLn, 'Unterprogramm endet ohne M17.', 'nom17' + callLn);
-        return undefined;
-      } finally { depth--; }
-    }
-
     let aborted = false;
     try {
-      exec(0, headers.length ? headers[0] : lines.length, 'main', 0);
+      ended = prog.haupt() === 'end';
       if (!ended && executed.size > 0) msg('warn', null, 'Programmende M30 fehlt.');
-      if (st.comp !== 40) msg('warn', null, 'Radiuskorrektur am Programmende nicht mit G40 abgewählt.');
-      st.comp = 40;
-      flush();
+      if (st.comp !== 40 && kontur.leer()) msg('warn', null, 'Radiuskorrektur am Programmende nicht mit G40 abgewählt.');
+      kontur.flush();
     } catch (e) {
-      if (e !== ABORT) { msg('err', null, 'Interner Fehler: ' + (e && e.message ? e.message : e)); }
+      if (e !== ABORT) msg('err', null, 'Interner Fehler: ' + (e && e.message ? e.message : e));
       aborted = true;
-      try { buf = buf.filter(x => x.comp === 40); st.comp = 40; flush(); } catch (e2) { /* Rest verwerfen */ }
+      const n = msgs.length; kontur.rest(); msgs.length = n;     // Folgemeldungen der unvollständigen Kontur weglassen
       msg('info', null, 'Die Simulation läuft bis zum fehlerhaften Satz.');
     }
     return { moves, msgs, stops: stops.sort((a, b) => a.t - b.t), total: t, aborted, blocks: executed.size, lastLine, threads, contours };
@@ -2362,22 +1918,8 @@ const PAL_FACTORY = () => {
     const box = (rho, h, r, h0, h1) => Math.max(rho - r, Math.abs(h - (h0 + h1) / 2) - (h1 - h0) / 2);
     let f;
     const ty = baseType(t);
-    if (['cbore', 'cdrill', 'sdrill', 'qround', 'taper', 'disc'].includes(t.type) || faceK(t)) {
-      // Profil aus der Werkzeugkontur: Radius als Funktion der Höhe
-      const P = toolOutline(t).filter(p => p.part !== 'holder');
-      R = Math.max(R, ...P.map(p => p.r));   // Suchradius im 3D-Modell = größter Konturradius (sonst nur bis D/2 geschnitten)
-      const rAt = h => { for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i]; if (h >= a.z && h <= b.z) return b.z - a.z < 1e-9 ? Math.max(a.r, b.r) : a.r + (b.r - a.r) * (h - a.z) / (b.z - a.z); } return 0; };
-      const st = 0.02, N = Math.ceil(Lt / st) + 2, LUT = new Float32Array(N);
-      for (let i = 0; i < N; i++) LUT[i] = rAt(Math.min(Lt, i * st));
-      const rL = h => { const u = h / st, i = Math.max(0, Math.min(N - 2, Math.floor(u))), w = Math.max(0, Math.min(1, u - i)); return LUT[i] + (LUT[i + 1] - LUT[i]) * w; };
-      f = (rho, h) => Math.max(-h, h - Lt, rho - rL(h));
-    } else if (ty === 'ball') f = (rho, h) => Math.min(Math.hypot(rho, h - R) - R, box(rho, h, R, R, Lt));
-    else if (ty === 'torus' && t.rc > 0) { const rc = Math.min(t.rc, R); f = (rho, h) => Math.min(box(rho, h, R - rc, 0, Lt), box(rho, h, R, rc, Lt), Math.hypot(rho - (R - rc), h - rc) - rc); }
-    else if (['drill', 'center', 'chamfer'].includes(ty)) {
-      const k = 1 / Math.tan(Math.max(10, Math.min(179, t.angle || 118)) / 2 * Math.PI / 180), r0 = ty === 'chamfer' ? Math.min(R, (t.tipD || 0) / 2) : 0, q = Math.sqrt(1 + k * k);
-      f = (rho, h) => Math.max(box(rho, h, R, 0, Lt), (k * (rho - r0) - h) / q);
-    } else if (ty === 'tslot' || ty === 'dovetail' || ty === 'thread') {
-      // Profil aus der Werkzeugkontur: Radius als Funktion der Höhe (Hinterschnitt, Gewindekamm)
+    if (['cbore', 'cdrill', 'sdrill', 'qround', 'taper'].includes(t.type) || faceK(t) || ['tslot', 'dovetail', 'thread'].includes(ty)) {
+      // Profil aus der Werkzeugkontur: Radius als Funktion der Höhe (Stufen, Schrägen, Hinterschnitt, Gewindekamm)
       const P = toolOutline(t).filter(p => p.part !== 'holder');
       R = Math.max(R, ...P.map(p => p.r));   // Suchradius im 3D-Modell = größter Konturradius (sonst nur bis D/2 geschnitten)
       const rAt = h => { for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i]; if (h >= a.z && h <= b.z) return b.z - a.z < 1e-9 ? Math.max(a.r, b.r) : a.r + (b.r - a.r) * (h - a.z) / (b.z - a.z); } return 0; };
@@ -2385,6 +1927,11 @@ const PAL_FACTORY = () => {
       for (let i = 0; i < N; i++) LUT[i] = rAt(Math.min(Lt, i * st));
       const rL = h => { const u = h / st, i = Math.max(0, Math.min(N - 2, Math.floor(u))), w = Math.max(0, Math.min(1, u - i)); return LUT[i] + (LUT[i + 1] - LUT[i]) * w; };
       f = (rho, h) => Math.max(-h, h - Lt, h <= lc + 2 ? (rho - rL(h)) / kq : rho - rL(h));
+    } else if (ty === 'ball') f = (rho, h) => Math.min(Math.hypot(rho, h - R) - R, box(rho, h, R, R, Lt));
+    else if (ty === 'torus' && t.rc > 0) { const rc = Math.min(t.rc, R); f = (rho, h) => Math.min(box(rho, h, R - rc, 0, Lt), box(rho, h, R, rc, Lt), Math.hypot(rho - (R - rc), h - rc) - rc); }
+    else if (['drill', 'center', 'chamfer'].includes(ty)) {
+      const k = 1 / Math.tan(Math.max(10, Math.min(179, t.angle || 118)) / 2 * Math.PI / 180), r0 = ty === 'chamfer' ? Math.min(R, (t.tipD || 0) / 2) : 0, q = Math.sqrt(1 + k * k);
+      f = (rho, h) => Math.max(box(rho, h, R, 0, Lt), (k * (rho - r0) - h) / q);
     } else f = (rho, h) => box(rho, h, R, 0, Lt);
     return { f, R, L: Lt, lc: t.lc || Lt };
   }
@@ -2428,6 +1975,12 @@ const PAL_FACTORY = () => {
       this.dirty.clear();
       for (let a = 0; a < this.cnx; a++) for (let b = 0; b < this.cny; b++) for (let e = 0; e < this.cnz; e++) this.dirty.add(a + this.cnx * (b + this.cny * e));
       this.version = (this.version || 0) + 1;
+    }
+    /* Blöcke um den geänderten Bereich (Rasterpunkte) zum Neuaufbau der Oberfläche vormerken */
+    markDirty(i0, i1, j0, j1, k0, k1) {
+      if (i1 < 0) return;
+      const S = this.S, von = v => Math.max(0, Math.floor((v - 1) / S)), bis = (v, n) => Math.min(n - 1, Math.floor((v + 1) / S));
+      for (let a = von(i0); a <= bis(i1, this.cnx); a++) for (let b = von(j0); b <= bis(j1, this.cny); b++) for (let e = von(k0); e <= bis(k1, this.cnz); e++) this.dirty.add(a + this.cnx * (b + this.cny * e));
     }
     /* Abstand der Einzelschnitte entlang einer Bahn: Bogenhöhe der Kreisbahn-Überlappung ≤ c/4 */
     stepFor(tool, sharp) { return sharp ? this.c : Math.max(this.c, Math.sqrt(8 * tool.R * this.c / 4)); }
@@ -2476,12 +2029,7 @@ const PAL_FACTORY = () => {
           if (chg) { let t = colTop; while (t >= 0 && D[base + sk * t] <= -127) t--; this.top[base] = t; }
         }
       }
-      if (mi1 >= 0) {
-        const S = this.S;
-        for (let a2 = Math.max(0, Math.floor((mi0 - 1) / S)); a2 <= Math.min(this.cnx - 1, Math.floor((mi1 + 1) / S)); a2++)
-          for (let b2 = Math.max(0, Math.floor((mj0 - 1) / S)); b2 <= Math.min(this.cny - 1, Math.floor((mj1 + 1) / S)); b2++)
-            for (let e2 = Math.max(0, Math.floor((mk0 - 1) / S)); e2 <= Math.min(this.cnz - 1, Math.floor((mk1 + 1) / S)); e2++) this.dirty.add(a2 + this.cnx * (b2 + this.cny * e2));
-      }
+      this.markDirty(mi0, mi1, mj0, mj1, mk0, mk1);
       this.removed += removed * c * c * c;
       return flags;
     }
@@ -2520,12 +2068,7 @@ const PAL_FACTORY = () => {
           if (chg) { let tt = colTop; while (tt >= 0 && D[base + sk * tt] <= -127) tt--; this.top[base] = tt; }
         }
       }
-      if (mi1 >= 0) {
-        const S = this.S;
-        for (let a2 = Math.max(0, Math.floor((mi0 - 1) / S)); a2 <= Math.min(this.cnx - 1, Math.floor((mi1 + 1) / S)); a2++)
-          for (let b2 = Math.max(0, Math.floor((mj0 - 1) / S)); b2 <= Math.min(this.cny - 1, Math.floor((mj1 + 1) / S)); b2++)
-            for (let e2 = Math.max(0, Math.floor((mk0 - 1) / S)); e2 <= Math.min(this.cnz - 1, Math.floor((mk1 + 1) / S)); e2++) this.dirty.add(a2 + this.cnx * (b2 + this.cny * e2));
-      }
+      this.markDirty(mi0, mi1, mj0, mj1, mk0, mk1);
       this.removed += removed * c * c * c;
       return flags;
     }
@@ -2570,7 +2113,7 @@ const PAL_FACTORY = () => {
     }
     /* Oberfläche eines Blocks (Surface Nets): Rückgabe { pos, nor, tid, idx } */
     meshChunk(ch) {
-      const { nx, ny, nz, c, D, T, S } = this, sk = nx * ny;
+      const { nx, ny, nz, S } = this;
       const a = ch % this.cnx, b = Math.floor(ch / this.cnx) % this.cny, e = Math.floor(ch / (this.cnx * this.cny));
       return this.meshRange(a * S, Math.min((a + 1) * S, nx - 1), b * S, Math.min((b + 1) * S, ny - 1), e * S, Math.min((e + 1) * S, nz - 1));
     }

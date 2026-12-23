@@ -58,7 +58,7 @@ const PAL_VOX = (() => {
       const m = e.data;
       if (m.t === 'ping') postMessage({ t: 'pong' });
       else if (m.t === 'port') {
-        const w = ports.length; ports.push(m.port); load.push(0);
+        ports.push(m.port); load.push(0);
         m.port.onmessage = ev => { inflight.delete(ev.data.ch); load[ev.data.w] = Math.max(0, load[ev.data.w] - 1); dispatch(); };
       } else if (m.t === 'init') {
         V = new PAL.VoxStock(m.L, m.B, m.H, m.x0, m.y0, m.c, PAL.stockShape(m.stock));
@@ -122,8 +122,8 @@ const PAL_VOX = (() => {
   function start() {
     if (cutW || API.failed) return !API.failed;
     try {
-      if (typeof Worker === 'undefined' || typeof Blob === 'undefined' || typeof PAL_FACTORY !== 'function') throw new Error('keine Worker');
-      const kern = `const PAL = (${PAL_FACTORY.toString()})();\n`;
+      if (typeof Worker === 'undefined' || typeof Blob === 'undefined' || typeof PAL_FACTORY !== 'function' || typeof NC_FACTORY !== 'function') throw new Error('keine Worker');
+      const kern = `const NC = (${NC_FACTORY.toString()})();\nconst PAL = (${PAL_FACTORY.toString()})();\n`;
       const url = f => URL.createObjectURL(new Blob([kern, `(${f.toString()})();`], { type: 'text/javascript' }));
       const uC = url(CUT), uM = url(MESH);
       cutW = new Worker(uC);

@@ -1,9 +1,9 @@
 /* ===== CNC-Lab Drehen: Befehlshilfe und Tastenfeld für den gemeinsamen Editor (js/sim/eingabe.js) =====
-   DHELP hat dasselbe Format wie CMDHELP beim Fräsen (H, SK, REQ, ADDR, pick). Texte und Adressen kommen aus der
-   Befehlsübersicht DBEF (js/dreh/befehle.js), die kleinen Skizzen stehen hier (Zeichenhilfen: js/sim/skizze.js).
-   DKEYS: Belegung des Tastenfelds (G-/M-Funktionen und Adressen fürs Drehen). */
+   DHELP hat dasselbe Format wie CMDHELP beim Fräsen (H, SK, REQ, ADDR, KEYS, pick, ref). Texte und Adressen kommen aus der
+   Befehlsübersicht DBEF (befehle/drehen.json), die kleinen Skizzen stehen hier (Zeichenhilfen: js/sim/skizze.js).
+   KEYS: Belegung des Tastenfelds (G-/M-Funktionen und Adressen fürs Drehen). */
 const DHELP = (() => {
-  const H = {}, REQ = {}, BYID = {};
+  const H = {}, REQ = {};
   const toks = a => a.replace(/[()]/g, ' ').split(/[\s/,]+/).map(x => x.replace(/[+−-]$/, '')).filter(x => /^[A-Z]{1,2}$/.test(x));
   for (const b of DBEF) {
     const req = {}, one = [];
@@ -15,16 +15,15 @@ const DHELP = (() => {
     // „eine davon“: mindestens eine der markierten Adressen
     if (one.length) { const all = one.flatMap(toks); for (const a of one) req[a] = all; }
     const e = { t: b.t, sk: b.id, ref: b.id, p, n: b.m || b.s || '' };
-    BYID[b.id] = e;
     for (const k of b.k.split(/[\s,]+/)) {
       const kk = k.replace(/–.*/, '');
       if ((/^[GM]\d+$/.test(kk) || /^(T|TC|RN)$/.test(kk)) && !H[kk]) { H[kk] = e; if (Object.keys(req).length) REQ[kk] = req; }
     }
   }
-  for (const k of ['G55', 'G56', 'G57', 'G53']) { H[k] = H[k] || H.G54; if (REQ.G54) REQ[k] = REQ.G54; }
-  if (H.G81 && !H.G80) H.G80 = H.G81;
+  // Befehle ohne eigenen Eintrag verweisen auf den Befehl, bei dem sie erklärt sind
+  for (const [k, v] of Object.entries({ G53: 'G54', G55: 'G54', G56: 'G54', G57: 'G54', G58: 'G59', G80: 'G81', M13: 'M8', M14: 'M8', M15: 'M9' })) if (!H[k] && H[v]) { H[k] = H[v]; if (REQ[v] && k !== 'G80') REQ[k] = REQ[v]; }
   /* Kleine Skizzen je Befehl (wie beim Fräsen, js/befehlshilfe.js) – bewusst kompakter als die Zeichnungen der
-     Befehlsübersicht (js/dreh/grafiken.js). Halbschnitt: Z nach rechts, X nach oben, Drehachse unten. */
+     Befehlsübersicht (befehle/bilder/drehen). Halbschnitt: Z nach rechts, X nach oben, Drehachse unten. */
   const { C, T, M, dot, arrow, ln, svg } = SKZ.h;
   const AXY = 118;
   const axis = () => ln(`M6 ${AXY}H146`, C.grey, 1, '10 3 2 3');
@@ -34,7 +33,7 @@ const DHELP = (() => {
   // Rohteil (Halbschnitt) von z0 bis z1 mit Höhe hr über der Achse
   const stock = (z0 = 18, z1 = 128, top = 50, fill = C.mat) => `<rect x="${z0}" y="${top}" width="${z1 - z0}" height="${AXY - top}" fill="${fill}" stroke="${C.edge}"/>`;
   const part = d => `<path d="${d}V${AXY}H18Z" fill="${C.fill}" stroke="${C.ink}" stroke-width="1.8"/>`;
-  const SKD = {
+  const SK = {
     aufbau: svg('Skizze: Aufbau eines Drehprogramms – Kopf, Technologie, Werkzeug, Kontur, Ende', `<rect x="12" y="10" width="126" height="130" rx="5" fill="#fff" stroke="${C.ink}" stroke-width="1.6"/>${[[56, C.acc], [96, C.edge], [80, C.edge], [104, C.edge], [70, C.edge], [88, C.edge], [40, C.edge], [62, C.edge], [40, C.acc]].map(([w, c], i) => ln(`M22 ${24 + i * 13.5}h${w}`, c, 3.5)).join('')}`),
     g18: svg('Skizze: Drehebene G18 – X nach oben (Durchmesser), Z entlang der Drehachse', `<path d="M30 116H128V30H30Z" fill="${C.fill}" fill-opacity=".6"/>${ln('M30 116H136', '#5b9cf0', 2.4)}${arrow(140, 116, 0, '#5b9cf0')}${ln('M30 116V24', '#ee6262', 2.4)}${arrow(30, 20, -90, '#ee6262')}${T(132, 134, 'Z', '#5b9cf0')}${T(38, 26, 'X', '#ee6262')}${M(80, 78, 'G18', C.acc, 'middle', 18)}${ln('M8 116H26', C.grey, 1, '6 3')}`),
     g54: svg('Skizze: Nullpunktverschiebung – W liegt auf der Drehachse an der Planfläche, M an der Futteranlage', `${axis()}${chuck()}${stock(18, 112, 60)}${M(65, 146, 'G54', C.blue, 'middle', 12)}<circle cx="18" cy="${AXY}" r="5.5" fill="#fff" stroke="${C.ink}" stroke-width="1.6"/>${ln('M12.5 118h11M18 112.5v11', C.ink, 1.2)}${T(6, 108, 'M')}${W(112)}${T(118, 108, 'W')}${M(75, 34, 'G54…G57', C.acc, 'middle', 13)}`),
@@ -50,7 +49,10 @@ const DHELP = (() => {
     g2: svg('Skizze: Kreisbogen – G3 außen gewölbt vorne am Teil, G2 als Hohlkehle in der Ecke', `${axis()}${chuck()}${part('M18 46H62V64Q62 78 76 78H112A16 16 0 0 1 128 94')}${ln('M62 64Q62 78 76 78', C.blue, 3)}${ln('M112 78A16 16 0 0 1 128 94', C.acc, 3)}${M(80, 70, 'G2', C.blue, '', 13)}${M(132, 74, 'G3', C.acc, 'end', 13)}${M(100, 136, 'R / I K', C.grey, 'middle', 11)}`),
     rn: svg('Skizze: RN+ Rundung und RN− Fase am Übergang zum nächsten Element', `${axis()}${chuck()}${part('M18 46H54Q70 46 70 62V74H114L128 88')}<circle cx="70" cy="46" r="5" fill="none" stroke="${C.edge}"/>${ln('M54 46Q70 46 70 62', C.acc, 3)}${ln('M114 74L128 88', C.blue, 3)}${M(76, 40, 'RN+', C.acc, '', 13)}${M(124, 66, 'RN−', C.blue, 'end', 13)}`),
     srk: svg('Skizze: Schneidenradiuskorrektur – G42 rechts, G41 links der Kontur in Fahrtrichtung', `${ln('M10 80H138', C.ink, 3)}${arrow(10, 80, 180, C.ink)}<circle cx="80" cy="64" r="15" fill="${C.fill}" stroke="${C.acc}" stroke-width="2"/><circle cx="80" cy="96" r="15" fill="${C.bfill}" stroke="${C.blue}" stroke-width="2"/>${M(102, 50, 'G42 rechts', C.acc, '', 11)}${M(102, 122, 'G41 links', C.blue, '', 11)}${T(108, 76, 'Kontur', C.grey, 'IBM Plex Sans', 11)}${M(75, 142, 'G40 aus', C.grey, 'middle', 11)}`),
+    g45: svg('Skizze: tangential an die Kontur anfahren – auf einer Geraden, im Viertelkreis oder im Halbkreis', `${axis()}${part('M18 84H92V110')}${ln('M92 70H136', C.blue, 2, '6 4')}<path d="M92 70A44 44 0 0 0 136 26" stroke="${C.acc}" stroke-width="2.6" fill="none"/><path d="M92 70A22 22 0 0 0 92 26" stroke="${C.blue}" stroke-width="2" fill="none" stroke-dasharray="6 4"/>${ln('M92 70H40', C.acc, 2.6)}${arrow(36, 70, 180)}${dot(136, 26, C.acc)}${dot(92, 84)}`),
     g4: SKZ.c.dwell,
+    g9: SKZ.c.exact,
+    g7071: SKZ.c.inch,
     g81: svg('Skizze: Längsschruppzyklus – Schnitte parallel zur Drehachse mit Zustellung D', `${axis()}${chuck()}${stock(18, 128, 40)}${part('M18 60H66V80H110L128 98')}${[48, 56, 64, 72].map(y => ln(`M128 ${y}H${y < 60 ? 22 : y < 80 ? 70 : 112}`, C.acc, 1.8)).join('')}${arrow(26, 48, 180)}${M(40, 34, 'G81', C.acc, 'middle', 13)}`),
     g82: svg('Skizze: Planschruppzyklus – Schnitte quer zur Drehachse mit Zustellung D', `${axis()}${chuck()}${stock(18, 128, 40)}${part('M18 40H86V78H128')}${[124, 116, 108, 100, 92].map(x => ln(`M${x} 44V${x > 92 ? 76 : 76}`, C.acc, 1.8)).join('')}${arrow(124, 80, 90)}${M(110, 34, 'G82', C.acc, 'middle', 13)}${M(108, 100, 'D', C.blue, 'middle')}`),
     g84: svg('Skizze: Bohrzyklus – auf der Drehmitte bis zur Tiefe ZA bzw. ZI bohren', `${axis()}${chuck()}${stock(18, 120, 40)}<path d="M70 ${AXY}V104H112L120 112V${AXY}Z" fill="#fff" stroke="${C.ink}" stroke-width="1.4"/>${ln('M146 111H76', C.acc, 2.5, '6 4')}${arrow(72, 111, 180)}${M(95, 148, 'ZI', C.blue, 'middle')}${M(60, 34, 'G84', C.acc, 'middle', 13)}`),
@@ -61,6 +63,7 @@ const DHELP = (() => {
     g33: svg('Skizze: Gewindestrehlgang – ein Schnitt mit Steigung F, Spindel und Vorschub gekoppelt', `${axis()}${chuck()}<path d="M18 58${Array.from({ length: 9 }, (_, i) => `L${24 + i * 12} 66L${30 + i * 12} 58`).join('')}H134V${AXY}H18Z" fill="${C.fill}" stroke="${C.ink}" stroke-width="1.6"/>${ln('M134 50H30', C.acc, 2.4)}${arrow(26, 50, 180)}${M(60, 28, 'F', C.blue, 'middle')}${M(110, 34, 'G33', C.acc, 'middle', 13)}`),
     g22: SKZ.c.sub,
     g23: SKZ.c.rep,
+    m0: SKZ.c.halt,
     m3: SKZ.c.spin(true, 'M3', 'Spindel im Uhrzeigersinn'),
     m4: SKZ.c.spin(false, 'M4', 'Spindel gegen den Uhrzeigersinn'),
     m5: SKZ.c.spinStop,
@@ -69,41 +72,41 @@ const DHELP = (() => {
     m30: SKZ.c.end
   };
   // je Befehl eine Skizze: Grundeintrag aus der Befehlsübersicht, bei mehreren Befehlen einer Seite eigene Skizzen
-  const EIGEN = { M3: 'm3', M4: 'm4', M5: 'm5', M8: 'm8', M9: 'm9', M30: 'm30', M17: 'g22' };
+  const EIGEN = { M0: 'm0', M3: 'm3', M4: 'm4', M5: 'm5', M8: 'm8', M9: 'm9', M13: 'm3', M14: 'm4', M15: 'm5', M30: 'm30', M17: 'g22' };
   for (const k of Object.keys(H)) H[k] = { ...H[k], sk: EIGEN[k] || H[k].sk };
-  const SK = SKD;
   const ADDR = {
-    N: 'Satznummer', X: 'Durchmesser (absolut bei G90, bei G91 inkremental als Radiusmaß)', Z: 'Länge in Z-Richtung',
-    XA: 'Durchmesser absolut', ZA: 'Z absolut', XI: 'X inkremental (Radiusmaß)', ZI: 'Z inkremental',
-    I: 'Kreismittelpunkt in X (Radiusmaß, inkremental)', K: 'Kreismittelpunkt in Z (inkremental)', IA: 'Kreismittelpunkt X absolut', KA: 'Kreismittelpunkt Z absolut',
-    R: 'Radius des Kreisbogens', RN: 'Rundung (RN+) oder Fase (RN−) am Konturübergang', AS: 'Anstiegswinkel der Geraden', D: 'Länge bzw. Zustelltiefe',
-    F: 'Vorschub (mm/U bei G95, mm/min bei G94; Steigung bei G31/G33)', S: 'Drehzahl (G97) bzw. Schnittgeschwindigkeit (G96), bei G92 Drehzahlbegrenzung',
-    E: 'Vorschub in Ecken (Rundungen)', T: 'Werkzeugnummer', TC: 'Nummer der Werkzeugkorrektur', H: 'Bearbeitungsart bzw. Werkzeugwechselpunkt (G14)',
-    AX: 'Aufmaß in X', AZ: 'Aufmaß in Z', U: 'Verweilzeit in Sekunden', V: 'Sicherheitsabstand', L: 'Unterprogrammnummer bzw. Länge',
-    ET: 'Einstichtiefe (Durchmesser)', EB: 'Einstichbreite', EO: 'Einstichbreite unten', EP: 'Bezugspunkt des Einstichs', XS: 'Gewinde-Startpunkt X', ZS: 'Gewinde-Startpunkt Z',
-    Q: 'Anzahl der Schnitte', O: 'Anzahl der Leerschnitte', DA: 'Anbohrtiefe', DR: 'Reduzierwert der Bohrtiefe', DM: 'Mindestzustellung', VB: 'Sicherheitsabstand beim Rückzug'
+    G: 'Wegbedingung – danach die Nummer, z. B. G1. Legt fest, wie verfahren oder was eingestellt wird.', M: 'Zusatzfunktion – Spindel, Kühlmittel, Halt, Programmende.',
+    N: 'Satznummer. Freiwillig, aber nötig als Sprungziel für G23.', X: 'Durchmesser (bei G90). Bei G91 inkremental als Radiusmaß.', Z: 'Länge in Z-Richtung (G90 absolut, G91 inkremental).',
+    XA: 'Durchmesser, immer absolut.', ZA: 'Z, immer absolut. Bei G84: Bohrtiefe.', XI: 'X, immer inkremental (Radiusmaß).', ZI: 'Z, immer inkremental.',
+    I: 'Kreismittelpunkt in X, inkremental vom Startpunkt (Radiusmaß). Bei G85 H1: Freistichtiefe.', K: 'Kreismittelpunkt in Z, inkremental vom Startpunkt. Bei G85 H1: Freistichbreite.', IA: 'Kreismittelpunkt in X, absolut (Durchmesser).', KA: 'Kreismittelpunkt in Z, absolut.',
+    R: 'Radius des Kreisbogens (R− für Bögen über 180°).', RN: 'Rundung (+) bzw. Fase (−) zum nächsten Konturelement.', AS: 'Anstiegswinkel der Geraden. Bei G86/G88: Flankenwinkel auf der Seite +Z bzw. +X.', AE: 'Flankenwinkel des Einstichs auf der Seite −Z bzw. −X (G86, G88).',
+    AO: 'Öffnungswinkel eines Kreisbogens.', D: 'Länge der Geraden (G1), Zustellung in Zyklen, Gewindetiefe (G31).', DL: 'Länge der An-/Abfahrgeraden (G45).', RR: 'Radius der An-/Abfahrbewegung (G46, G47).',
+    F: 'Vorschub in mm/U (G95) bzw. mm/min (G94). Bei G31 und G33: Gewindesteigung.', S: 'Schnittgeschwindigkeit in m/min (G96) bzw. Drehzahl in 1/min (G97). Bei G92: Drehzahlbegrenzung.',
+    E: 'Feinvorschub auf Übergängen (RN). In Zyklen: Eintauchvorschub.', T: 'Werkzeugplatz im Revolver.', TC: 'Nummer der Werkzeugkorrektur.', H: 'Bearbeitungsart in Zyklen, Anzahl (G22, G23) oder Reihenfolge bei G14.',
+    AX: 'Aufmaß in X (Durchmessermaß).', AZ: 'Aufmaß in Z.', AK: 'Aufmaß gleichmäßig entlang der Kontur.', U: 'Verweilzeit in Sekunden.', V: 'Sicherheitsabstand in Zyklen.', L: 'Nummer des Unterprogramms (G22).',
+    ET: 'Einstichtiefe ab der Öffnung.', EB: 'Einstichbreite am Grund.', EO: 'Einstichbreite an der Öffnung.', EP: 'Bezugspunkt des Einstichs (1–6).', LE: 'Lage des Einstichs: LE1 außen, LE2 innen.',
+    RO: 'Rundung (+) / Fase (−) an der Öffnung, Seite +Z bzw. +X.', LO: 'Rundung (+) / Fase (−) an der Öffnung, Seite −Z bzw. −X.', RG: 'Rundung (+) / Fase (−) am Grund, Seite +Z bzw. +X.', LG: 'Rundung (+) / Fase (−) am Grund, Seite −Z bzw. −X.',
+    SX: 'Schleifaufmaß beim Freistich (G85).', XS: 'Startpunkt des Gewindes in X.', ZS: 'Startpunkt des Gewindes in Z (mit Anlaufweg).', Q: 'Anzahl der Schnitte (G31).', O: 'Leerschnitte (G31), Bogenauswahl (G2/G3) oder Einheit der Verweilzeit (G4).',
+    DA: 'Anbohrtiefe (G84).', DR: 'Reduzierwert der Zustellung (G84).', DM: 'Mindestzustellung (G84).', VB: 'Sicherheitsabstand vor dem Bohrgrund (G84).',
+    ...SKZ.ZEICHEN
   };
-  const PRI = [81, 82, 84, 85, 86, 88, 31, 33, 22, 23, 14, 92, 96, 97, 59, 50, 41, 42, 40, 2, 3, 1, 0, 54, 55, 56, 57, 53, 90, 91, 94, 95, 4, 18, 80];
+  const PRI = [81, 82, 84, 85, 86, 88, 31, 33, 22, 23, 14, 92, 96, 97, 58, 59, 50, 45, 46, 47, 41, 42, 40, 2, 3, 1, 0, 54, 55, 56, 57, 53, 90, 91, 94, 95, 4, 18, 80];
   function pick(words) {
     const gs = new Set(words.filter(w => w.a === 'G').map(w => 'G' + (+w.v)));
     for (const p of PRI) if (gs.has('G' + p) && H['G' + p]) return 'G' + p;
     if (words.some(w => w.a === 'RN')) return 'RN';
     if (words.some(w => w.a === 'T')) return 'T';
     const m = words.find(w => w.a === 'M');
-    if (m) return H['M' + (+m.v)] ? 'M' + (+m.v) : 'M3';
-    return null;
+    return m && H['M' + m.v] ? 'M' + m.v : null;
   }
-  return { H, SK, REQ, ADDR, pick, BYID, ref: k => (H[k] && H[k].ref) || null };
-})();
-const DKEYS = {
-  keys: {
+  const KEYS = {
     g: ['G', 'G0', 'G1', 'G2', 'G3', 'G40', 'G41', 'G42', 'G54', 'G90', 'G91', 'G92', 'G96', 'G97', 'G95', 'G81', 'G14'],
     m: ['M3', 'M4', 'M5', 'M8', 'M9', 'M30'],
     a: ['X', 'Z', 'I', 'K', 'XA', 'ZA', 'XI', 'ZI', 'R', 'RN', 'AS', 'D', 'F', 'S', 'E', 'T', 'TC', 'H', 'AX', 'AZ', 'U', 'N', 'V'],
-    n: ['7', '8', '9', '⌫', '4', '5', '6', '−', '1', '2', '3', '.', '0', '␣']
-  },
-  allG: [0, 1, 2, 3, 4, 14, 18, 22, 23, 31, 33, 40, 41, 42, 50, 53, 54, 55, 56, 57, 59, 80, 81, 82, 84, 85, 86, 88, 90, 91, 92, 94, 95, 96, 97].map(g => 'G' + g),
-  allM: [3, 4, 5, 8, 9, 17, 30].map(m => 'M' + m),
-  aOrder: ['IA', 'KA', 'L', 'O', 'Q', 'ET', 'EB', 'EO', 'EP', 'LE', 'XS', 'ZS', 'DA', 'DR', 'DM', 'VB', 'AK', 'AE', 'RO', 'LO', 'RG', 'LG', 'SX'],
-  notSim: ['TURN', 'DRA', 'HS', 'C', 'W']
-};
+    allG: [0, 1, 2, 3, 4, 9, 14, 18, 22, 23, 31, 33, 40, 41, 42, 45, 46, 47, 50, 53, 54, 55, 56, 57, 58, 59, 70, 71, 80, 81, 82, 84, 85, 86, 88, 90, 91, 92, 94, 95, 96, 97],
+    allM: [0, 3, 4, 5, 8, 9, 13, 14, 15, 17, 30],
+    aOrder: ['IA', 'KA', 'L', 'O', 'Q', 'AK', 'ET', 'EB', 'EO', 'EP', 'LE', 'RO', 'LO', 'RG', 'LG', 'AE', 'XS', 'ZS', 'DA', 'DR', 'DM', 'VB', 'DL', 'RR', 'AO', 'SX'],
+    notSim: ['AV']
+  };
+  return { H, SK, REQ, ADDR, KEYS, pick, ref: k => (H[k] && H[k].ref) || null };
+})();

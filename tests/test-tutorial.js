@@ -9,7 +9,7 @@ const js = f => path.join(__dirname, '..', 'js', f);
 global.PAL = require(js('pal-kern.js'));
 const { EXAMPLES } = require(js('beispiele.js'));
 const KURS = require(js('lernen/tutorial-kurs.js'));
-const LESSONS = global.LESSONS = require(js('lernen/lektionen.js'));
+const LESSONS = global.LESSONS = require('./befehle')('fraesen');
 const BLOCKS = require(js('lernen/bloecke.js'));
 const GRUNDKURS = require(path.join(__dirname, '..', 'tutorials', 'grundkurs.json'));
 const LCHECK = require(js('lernen/pruefung.js'));

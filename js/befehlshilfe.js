@@ -6,8 +6,7 @@ const CMDHELP = (() => {
   const block = (y = 100) => `<rect x="10" y="${y}" width="130" height="${140 - y}" fill="${C.mat}" stroke="${C.edge}"/>`;
   const pocket = (extra = '', island = true) => `<path d="M22 30H112Q128 30 128 46V104Q128 120 112 120H38L22 104Z" fill="${C.fill}" stroke="${C.ink}" stroke-width="2.4"/>${island ? `<circle cx="96" cy="78" r="15" fill="${C.mat}" stroke="${C.ink}" stroke-width="2"/>` : ''}${extra}`;
   const SK = {
-    g4: SKZ.c.dwell,
-    g9: svg('Skizze: Genauhalt – das Werkzeug bremst an der Ecke ab, die Ecke bleibt scharf', `${ln('M16 120H86V30', C.acc, 3)}${arrow(86, 30, -90)}${ln('M16 112H70Q78 112 78 104V30', C.red, 2, '5 4')}${dot(86, 120, C.ink, 5)}${T(92, 136, 'scharfe Ecke', C.ink, 'IBM Plex Sans', 11)}${T(22, 104, 'ohne G9', C.red, 'IBM Plex Sans', 11)}`),
+    g4: SKZ.c.dwell, g9: SKZ.c.exact, inch: SKZ.c.inch,
     wwp: svg('Skizze: Werkzeugwechselpunkt anfahren – das Werkzeug fährt im Eilgang vom Werkstück weg', `${block(104)}${mill(48, 98)}${ln('M48 36L118 18', C.red, 2.4, '7 5')}${arrow(118, 18, -14, C.red)}<circle cx="124" cy="16" r="7" fill="#fff" stroke="${C.ink}" stroke-width="2"/>${ln('M117 16h14M124 9v14', C.ink, 1.4)}${M(124, 44, 'WWP', C.blue, 'middle', 12)}${M(96, 74, 'H0 H1 H2', C.grey, 'middle', 11)}`),
     plane: k => svg(`Skizze: Bearbeitungsebene ${k === 17 ? 'XY' : k === 18 ? 'ZX' : 'YZ'}`, `<path d="${k === 17 ? 'M70 96L126 72L84 54L28 78Z' : k === 18 ? 'M70 96L126 72V20L70 44Z' : 'M70 96L28 78V26L70 44Z'}" fill="${C.fill}" stroke="${C.acc}" stroke-width="2"/>${ln('M70 96L134 69', '#ee6262', 2.4)}${ln('M70 96L18 74', '#46b862', 2.4)}${ln('M70 96V16', '#5b9cf0', 2.4)}${T(136, 82, 'X', '#ee6262')}${T(8, 72, 'Y', '#46b862')}${T(76, 18, 'Z', '#5b9cf0')}${M(75, 132, 'G' + k + (k === 17 ? ' XY' : k === 18 ? ' ZX' : ' YZ'), C.acc, 'middle', 14)}`),
     g40: svg('Skizze: Radiuskorrektur aus – der Fräsermittelpunkt fährt auf der programmierten Bahn', `${ln('M10 76H136', C.ink, 3)}${arrow(136, 76, 0, C.ink)}<circle cx="70" cy="76" r="20" fill="${C.fill}" fill-opacity=".7" stroke="${C.acc}" stroke-width="2"/>${dot(70, 76, C.acc, 4)}${T(14, 66, 'Bahn', C.grey)}${M(75, 132, 'Mitte auf der Bahn', C.acc, 'middle', 11)}`),
@@ -23,7 +22,6 @@ const CMDHELP = (() => {
     rough: svg('Skizze: Konturtasche schruppen – parallele Bahnen um Inseln herum', pocket(`${[44, 58, 72, 86, 100].map(y => ln(`M30 ${y}H${y > 60 && y < 96 ? 78 : 120}`, C.acc, 2)).join('')}${[58, 72, 86].map(y => ln(`M114 ${y}H120`, C.acc, 2)).join('')}`)),
     finish: svg('Skizze: Konturtasche schlichten – eine Bahn entlang der Kontur mit Aufmaß weg', pocket(`<path d="M30 38H110Q120 38 120 48V102Q120 112 110 112H42L30 100Z" fill="none" stroke="${C.acc}" stroke-width="2.4" stroke-dasharray="7 4"/><circle cx="96" cy="78" r="23" fill="none" stroke="${C.acc}" stroke-width="2.4" stroke-dasharray="7 4"/>`)),
     contour: svg('Skizze: Kontur beschreiben – Startpunkt und Umlaufrichtung der Kontur', pocket(`${dot(22, 104, C.blue, 5)}${arrow(22, 70, -90, C.blue)}${ln('M22 104V72', C.blue, 2.4)}${M(10, 140, 'G38 … G80', C.blue, '', 11)}`, false)),
-    inch: svg('Skizze: Maßeinheit – G70 Zoll, G71 Millimeter', `<rect x="12" y="36" width="126" height="30" fill="${C.fill}" stroke="${C.ink}" stroke-width="1.4"/>${Array.from({ length: 13 }, (_, i) => ln(`M${16 + i * 10} 66v${i % 5 ? -8 : -14}`, C.ink, 1.2)).join('')}${M(14, 30, 'mm  G71', C.acc, '', 12)}<rect x="12" y="92" width="126" height="30" fill="${C.bfill}" stroke="${C.ink}" stroke-width="1.4"/>${Array.from({ length: 5 }, (_, i) => ln(`M${16 + i * 30} 92v${i % 2 ? 8 : 14}`, C.ink, 1.2)).join('')}${M(14, 140, 'inch  G70', C.blue, '', 12)}`),
     absinc: SKZ.c.absinc('G90', 'G91'),
     rpm: SKZ.c.rpm,
     feed: svg('Skizze: Vorschub – G94 in mm/min, G95 in mm pro Umdrehung', `${block(104)}${mill(36, 98)}${ln('M58 84H130', C.acc, 3)}${arrow(134, 84, 0)}${M(96, 74, 'F', C.acc, 'middle', 15)}${M(140, 26, 'G94 mm/min', C.blue, 'end', 11)}${M(140, 42, 'G95 mm/U', C.blue, 'end', 11)}`),
@@ -62,7 +60,7 @@ const CMDHELP = (() => {
     G1: { t: 'G1 · Gerade mit Vorschub', sk: 'g1', p: [['X Y Z', 'Endpunkt'], ['D', 'Länge der Geraden'], ['AS', 'Anstiegswinkel zur X-Achse'], ['RN', 'Rundung (+) / Fase (−) zum nächsten Element'], ['F', 'Vorschub in mm/min']], n: 'Nach PAL sind alle Adressen optional. G1 ist der Einschaltzustand.' },
     G2: { t: 'G2 · Kreis im Uhrzeigersinn', sk: 'g2', p: [['X Y', 'Endpunkt'], ['I J', 'Mittelpunkt, inkremental vom Startpunkt'], ['IA JA', 'Mittelpunkt absolut'], ['R', 'Radius statt I/J (R− für Bogen > 180°)'], ['AO', 'Öffnungswinkel'], ['RN', 'Rundung (+) / Fase (−) zum nächsten Element'], ['AS', 'Anstiegswinkel der Verfahrstrecke']], n: 'Mittelpunkt über I/J, IA/JA, R oder AO – eine Angabe ist nötig. Mit Z zusätzlich: Schraubenlinie.' },
     G3: { t: 'G3 · Kreis gegen den Uhrzeigersinn', sk: 'g3', p: [['X Y', 'Endpunkt'], ['I J', 'Mittelpunkt, inkremental vom Startpunkt'], ['IA JA', 'Mittelpunkt absolut'], ['R', 'Radius statt I/J (R− für Bogen > 180°)'], ['AO', 'Öffnungswinkel'], ['RN', 'Rundung (+) / Fase (−) zum nächsten Element'], ['AS', 'Anstiegswinkel der Verfahrstrecke']], n: 'Mittelpunkt über I/J, IA/JA, R oder AO – eine Angabe ist nötig. Mit Z zusätzlich: Schraubenlinie.' },
-    G4: { t: 'G4 · Verweilzeit', p: [['U', 'Verweilzeit in Sekunden']] },
+    G4: { t: 'G4 · Verweilzeit', p: [['U', 'Verweilzeit in Sekunden (mit O2: in Umdrehungen)'], ['O1 / O2', 'U in Sekunden oder in Umdrehungen']] },
     G9: { t: 'G9 · Genauhalt', p: [], n: 'Satzweise wirksam; im Simulator ohne sichtbare Wirkung.' },
     G10: { t: 'G10 · Eilgang polar', sk: 'polar', p: [['RP', 'Polradius'], ['AP', 'Polarwinkel absolut'], ['AI', 'Polarwinkel inkremental'], ['IA JA', 'Pol absolut'], ['I J', 'Pol inkremental zur Position'], ['Z ZA', 'Z-Koordinate der Anfahrt']] },
     G11: { t: 'G11 · Gerade polar', sk: 'polar', p: [['RP', 'Polradius'], ['AP', 'Polarwinkel absolut'], ['AI', 'Polarwinkel inkremental'], ['IA JA', 'Pol absolut'], ['I J', 'Pol inkremental zur Position'], ['RN', 'Rundung (+) / Fase (−) zum nächsten Element']] },
@@ -174,7 +172,7 @@ const CMDHELP = (() => {
     IA: 'Kreismittelpunkt bzw. Pol in X, absolut.', JA: 'Kreismittelpunkt bzw. Pol in Y, absolut.', KA: 'Kreismittelpunkt in Z, absolut.',
     R: 'Radius: Kreisbogen (G2/G3), Kreistasche (G73) oder Lochkreis (G77).', RN: 'Rundung (+) bzw. Fase (−) zum nächsten Konturelement.',
     RP: 'Polarradius bzw. Radius der Nutmitte (G75).', AP: 'Polarwinkel absolut bzw. Endwinkel.', AI: 'Winkel inkremental bzw. Teilungswinkel (G77).',
-    AS: 'Anstiegswinkel der Geraden bzw. Richtung des Bohrbilds (G76).', AO: 'Öffnungswinkel eines Kreisbogens.', AR: 'Drehung der Zyklusgeometrie beim Aufruf (G79).', AN: 'Startwinkel (G75, G77).',
+    AS: 'Anstiegswinkel der Geraden bzw. Richtung des Bohrbilds (G76).', AO: 'Öffnungswinkel eines Kreisbogens.', AR: 'Drehung der Zyklusgeometrie beim Aufruf (G79) bzw. Drehwinkel um die aktuelle X-Achse (G16).', AN: 'Startwinkel (G75, G77).',
     D: 'Länge der Geraden (G1), Zustellung in Zyklen oder Punktabstand (G76).', DL: 'Länge der An-/Abfahrgeraden (G45).', RR: 'Radius der An-/Abfahrbewegung (G46, G47).', WV: 'Sicherheits- bzw. Rückzugsebene beim An-/Abfahren.',
     F: 'Vorschub in mm/min (G94) bzw. mm/U (G95). Bei G84: Gewindesteigung.', S: 'Drehzahl in 1/min (G97) bzw. Schnittgeschwindigkeit in m/min (G96).',
     T: 'Werkzeugnummer aus der Werkzeugtabelle, eingewechselt mit M6.', TC: 'Korrekturspeicher des Werkzeugs.', TR: 'Inkrementelle Veränderung des Werkzeugradius: die Steuerung rechnet mit Radius + TR. Wirkt bei G41/G42 und in den Fräszyklen – TR0.5 lässt 0,5 mm Aufmaß am Rand stehen, ein negativer Wert fräst tiefer ins Material (Passmaß).', TL: 'Inkrementelle Veränderung der Werkzeuglänge: die Steuerung rechnet mit Länge + TL, die Schneide fährt überall um TL höher. TL0.1 lässt 0,1 mm Aufmaß am Boden stehen.',
@@ -184,12 +182,13 @@ const CMDHELP = (() => {
     LP: 'Länge der Tasche bzw. Nut.', BP: 'Breite der Tasche bzw. Nut.', AK: 'Aufmaß am Rand.', AL: 'Aufmaß am Boden.', EP: 'Setzpunkt der Zyklusgeometrie (G72 EP0–EP4, G74 EP0/1/3, G75 EP0 Kreismitte, EP1 Nutanfang, EP3 Nutende).',
     RZ: 'Zapfenradius (G73) bzw. Verrundungsradius des Zapfens (G72).', LZ: 'Länge des zentrischen Zapfens (G72).', BZ: 'Breite des zentrischen Zapfens (G72).',
     HA: 'Zapfenhöhe absolut (Z der Zapfenoberkante).', HI: 'Zapfenhöhe inkremental ab Taschenboden.', QM: 'Bearbeitungsauswahl: QM1 ohne Stufen, QM2 mit Stufen, QM−1 Fasen.',
-    BA: 'Stufenbreite am Taschenrand (mit QM2).', CB: 'Fasenbreite an den Oberkanten (mit QM−1).', CM: 'Arbeitsbereichsmitte des Faswerkzeugs in Prozent der Schneide.', RM: 'Mindestradius der Schruppbewegungen in % des Fräserdurchmessers.',
+    BA: 'Stufenbreite am Taschenrand (mit QM2).', CB: 'Fasenbreite an den Oberkanten (mit QM−1).', CM: 'Arbeitsbereichsmitte des Faswerkzeugs in Prozent der Schneide bzw. Drehwinkel um die Z-Achse der Maschine (G15).', RM: 'Mindestradius der Schruppbewegungen in % des Fräserdurchmessers.',
     DB: 'Bahnüberdeckung in % des Fräserdurchmessers (Konturtasche, älterer PAL-Stand).', RH: 'Radius der Helix beim Eintauchen mit O2 (älterer PAL-Stand).', DH: 'Zustellung je Helix-Umdrehung beim Eintauchen mit O2 (älterer PAL-Stand).', FP: 'Positioniervorschub auf dem Teilkreis (G77 H3).', EC: 'Anzahl der Leerschnitte beim Schlichten (G37).',
     DN: 'Nenndurchmesser des Innengewindes (G88).', BG: 'Bewegungsrichtung des Fräsers: BG2 im Uhrzeigersinn, BG3 gegen den Uhrzeigersinn (G87, G88).',
  Q: 'Art des Bohrbilds bei G76 (Q1 Rahmen, Q2 Gitter), G77 (Q1 mitdrehen) bzw. Gewinderillen des Fräsers (G88).', DI: 'Abstand in der zweiten Richtung (G76 Gitter).', OI: 'Anzahl in der zweiten Richtung bzw. Anzahl Kreise.',
     RI: 'Radiusabstand der konzentrischen Kreise (G77).', DA: 'Anbohrtiefe (G82, G83).', DR: 'Reduzierwert der Zustellung (G82, G83).', DM: 'Mindestzustellung (G82, G83).', VB: 'Sicherheitsabstand zum Bohrgrund (G82, G83, Vorbohren in G34).',
-    '(': 'Kommentar beginnen – alles bis „)“ wird nicht ausgeführt.', ')': 'Kommentar beenden.', ';': 'Kommentar bis zum Zeilenende.', '%': 'Programmkopf, z. B. %100 oder %L10 für ein Unterprogramm.'
+    AM: 'Drehwinkel um die X-Achse der Maschine (G15).', BM: 'Drehwinkel um die Y-Achse der Maschine (G15).', BR: 'Drehwinkel um die aktuelle Y-Achse (G16).', CR: 'Drehwinkel um die aktuelle Z-Achse (G16).',
+    ...SKZ.ZEICHEN
   };
   const PRIO = [34, 35, 36, 37, 38, 39, 51, 70, 71, 72, 73, 74, 75, 81, 82, 83, 84, 85, 86, 87, 88, 15, 16, 76, 77, 78, 79, 41, 42, 40, 45, 46, 47, 0, 1, 2, 3, 10, 11, 12, 13, 4, 14, 22, 23, 58, 59, 66, 54, 55, 56, 57, 53, 50, 92, 96, 97, 95, 94, 18, 19, 17, 90, 91, 9, 80];
   function pick(words) {
@@ -214,7 +213,7 @@ const CMDHELP = (() => {
     T: 'tool', M6: 'tool', M3: 'm3', M4: 'm4', M5: 'm5', M8: 'm8', M9: 'm9', M13: 'm13', M14: 'm13', M15: 'm13',
     M0: 'halt', M1: 'halt', M17: 'sub', M30: 'end', SF: 'sf'
   };
-  /* Verweis in die Befehlsübersicht: Hilfeschlüssel → Kennung der Lektion (js/lernen/lektionen.js) */
+  /* Verweis in die Befehlsübersicht: Hilfeschlüssel → Kennung des Befehls (befehle/fraesen.json) */
   const REF = {
     G0: 'g0', G1: 'g1', G2: 'g2', G3: 'g3', G4: 'g4', G9: 'g9', G10: 'g1011', G11: 'g1011', G12: 'g1213', G13: 'g1213', G14: 'g14',
     G15: 'g1516', G16: 'g1516', G17: 'ebenen', G18: 'ebenen', G19: 'ebenen', G22: 'g22', G23: 'g23',
@@ -230,6 +229,16 @@ const CMDHELP = (() => {
   const ref = k => REF[k] || null;
   SK.p17 = SK.plane(17); SK.p18 = SK.plane(18); SK.p19 = SK.plane(19);
   for (const [k, id] of Object.entries(SKIZZE)) if (H[k] && !H[k].sk) H[k].sk = id;
-  return { H, SK, REQ, ADDR, pick, ref };
+  /* Tastenfeld: erste Seite (g, m, a), alle G-/M-Funktionen, Reihenfolge der übrigen Adressen; notSim: im Simulator ohne Wirkung */
+  const KEYS = {
+    g: ['G', 'G0', 'G1', 'G2', 'G3', 'G17', 'G40', 'G41', 'G42', 'G46', 'G47', 'G54', 'G90', 'G91', 'G72', 'G81', 'G79'],
+    m: ['M3', 'M5', 'M6', 'M8', 'M9', 'M30'],
+    a: ['X', 'Y', 'Z', 'I', 'J', 'K', 'XA', 'YA', 'ZA', 'IA', 'JA', 'R', 'RN', 'RP', 'AP', 'AI', 'AS', 'D', 'F', 'S', 'T', 'N', 'V'],
+    allG: [0, 1, 2, 3, 4, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 22, 23, 34, 35, 36, 37, 38, 39, 40, 41, 42, 45, 46, 47, 50, 51, 53, 54, 55, 56, 57, 58, 59, 66, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 90, 91, 92, 94, 95, 96, 97],
+    allM: [0, 1, 3, 4, 5, 6, 8, 9, 13, 14, 15, 17, 30, 60],
+    aOrder: ['H', 'XI', 'YI', 'ZI', 'KA', 'L', 'O', 'U', 'E', 'W', 'Q', 'DL', 'RR', 'WV', 'AO', 'AR', 'WA', 'WI', 'TC', 'TR', 'TL', 'LP', 'BP', 'AK', 'AL', 'EP', 'RZ', 'AN', 'RI', 'DI', 'OI', 'DA', 'DR', 'DM', 'VB', 'LZ', 'BZ', 'HA', 'HI', 'QM', 'BA', 'CB', 'CM', 'RM', 'DN', 'BG', 'AM', 'BM', 'BR', 'CR'],
+    notSim: []
+  };
+  return { H, SK, REQ, ADDR, KEYS, pick, ref };
 })();
 

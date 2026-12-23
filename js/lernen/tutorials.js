@@ -7,7 +7,7 @@
    Eine Datei → wird direkt verwendet. Mehrere → die Schülerin/der Schüler wählt (Auswahl wird gemerkt). */
 const TUTLIB = (() => {
   const $ = id => document.getElementById(id);
-  const esc = LERN.esc;
+  const esc = LEHR.esc;
   const DIR = 'tutorials/';
   const CHOICE = 'pal-tutorial-wahl', CACHE = 'pal-tutorial-cache';
   const BUILTIN = { format: 'pal-tutorial', ...KURS_META, kapitel: KURS, eingebaut: true };
@@ -79,15 +79,15 @@ const TUTLIB = (() => {
   /* gewähltes Tutorial (oder das einzige) */
   function current() {
     if (list.length === 1) return list[0];
-    const id = LERN.store.get(CHOICE, null);
+    const id = LEHR.store.get(CHOICE, null);
     return list.find(k => k.id === id) || null;
   }
-  const needChoice = () => ready && list.length > 1 && !list.find(k => k.id === LERN.store.get(CHOICE, null));
+  const needChoice = () => ready && list.length > 1 && !list.find(k => k.id === LEHR.store.get(CHOICE, null));
 
   /* ---------- Auswahl ---------- */
   const back = $('tutChooseBack');
   function choose() {
-    const act = LERN.store.get(CHOICE, null);
+    const act = LEHR.store.get(CHOICE, null);
     $('tutChooseList').innerHTML = list.map(k => {
       const p = TUT.progressOf(k), nCh = k.kapitel.length;
       const st = p.total && p.n >= p.total ? 'abgeschlossen ✓' : p.n ? `${p.n} von ${p.total} Schritten erledigt` : 'noch nicht begonnen';
@@ -102,7 +102,7 @@ const TUTLIB = (() => {
   $('tutChooseList').addEventListener('click', e => {
     const b = e.target.closest('[data-id]'); if (!b) return;
     const k = list.find(x => x.id === b.dataset.id); if (!k) return;
-    LERN.store.set(CHOICE, k.id);
+    LEHR.store.set(CHOICE, k.id);
     back.hidden = true;
     TUT.setKurs(k);
     for (const f of listeners) f();

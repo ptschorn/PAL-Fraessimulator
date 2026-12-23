@@ -1,4 +1,5 @@
-/* Prüft alle Lektionen ohne Browser:  node tests/test-lektionen.js
+/* Prüft alle Befehle ohne Browser:  node tests/test-lektionen.js
+   – Aufbau von befehle/fraesen.json und befehle/drehen.json (Pflichtfelder, eindeutige Kennungen)
    – jedes Beispiel läuft ohne Fehler und Warnungen durch den PAL-Interpreter
    – jede Musterlösung wird von der Übungsprüfung als richtig erkannt
    – eine offensichtlich falsche Antwort wird abgelehnt */
@@ -6,7 +7,7 @@ const path = require('path');
 const js = f => path.join(__dirname, '..', 'js', f);
 global.PAL = require(js('pal-kern.js'));
 const { EXAMPLES } = require(js('beispiele.js'));
-const LESSONS = require(js('lernen/lektionen.js'));
+const LESSONS = require('./befehle')('fraesen');
 const LCHECK = require(js('lernen/pruefung.js'));
 
 const MO = { x: -110, y: -45, z: -12 };
@@ -31,12 +32,25 @@ for (const l of LESSONS) {
   if (!ok.ok) fail(l.id, 'Lösung abgelehnt:', ok.errs);
   if (LCHECK.compare(l.task, 'G4 U0.1', run, fmtP).ok) fail(l.id, 'falsche Antwort angenommen');
 }
-/* befehle/befehle.json ist die Quelle, lektionen.js die erzeugte Kopie – beide müssen übereinstimmen */
-{
-  const fs = require('fs');
-  const src = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'befehle', 'befehle.json'), 'utf8')).befehle;
-  const strip = a => JSON.stringify(a.map(l => { const o = { ...l }; if (o.exs) delete o.ex; return o; }));
-  if (strip(src) !== strip(LESSONS)) fail('lektionen.js passt nicht zu befehle/befehle.json – python tools/befehle.py ausführen');
+/* Aufbau beider Befehlsdateien (befehle/fraesen.json und befehle/drehen.json) */
+for (const [bereich, L] of [['fraesen', LESSONS], ['drehen', require('./befehle')('drehen')]]) {
+  const ids = new Set();
+  for (const l of L) {
+    for (const f of ['id', 'g', 'k', 't']) if (typeof l[f] !== 'string' || !l[f].trim()) fail(bereich, l.id || l.k, `Feld „${f}“ fehlt`);
+    if (ids.has(l.id)) fail(bereich, 'Kennung doppelt:', l.id); ids.add(l.id);
+    if (!Array.isArray(l.p) || l.p.some(p => !Array.isArray(p) || p.length !== 3)) fail(bereich, l.id, 'Adressen nicht im Format [Adresse, Bedeutung, Angabe]');
+    if (!String(l.ex || '').trim()) fail(bereich, l.id, 'kein Beispiel');
+  }
+  /* Grafiken befehle/bilder/<bereich>/<kennung>.svg: jede Datei gehört zu einem Befehl und ist ein SVG */
+  const fs = require('fs'), dir = path.join(__dirname, '..', 'befehle', 'bilder', bereich);
+  const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => f.endsWith('.svg')) : [];
+  for (const f of files) {
+    const id = f.slice(0, -4), t = fs.readFileSync(path.join(dir, f), 'utf8').trim();
+    if (!ids.has(id)) fail(bereich, `Grafik ${f} gehört zu keinem Befehl (Kennung geändert?)`);
+    if (!t.startsWith('<svg') || !t.endsWith('</svg>')) fail(bereich, `Grafik ${f} ist kein SVG`);
+  }
+  const ohne = L.filter(l => !files.includes(l.id + '.svg')).map(l => l.id);
+  if (ohne.length) console.log(`Hinweis ${bereich}: ohne Grafik: ${ohne.join(', ')}`);
 }
 console.log(`${LESSONS.length} Lektionen geprüft, ${fails} Fehler.`);
 process.exit(fails ? 1 : 0);

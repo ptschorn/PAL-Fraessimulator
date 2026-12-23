@@ -1,6 +1,7 @@
-/* ===== Gemeinsame Teile von Befehlsübersicht und Tutorial: Interpreter-Aufruf, Syntaxfarben, Fortschritt, Vorschau ===== */
+/* ===== Fräsen lernen: gemeinsame Teile von Befehlsübersicht, Befehlsübungen und Tutorial =====
+   Feste Einrichtung, Interpreter-Aufruf und die Zeichnung der Vorschau (Draufsicht und Schnitt A–A).
+   Texte, Syntaxfarben und Steuerung der Vorschau: LEHR in js/lernen/befehlsseite.js (gemeinsam mit dem Drehen). */
 const LERN = (() => {
-  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   /* Feste Einrichtung für alle Lektionen: Beispielprojekt „vorlage“ (Rohteil 100 × 80 × 20, G54 links vorne oben) */
   const MO = { x: -110, y: -45, z: -12 };
   const SETUP = JSON.parse(JSON.stringify(EXAMPLES.find(e => e.id === 'vorlage').setup));
@@ -10,128 +11,19 @@ const LERN = (() => {
   const W0 = zero.G54, ST = SETUP.stock;
   const run = code => PAL.run(code, CFG);
   const toW = p => ({ x: p.x - W0.x, y: p.y - W0.y, z: p.z - W0.z });
-  const n3 = v => (Math.abs(v) < 5e-4 ? 0 : v).toFixed(3).replace('.', ',');
-  const nS = v => (Math.round(v * 100) / 100).toString().replace('.', ',');
+  const { nS } = LEHR;
   const fmtP = (m, p) => { const w = PAL.toWks(m.frame, p); return `X${nS(w.x)} Y${nS(w.y)} Z${nS(w.z)}`; };
   const KC = { G0: '#e6474d', G1: '#12b887', G2: '#4dabf7', G3: '#8c80fa' };
-  const short = l => (l.t.includes(' – ') ? l.t.split(' – ').slice(1).join(' – ') : l.t);
-
-  /* ---------- Fortschritt (nur in diesem Browser) ---------- */
-  const store = {
-    get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } },
-    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* ohne Speicher */ } }
-  };
-  const done = store.get('pal-lern-fortschritt', {});
-  const answers = store.get('pal-lern-eingaben', {});
-  const saveProgress = () => { store.set('pal-lern-fortschritt', done); store.set('pal-lern-eingaben', answers); };
-
-  /* ---------- Syntaxfarben ---------- */
-  function hl(line) {
-    const m = /^([^(;]*)(.*)$/.exec(line);
-    const code = m[1].replace(/([A-Z]{1,2})([+-]?[\d.,]*)/gi, (w, a) => {
-      const A = a.toUpperCase();
-      const c = A === 'G' ? 'syn-g' : A === 'M' ? 'syn-m' : A === 'N' ? 'syn-n' : (A === 'T' || A === 'TR' || A === 'TL') ? 'syn-t' : (A === 'F' || A === 'S') ? 'syn-fs' : 'syn-ax';
-      return `<span class="${c}">${esc(w)}</span>`;
-    });
-    return code + (m[2] ? `<span class="syn-c">${esc(m[2])}</span>` : '');
-  }
-  // Adresstabelle mit Kennzeichnung Pflicht / eine davon / optional
-  const rqCls = t => (t === 'Pflicht' ? 'p' : t === 'optional' || /^statt/.test(t) ? 'o' : 'e');
-  const parHtml = p => {
-    const any = p.some(r => r[2]);
-    return `<table class="lpar">${p.map(([a, b, r]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td>${any ? `<td class="rqc">${r ? `<span class="rq rq-${rqCls(r)}">${esc(r)}</span>` : ''}</td>` : ''}</tr>`).join('')}</table>`;
-  };
-  /* Inhalt eines Befehls genau wie in der Befehlsübersicht – auch für die Befehlserklärungen im Tutorial */
-  const lessonHtml = (l, opt = {}) => {
-    const graf = typeof GRAF !== 'undefined' ? GRAF.get(l.id) : '';
-    return `<div class="lgr">${esc(l.g)}</div><h2>${esc(l.t)}</h2><p class="lkurz">${esc(l.s || '')}</p>
-      <h3>Adressen</h3>${parHtml(l.p)}
-      ${graf ? `<h3>Grafik</h3><div class="lgraf">${graf}</div>` : ''}
-      ${l.m ? `<div class="lmerk"><b>Merke:</b> ${esc(l.m)}</div>` : ''}
-      <h3>${l.exs ? 'Beispiele' : 'Beispiel'}</h3>
-      ${l.exs ? `<div class="extabs" role="tablist">${l.exs.map((e, k) => `<button class="pill" type="button" role="tab" data-exk="${k}" aria-pressed="${k === 0}">${esc(e.t)}</button>`).join('')}</div><p class="exnote">${esc(l.exs[0].note || '')}</p>` : ''}
-      <div class="lcode lexcode">${linesHtml(l.ex)}</div>
-      ${opt.play ? '<div class="lexplay"><button class="btn" type="button" data-explay>▶ Beispiel abspielen</button></div>' : ''}`;
-  };
-  /* Beispiel-Reiter und Hervorhebung Adresse ↔ Grafik verdrahten; onEx(k) bei Reiterwechsel */
-  const lessonWire = (B, l, onEx) => {
-    const st = { k: 0, code: () => (l.exs ? l.exs[st.k].code : l.ex), title: () => (l.exs ? l.exs[st.k].t : `Beispiel ${l.k}`), box: B.querySelector('.lexcode') };
-    for (const b of B.querySelectorAll('[data-exk]')) b.addEventListener('click', () => {
-      st.k = +b.dataset.exk;
-      for (const o of B.querySelectorAll('[data-exk]')) o.setAttribute('aria-pressed', String(o === b));
-      B.querySelector('.exnote').textContent = l.exs[st.k].note || '';
-      st.box.innerHTML = linesHtml(st.code());
-      if (onEx) onEx(st);
-    });
-    const toks = t => String(t).toUpperCase().replace(/[…+\-−]/g, ' ').split(/[\s/]+/).filter(Boolean);
-    const labels = [...B.querySelectorAll('.lgraf .gp')];
-    for (const tr of B.querySelectorAll('.lpar tr')) {
-      const mine = toks(tr.cells[0].textContent);
-      const hit = labels.filter(g => toks(g.dataset.p).some(t => mine.includes(t)));
-      if (!hit.length) continue;
-      tr.classList.add('has-g');
-      tr.addEventListener('mouseenter', () => hit.forEach(g => g.classList.add('hl')));
-      tr.addEventListener('mouseleave', () => hit.forEach(g => g.classList.remove('hl')));
-    }
-    return st;
-  };
-  const linesHtml = (code, from = 0) => code.split('\n').map((l, i) => `<div class="cl" data-l="${i + from}"><span class="cn">${i + from + 1}</span>${hl(l) || ' '}</div>`).join('');
-
-  /* ---------- Lektionsliste ---------- */
-  function listHtml(items, cur, mark) {
-    let g = '', h = '';
-    for (const i of items) {
-      const l = LESSONS[i];
-      if (l.g !== g) { g = l.g; h += `<div class="lgrp">${esc(g)}</div>`; }
-      h += `<button class="ls" type="button" title="${esc(l.t)}" data-i="${i}" aria-current="${i === cur}"><span class="lk">${esc(l.k)}</span><span class="lt">${esc(short(l))}</span><span class="ld">${mark && done[l.id] ? '✓' : ''}</span></button>`;
-    }
-    return h;
-  }
 
   /* ---------- Vorschau: Draufsicht + Ansicht von vorn, animiert ---------- */
-  function makePreview(root, on3d) {
-    root.innerHTML = `<div class="wh"><span class="grow" data-r="title">Vorschau</span>
-        <span class="lleg"><span><i style="border-top:2px dashed #e6474d"></i>G0</span><span><i style="border-color:#12b887"></i>G1</span><span><i style="border-color:#4dabf7"></i>G2</span><span><i style="border-color:#8c80fa"></i>G3</span><span data-r="legK" hidden><i style="border-color:#f5b700;border-top-width:3px"></i>Kontur</span></span></div>
-      <div class="lcanvas" data-r="box"><canvas data-r="cv" aria-label="Vorschau: Draufsicht und Schnitt A–A mit Werkzeugbahn"></canvas>
-        <span class="lcap" data-r="capT">Draufsicht</span><span class="lcap" data-r="capS">Schnitt A–A</span></div>
-      <div class="lstat" aria-live="polite"><span data-r="x">X –</span><span data-r="y">Y –</span><span data-r="z">Z –</span><span data-r="k"></span>
-        <span class="sat" data-r="sat"></span><span class="tec" data-r="tec"></span><span class="msg" data-r="msg" hidden></span></div>
-      <div class="ltr">
-        <button class="btn go" type="button" data-r="play"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg><span data-r="playT">Abspielen</span></button>
-        <button class="btn" type="button" data-r="rew" title="An den Anfang"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.5-3.6M3 2v3h3" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Anfang</button>
-        <select data-r="speed" aria-label="Tempo"><option value="0.5">langsam</option><option value="1" selected>normal</option><option value="2.5">schnell</option></select>
-        <span class="grow"></span>
-        <button class="btn" type="button" data-r="d3" title="Dieses Programm im Simulator (Freies Fräsen) öffnen – in 3D ansehen und verändern">Im Simulator öffnen</button>
-      </div>`;
-    const R = {}; for (const e of root.querySelectorAll('[data-r]')) R[e.dataset.r] = e;
-    const cv = R.cv, ctx = cv.getContext('2d');
-    const P = { endAt: 0, rewound: false, code: '', res: null, ghost: null, ghostCut: false, T: 0, playing: false, dirty: true, lines: [], msg: '', hlBox: null, emptyText: '' };
-    let V = null, hlCur = -2;
-
-    function set(o) {
-      Object.assign(P, { code: '', res: null, ghost: null, ghostCut: false, hlBox: null, emptyText: '' }, o, { T: 0, playing: false, msg: '', endAt: 0, rewound: false });
-      P.lines = P.code.split('\n'); hlCur = -2;
-      R.title.textContent = o.title || 'Vorschau';
-      R.d3.disabled = !P.code;
-      R.legK.hidden = !(P.res && P.res.contours && P.res.contours.length);
-      computeView(); P.secY = chooseSecY(); P.dirty = true;
-      if (o.play && P.res && P.res.moves.length) start(); else updPlay();
-      updStat();
-    }
-    function start() {
-      if (!P.res || !P.res.moves.length) return;
-      if (P.T >= P.res.total - 1e-9 || P.rewound) P.T = 0;
-      P.endAt = 0; P.rewound = false;
-      P.playing = true; P.msg = ''; updPlay();
-    }
-    function stop() { P.playing = false; updPlay(); }
-    function updPlay() {
-      R.playT.textContent = P.playing ? 'Pause' : (P.res && P.T > 0 && P.T < P.res.total - 1e-9 ? 'Weiter' : P.rewound ? 'Erneut abspielen' : 'Abspielen');
-      R.play.disabled = !(P.res && P.res.moves.length);
-    }
-    R.play.addEventListener('click', () => { if (P.playing) stop(); else start(); });
-    R.rew.addEventListener('click', () => { P.T = 0; P.endAt = 0; P.rewound = false; P.playing = false; P.msg = ''; P.dirty = true; updPlay(); updStat(); });
-    R.d3.addEventListener('click', () => { if (P.code) { stop(); on3d(P.code); } });
+  function makePreview(root, imSimulator) {
+    let V = null, TH = null, ctx = null;
+    const VS = LEHR.vorschau(root, {
+      felder: ['x', 'y', 'z'], anim: 'Vorschau: Draufsicht und Schnitt A–A mit Werkzeugbahn', imSimulator, zeichnen, stand,
+      beschriftung: '<span class="lcap" data-r="capT">Draufsicht</span><span class="lcap" data-r="capS">Schnitt A–A</span>',
+      setze() { computeView(); P.secY = chooseSecY(); },
+      farben() { TH = null; }
+    }), { P, R } = VS;
 
     function moveIdx(T) {
       const mv = P.res.moves; let lo = 0, hi = mv.length - 1;
@@ -148,48 +40,18 @@ const LERN = (() => {
     }
     function cs() {
       if (!P.res || !P.res.moves.length) return null;
-      const mi = moveIdx(P.T), m = P.res.moves[mi];
+      const m = P.res.moves[moveIdx(P.T)];
       return { m, pos: P.T < m.t0 ? m.pts[0] : posAt(m, P.T) };
     }
-    // Satz mit M30 (bzw. M2) – nur wenn das Programm fehlerfrei bis dorthin lief
-    function endLine() {
-      if (!P.res || P.res.msgs.some(x => x.lvl === 'err')) return -1;
-      for (let i = P.lines.length - 1; i >= 0; i--) if (/\bM0?(30|2)\b/i.test(P.lines[i].replace(/\([^)]*\)|;.*$/g, ''))) return i;
-      return -1;
-    }
-    function firstLine() { const i = P.lines.findIndex(t => t.trim()); return i < 0 ? 0 : i; }
-    function hlLine(l) {
-      if (l === hlCur || !P.hlBox) return; hlCur = l;
-      for (const d of P.hlBox.querySelectorAll('.cl.act')) d.classList.remove('act');
-      const d = P.hlBox.querySelector(`.cl[data-l="${l}"]`);
-      if (d) { d.classList.add('act'); }
-    }
-    function updStat() {
-      const c = cs();
-      if (!c) {
-        R.x.textContent = 'X –'; R.y.textContent = 'Y –'; R.z.textContent = 'Z –'; R.k.textContent = '';
-        R.sat.textContent = P.emptyText; R.tec.textContent = ''; R.msg.hidden = true; hlLine(-1); return;
-      }
-      const w = PAL.toWks(c.m.frame, c.pos);
-      R.x.textContent = 'X ' + n3(w.x); R.y.textContent = 'Y ' + n3(w.y); R.z.textContent = 'Z ' + n3(w.z);
-      R.k.textContent = c.m.kind === 'WZW' ? 'WZW' : c.m.kind;
-      R.sat.textContent = `Satz ${c.m.line + 1}: ${(P.lines[c.m.line] || '').trim()}`;
-      const tl = SETUP.tools[c.m.tool];
-      R.tec.textContent = [tl ? `T${tl.nr} ${tl.name} Ø${nS(tl.D)}` : 'kein Werkzeug', c.m.n ? `S ${Math.round(c.m.n)} 1/min` : null,
-        c.m.F ? `F ${nS(c.m.F)}${c.m.feedMode === 95 ? ' mm/U' : ''}` : null, c.m.spindle, c.m.coolant ? 'Kühlmittel an' : null,
-        c.m.zp && c.m.zp !== 'G54' ? c.m.zp : null, c.m.comp === 41 ? 'G41: Fräser links der Kontur' : c.m.comp === 42 ? 'G42: Fräser rechts der Kontur' : null].filter(Boolean).join(' · ');
-      let msg = P.msg;
-      if (!msg && c.m.label === 'Verweilzeit' && P.T > c.m.t0 && P.T < c.m.t1) msg = `Verweilzeit ${nS(c.m.dur)} s`;
-      let hl = c.m.line;
-      if (!msg && !P.playing && P.T >= P.res.total - 1e-9) {
-        const e = P.res.msgs.find(x => x.lvl === 'err'), el = endLine();
-        if (e) msg = `Abbruch in Satz ${e.line + 1}: ${e.text}`;
-        else if (el >= 0 && P.rewound) { hl = firstLine(); msg = 'Programmanfang'; R.sat.textContent = `Satz ${hl + 1}: ${(P.lines[hl] || '').trim()}`; }
-        else if (el >= 0) { hl = el; msg = 'Programmende'; R.sat.textContent = `Satz ${el + 1}: ${P.lines[el].trim()}`; }
-        else msg = 'Programmende';
-      }
-      R.msg.textContent = msg; R.msg.hidden = !msg;
-      hlLine(hl);
+    function stand() {
+      const { m, pos } = cs(), tl = SETUP.tools[m.tool];
+      return {
+        werte: PAL.toWks(m.frame, pos), art: m.kind, zeile: m.line,
+        technik: [tl ? `T${tl.nr} ${tl.name} Ø${nS(tl.D)}` : 'kein Werkzeug', m.n ? `S ${Math.round(m.n)} 1/min` : null,
+          m.F ? `F ${nS(m.F)}${m.feedMode === 95 ? ' mm/U' : ''}` : null, m.spindle, m.coolant ? 'Kühlmittel an' : null,
+          m.zp && m.zp !== 'G54' ? m.zp : null, m.comp === 41 ? 'G41: Fräser links der Kontur' : m.comp === 42 ? 'G42: Fräser rechts der Kontur' : null],
+        meldung: m.label === 'Verweilzeit' && P.T > m.t0 && P.T < m.t1 ? `Verweilzeit ${nS(m.dur)} s` : ''
+      };
     }
 
     /* Zeichnen */
@@ -202,8 +64,7 @@ const LERN = (() => {
       x0 = Math.max(x0, -80); x1 = Math.min(x1, 200); y0 = Math.max(y0, -60); y1 = Math.min(y1, 160);
       V = { x0: x0 - 8, x1: x1 + 8, y0: y0 - 8, y1: y1 + 8 };
     }
-    function layout() {
-      const w = cv.clientWidth, h = cv.clientHeight;
+    function layout(w, h) {
       const sideH = Math.max(70, h * 0.27), topH = h - sideH - 10;
       const s = Math.min((w - 20) / (V.x1 - V.x0), (topH - 20) / (V.y1 - V.y0));
       const ox = (w - s * (V.x1 - V.x0)) / 2 - s * V.x0;
@@ -213,15 +74,12 @@ const LERN = (() => {
       return { w, h, s, topH, sideH, zTop, T: p => [ox + p.x * s, oy - p.y * s], S: p => [ox + p.x * s, sy - Math.min(p.z, zTop + 6) * sz] };
     }
     // Farben aus dem Design (hell/dunkel), bei Wechsel neu lesen
-    let TH = null;
     const readTH = () => {
       const cs = getComputedStyle(document.documentElement), g = n => cs.getPropertyValue(n).trim();
       const light = document.documentElement.dataset.theme === 'light';
       TH = { acc: g('--accent') || '#058b8c', hi: g('--acc-hi') || '#3cc0bf', rgb: g('--acc-rgb') || '5, 139, 140', hrgb: g('--acc-hi-rgb') || '79, 195, 194', stock: g('--cv-stock') || '#69737e', line: g('--cv-stock-line'), sep: g('--cv-sep'), faint: g('--cv-faint'), label: g('--cv-label'), bg: g('--view-bg'),
         a: light ? [150, 159, 169] : [70, 79, 90], b: light ? [96, 106, 117] : [34, 40, 48] };
-      P.dirty = true;
     };
-    new MutationObserver(readTH).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-accent'] });
     function shade(z) {
       const f = Math.max(0, Math.min(1, -z / ST.H)), a = TH.a, b = TH.b;
       return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * f)).join(',')})`;
@@ -271,13 +129,9 @@ const LERN = (() => {
       return best;
     }
     function strokePts(pts, map) { ctx.beginPath(); pts.forEach((q, i) => { const [x, y] = map(toW(q)); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }); ctx.stroke(); }
-    function draw() {
-      const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
-      if (!w || !h || !V) return;
-      if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, w, h);
-      const Lo = layout();
+    function zeichnen(cx, w, h, dpr) {
+      ctx = cx;
+      const cv = R.cv, Lo = layout(w, h);
       R.capT.style.left = '8px'; R.capT.style.top = '6px';
       R.capS.style.left = '8px'; R.capS.style.top = (Lo.topH + 6) + 'px';
       ctx.lineJoin = ctx.lineCap = 'round'; ctx.setLineDash([]);
@@ -335,7 +189,7 @@ const LERN = (() => {
       ctx.strokeStyle = '#5b9cf0'; ctx.beginPath(); ctx.moveTo(cx0, cz0); ctx.lineTo(cx0, cz0 - 20); ctx.stroke();
       ctx.fillStyle = '#5b9cf0'; ctx.fillText('Z+', cx0 - 22, cz0 - 10);
       const clips = [[Lo.T, [0, 0, w, Lo.topH]], [Lo.S, [0, Lo.topH + 4, w, Lo.sideH]]];
-      // Ziel als fertiges Werkstück (Projekte): zerspante Fläche der Lösung türkis
+      // Ziel als fertiges Werkstück (Projekte): zerspante Fläche der Lösung in der Akzentfarbe
       if (P.ghost && P.ghostCut) {
         const off = document.createElement('canvas'); off.width = cv.width; off.height = cv.height;
         const oc = off.getContext('2d'); oc.setTransform(dpr, 0, 0, dpr, 0, 0); oc.lineCap = oc.lineJoin = 'round';
@@ -405,29 +259,10 @@ const LERN = (() => {
       }
     }
 
-    /* Schleife: nur zeichnen, wenn sichtbar */
-    let last = performance.now();
-    function frame(now) {
-      const dt = Math.min(0.1, (now - last) / 1000); last = now;
-      const vis = root.offsetParent !== null;
-      if (vis && P.playing && P.res) {
-        let Tn = P.T + dt * Math.max(1, P.res.total / 9) * +R.speed.value;
-        for (const s of P.res.stops) if (s.t > P.T + 1e-9 && s.t <= Tn) { Tn = s.t; P.playing = false; P.msg = 'M0 – programmierter Halt. Weiter mit „Weiter“.'; break; }
-        if (Tn >= P.res.total) { Tn = P.res.total; P.playing = false; if (endLine() >= 0) P.endAt = now; }
-        P.T = Tn; P.dirty = true;
-        if (!P.playing) updPlay();
-        updStat();
-      }
-      // M30/M2: kurz auf dem Programmende stehen, dann zurück auf den Programmanfang
-      if (P.endAt && !P.rewound && now - P.endAt > 700) { P.rewound = true; updPlay(); updStat(); }
-      if (vis && P.dirty) { draw(); P.dirty = false; }
-      requestAnimationFrame(frame);
-    }
-    new ResizeObserver(() => { P.dirty = true; }).observe(R.box);
-    requestAnimationFrame(frame);
-    return { set, stop, redraw() { P.dirty = true; } };
+    VS.set();
+    return VS;
   }
 
   const cutOpt = { tools: SETUP.tools, toW, L: ST.L, B: ST.B, H: ST.H };
-  return { esc, run, fmtP, cutOpt, ST, hl, linesHtml, parHtml, lessonHtml, lessonWire, listHtml, short, done, answers, saveProgress, makePreview, store };
+  return { run, fmtP, cutOpt, ST, makePreview };
 })();

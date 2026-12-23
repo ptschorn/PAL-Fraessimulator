@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="graf-ansichten" viewBox="0 0 640 679" width="640" height="679" xmlns:c2pa="http://c2pa.org/manifest">
+<svg x="0" y="0" width="640" height="345" class="graf" viewBox="0 0 640 345" role="img" aria-label="G90 Absolutmaß und G91 Kettenmaß im Vergleich" font-family="IBM Plex Sans, Segoe UI, sans-serif">
+<defs>
+<pattern id="gfh" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+<rect width="8" height="8" fill="#e4e8ec"/>
+<path d="M0 0V8" stroke="#b3bcc5" stroke-width="1.2"/>
+</pattern>
+<marker id="gfd" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+<path d="M0 1.2L10 5L0 8.8z" fill="#33404d"/>
+</marker>
+<marker id="gfg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9.1" markerHeight="9.1" orient="auto-start-reverse">
+<path d="M0 1.2L10 5L0 8.8z" fill="#169c52"/>
+</marker>
+<marker id="gfr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9.1" markerHeight="9.1" orient="auto-start-reverse">
+<path d="M0 1.2L10 5L0 8.8z" fill="#d64545"/>
+</marker>
+<marker id="gfb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9.1" markerHeight="9.1" orient="auto-start-reverse">
+<path d="M0 1.2L10 5L0 8.8z" fill="#1d5fb4"/>
+</marker>
+<marker id="gfk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8.4" markerHeight="8.4" orient="auto-start-reverse">
+<path d="M0 1.2L10 5L0 8.8z" fill="#1c232b"/>
+</marker>
+<marker id="gft" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8.4" markerHeight="8.4" orient="auto-start-reverse">
+<path d="M0 1.2L10 5L0 8.8z" fill="#04797a"/>
+</marker>
+</defs>
+<text x="20" y="24" font-size="11.5" fill="#5d6873" text-anchor="start" font-weight="600" letter-spacing="1.2">G90</text>
+<text x="340" y="24" font-size="11.5" fill="#5d6873" text-anchor="start" font-weight="600" letter-spacing="1.2">G91</text>
+<rect x="40" y="50" width="262" height="190" fill="#e4e8ec" stroke="#69737e" stroke-width="1.4"/>
+<path d="M48 240H70" stroke="#69737e" stroke-width="1.6" marker-end="url(#gfk)"/>
+<text x="74" y="245" font-size="13" fill="#69737e" text-anchor="start" font-weight="700">+X</text>
+<path d="M40 232V210" stroke="#69737e" stroke-width="1.6" marker-end="url(#gfk)"/>
+<text x="34" y="206" font-size="13" fill="#69737e" text-anchor="end" font-weight="700">+Y</text>
+<circle cx="40" cy="240" r="7" fill="#fff" stroke="#1c232b" stroke-width="1.4"/>
+<path d="M40 240V233A7 7 0 0 1 47 240z M40 240V247A7 7 0 0 1 33 240z" fill="#1c232b"/>
+<path d="M88 204L172 156L268 180" stroke="#169c52" stroke-width="2.6" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="88" cy="204" r="4" fill="#1c232b"/>
+<text x="88" y="194" font-size="13" fill="#1c232b" text-anchor="middle" font-weight="700">P1</text>
+<circle cx="172" cy="156" r="4" fill="#1c232b"/>
+<text x="172" y="146" font-size="13" fill="#1c232b" text-anchor="middle" font-weight="700">P2</text>
+<circle cx="268" cy="180" r="4" fill="#1c232b"/>
+<text x="268" y="170" font-size="13" fill="#1c232b" text-anchor="middle" font-weight="700">P3</text>
+<path d="M40 262L88 262" stroke="#33404d" stroke-width="1.1" marker-start="url(#gfd)" marker-end="url(#gfd)"/>
+<text class="gp" data-p="G90" x="64" y="256" font-size="12" font-weight="700" fill="#04797a" text-anchor="middle" font-family="IBM Plex Mono, Consolas, monospace">X1</text>
+<path d="M40 280L172 280" stroke="#33404d" stroke-width="1.1" marker-start="url(#gfd)" marker-end="url(#gfd)"/>
+<text class="gp" data-p="G90" x="106" y="274" font-size="12" font-weight="700" fill="#04797a" text-anchor="middle" font-family="IBM Plex Mono, Consolas, monospace">X2</text>
+<path d="M40 298L268 298" stroke="#33404d" stroke-width="1.1" marker-start="url(#gfd)" marker-end="url(#gfd)"/>
+<text class="gp" data-p="G90" x="154" y="292" font-size="12" font-weight="700" fill="#04797a" text-anchor="middle" font-family="IBM Plex Mono, Consolas, monospace">X3</text>
+<rect x="360" y="50" width="262" height="190" fill="#e4e8ec" stroke="#69737e" stroke-width="1.4"/>
+<path d="M368 240H390" stroke="#69737e" stroke-width="1.6" marker-end="url(#gfk)"/>
+<text x="394" y="245" font-size="13" fill="#69737e" text-anchor="start" font-weight="700">+X</text>
+<path d="M360 232V210" stroke="#69737e" stroke-width="1.6" marker-end="url(#gfk)"/>
+<text x="354" y="206" font-size="13" fill="#69737e" text-anchor="end" font-weight="700">+Y</text>
+<circle cx="360" cy="240" r="7" fill="#fff" stroke="#1c232b" stroke-width="1.4"/>
+<path d="M360 240V233A7 7 0 0 1 367 240z M360 240V247A7 7 0 0 1 353 240z" fill="#1c232b"/>
+<path d="M408 204L492 156L588 180" stroke="#169c52" stroke-width="2.6" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="408" cy="204" r="4" fill="#1c232b"/>
+<text x="408" y="194" font-size="13" fill="#1c232b" text-anchor="middle" font-weight="700">P1</text>
+<circle cx="492" cy="156" r="4" fill="#1c232b"/>
+<text x="492" y="146" font-size="13" fill="#1c232b" text-anchor="middle" font-weight="700">P2</text>
+<circle cx="588" cy="180" r="4" fill="#1c232b"/>
+<text x="588" y="170" font-size="13" fill="#1c232b" text-anchor="middle" font-weight="700">P3</text>
+<path d="M360 262L408 262" stroke="#33404d" stroke-width="1.1" marker-start="url(#gfd)" marker-end="url(#gfd)"/>
+<text class="gp" data-p="G91" x="384" y="256" font-size="12" font-weight="700" fill="#04797a" text-anchor="middle" font-family="IBM Plex Mono, Consolas, monospace">XI1</text>
+<path d="M408 280L492 280" stroke="#33404d" stroke-width="1.1" marker-start="url(#gfd)" marker-end="url(#gfd)"/>
+<text class="gp" data-p="G91" x="450" y="274" font-size="12" font-weight="700" fill="#04797a" text-anchor="middle" font-family="IBM Plex Mono, Consolas, monospace">XI2</text>
+<path d="M492 298L588 298" stroke="#33404d" stroke-width="1.1" marker-start="url(#gfd)" marker-end="url(#gfd)"/>
+<text class="gp" data-p="G91" x="540" y="292" font-size="12" font-weight="700" fill="#04797a" text-anchor="middle" font-family="IBM Plex Mono, Consolas, monospace">XI3</text>
+</svg>
+<svg x="0" y="369" width="640" height="310" class="graf" viewBox="0 0 640 310" role="img" aria-label="Achsweise absolut XA und inkremental YI im selben Satz" font-family="IBM Plex Sans, Segoe UI, sans-serif">
+<defs>
+<pattern id="gfh" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+<rect width="8" height="8" fill="#e4e8ec"/>
+<path d="M0 0V8" stroke="#b3bcc5" stroke-width="1.2"/>
+</pattern>
+<marker id="gfd" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+<path d="M0 1.2L10 5L0 8.8z" fill="#33404d"/>
+</marker>
+<marker id="gfg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9.1" markerHeight="9.1" orient="auto-start-reverse">
+<path d="M0 1.2L10 5L0 8.8z" fill="#169c52"/>
+</marker>
+<marker id="gfr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9.1" markerHeight="9.1" orient="auto-start-reverse">
+<path d="M0 1.2L10 5L0 8.8z" fill="#d64545"/>
+</marker>
+<marker id="gfb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9.1" markerHeight="9.1" orient="auto-start-reverse">
+<path d="M0 1.2L10 5L0 8.8z" fill="#1d5fb4"/>
+</marker>
+<marker id="gfk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8.4" markerHeight="8.4" orient="auto-start-reverse">
+<path d="M0 1.2L10 5L0 8.8z" fill="#1c232b"/>
+</marker>
+<marker id="gft" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8.4" markerHeight="8.4" orient="auto-start-reverse">
+<path d="M0 1.2L10 5L0 8.8z" fill="#04797a"/>
+</marker>
+</defs>
+<rect x="60" y="50" width="390" height="200" fill="#e4e8ec" stroke="#69737e" stroke-width="1.4"/>
+<path d="M68 250H92" stroke="#69737e" stroke-width="1.6" marker-end="url(#gfk)"/>
+<text x="96" y="255" font-size="13" fill="#69737e" text-anchor="start" font-weight="700">+X</text>
+<path d="M60 242V218" stroke="#69737e" stroke-width="1.6" marker-end="url(#gfk)"/>
+<text x="54" y="214" font-size="13" fill="#69737e" text-anchor="end" font-weight="700">+Y</text>
+<circle cx="60" cy="250" r="7" fill="#fff" stroke="#1c232b" stroke-width="1.4"/>
+<path d="M60 250V243A7 7 0 0 1 67 250z M60 250V257A7 7 0 0 1 53 250z" fill="#1c232b"/>
+<text x="44" y="272" font-size="13" fill="#1c232b" text-anchor="start" font-weight="700">W</text>
+<path d="M156 186L376 92" stroke="#169c52" stroke-width="2.6" fill="none" marker-end="url(#gfg)"/>
+<circle cx="156" cy="186" r="4" fill="#1c232b"/>
+<circle cx="380" cy="90" r="4" fill="#1c232b"/>
+<text x="148" y="204" font-size="13" fill="#1c232b" text-anchor="end" font-weight="700">P1</text>
+<text x="390" y="84" font-size="13" fill="#1c232b" text-anchor="start" font-weight="700">P2</text>
+<path d="M60 253L60 285" stroke="#a3acb6" stroke-width="1" fill="none"/>
+<path d="M380 93L380 285" stroke="#a3acb6" stroke-width="1" fill="none"/>
+<path d="M60 280L380 280" stroke="#33404d" stroke-width="1.1" marker-start="url(#gfd)" marker-end="url(#gfd)"/>
+<text class="gp" data-p="XA YA ZA" x="220" y="297" font-size="15" font-weight="700" fill="#04797a" text-anchor="middle" font-family="IBM Plex Mono, Consolas, monospace">XA</text>
+<path d="M159 186L425 186" stroke="#a3acb6" stroke-width="1" fill="none"/>
+<path d="M383 90L425 90" stroke="#a3acb6" stroke-width="1" fill="none"/>
+<path d="M420 186L420 90" stroke="#33404d" stroke-width="1.1" marker-start="url(#gfd)" marker-end="url(#gfd)"/>
+<text class="gp" data-p="XI YI ZI" x="427" y="143" font-size="15" font-weight="700" fill="#04797a" text-anchor="start" font-family="IBM Plex Mono, Consolas, monospace">YI</text>
+<text x="470" y="110" font-size="13" fill="#1c232b" text-anchor="start" font-weight="700" font-family="IBM Plex Mono, Consolas, monospace">G1 XA100 YI30</text>
+</svg>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYToyZTk5NDI2NC0wMjMzLTRiNTMtYjhlZi02YWIzNWIxZTM3YzgAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaPWfxFaJrHTDkd1S7cxPy3QAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDo1MGQ0NjdmMC0xYWFlLTRmZDItOWY1Yi05NGU2M2VmMDFkM2JscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoyilMfmz6skm1N9AUWCQS3gAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggsC/t1RLz3G6wJZKL5aIEni4SVf1sWSf53fFBjkMjQ16kZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaAHLnkoepy2F2TEB9A0gTaEAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIMLxWNarU5XTntypspL5yAT8RqqZw0EYSC92CHe/dlf7ZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GSXsZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjJlOTk0MjY0LTAyMzMtNGI1My1iOGVmLTZhYjM1YjFlMzdjOC9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjk3MTIwYmQ0LTI5YWMtNDE2MC05NTdiLTkyOWI0N2I4Y2JiOHJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCCwL+3VEvPcbrAlkovlogSeLhJV/WxZJ/nd8UGOQyNDXqJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggcJE2J2e/R7OoEKPZKavH98JX3+tFGb2LPsxxmyPnLlWiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggHdOYjr/ceLVS4+K5kn8De3XZ15YJ51gzWQ8eHXXqMG90Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQNJISgj0PxiXGmLuAbPs+bDdfIKTsZVQgixFB7T6hUu0lHywe2BLLYUfV03pWj2VuX1DD50mmlDDb0xGb6hZ7i8=</c2pa:manifest></metadata></svg>

@@ -68,7 +68,7 @@ const BLOCKS = (() => {
   /* Programm, das beim Öffnen einer Info-Seite in der Vorschau läuft */
   const autoProg = s => { const b = of(s).find(x => x.type === 'programm' && x.auto && String(x.code || '').trim()); return b ? b : null; };
 
-  /* HTML für die Seite im Simulator (Befehls-Blöcke brauchen LERN.lessonHtml) */
+  /* HTML für die Seite im Simulator (Befehls-Blöcke brauchen LEHR.lessonHtml) */
   function html(blocks) {
     return blocks.map((b, bi) => {
       switch (b.type) {
@@ -85,8 +85,8 @@ const BLOCKS = (() => {
           return `<figure class="kbild kbild-${w}"><img src="${esc(b.src)}" alt="${esc(b.alt || b.unter || 'Bild')}" loading="lazy" title="Zum Vergrößern antippen">${b.unter ? `<figcaption>${esc(b.unter)}</figcaption>` : ''}</figure>`;
         }
         case 'erklaerung': return `${b.titel ? `<h4 class="kdet-h">${esc(b.titel)}</h4>` : ''}${b.html || ''}`;
-        case 'programm': return b.zeigen && String(b.code || '').trim() ? `<section class="kprog" data-bi="${bi}"><div class="kprog-h"><b>${esc(b.titel || 'Programmbeispiel')}</b><button class="btn" type="button" data-progplay>▶ Abspielen</button></div><div class="lcode">${LERN.linesHtml(String(b.code).trim())}</div></section>` : '';
-        case 'befehl': { const j = LESSONS.findIndex(l => l.id === b.id); return j < 0 ? '' : `<section class="kcmd" data-lj="${j}">${LERN.lessonHtml(LESSONS[j], { play: true })}</section>`; }
+        case 'programm': return b.zeigen && String(b.code || '').trim() ? `<section class="kprog" data-bi="${bi}"><div class="kprog-h"><b>${esc(b.titel || 'Programmbeispiel')}</b><button class="btn" type="button" data-progplay>▶ Abspielen</button></div><div class="lcode">${LEHR.linesHtml(String(b.code).trim())}</div></section>` : '';
+        case 'befehl': { const j = LESSONS.findIndex(l => l.id === b.id); return j < 0 ? '' : `<section class="kcmd" data-lj="${j}">${LEHR.lessonHtml(LESSONS[j], { play: true })}</section>`; }
       }
       return '';
     }).join('\n');
